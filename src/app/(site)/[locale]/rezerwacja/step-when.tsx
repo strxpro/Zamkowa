@@ -176,7 +176,7 @@ export function StepWhen({
             <div className="min-w-0">
               <p className="font-semibold">{slots.closed ? w.noneClosed : w.none}</p>
               {!slots.closed && (
-                <a href={telHref(settings.phone)} className="btn btn-sm mt-3">
+                <a href={telHref(settings.phone)} className="btn btn-sm mt-3 max-w-full !whitespace-normal text-left">
                   <Icon name="phone" size={16} /> {w.noneCta}
                 </a>
               )}

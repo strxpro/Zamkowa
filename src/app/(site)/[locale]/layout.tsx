@@ -12,7 +12,7 @@ import { LiveRefresh, SmoothScroll } from "@/components/site/smooth";
 import { ToastProvider } from "@/components/ui/toast";
 import { db } from "@/lib/db";
 import { getDict } from "@/lib/dict";
-import { fraunces, instrument } from "@/lib/fonts";
+import { fontVars } from "@/lib/fonts";
 import { openState, week } from "@/lib/hours";
 import { isLocale, locales, localeTags, t, type Locale } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1b191c" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1a1314" };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -81,8 +81,8 @@ export default async function SiteLayout({ children, params }: Props) {
   };
 
   return (
-    <html lang={locale} className={`${fraunces.variable} ${instrument.variable}`}>
-      <body data-theme="paper" className="min-h-dvh">
+    <html lang={locale} className={fontVars}>
+      <body data-theme="paper" className="site min-h-dvh">
         <I18nProvider locale={locale} d={d}>
           <ToastProvider>
             <CartProvider>

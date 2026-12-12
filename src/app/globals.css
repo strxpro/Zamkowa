@@ -1,21 +1,26 @@
 @import "tailwindcss";
 
 /* ───────────────────────── design tokens ─────────────────────────
-   Brand colours live in :root. Every section picks a THEME with
-   data-theme="paper|cream|wine|forest|saffron|tomato|plum|ink"; a theme only
-   re-points the semantic variables (--bg, --fg, --accent …), so every
-   component works on every background without knowing which one it is on. */
+   The palette is the logo: its red, its navy, and the wall the sign hangs on (plaster, raw brick,
+   soot). Every section picks a THEME with data-theme="paper|cream|sand|wine|brick|oxblood|navy|ink";
+   a theme only re-points the semantic variables (--bg, --fg, --accent …), so every component works
+   on every background without knowing which one it is on. */
 :root {
-  --c-paper: #f7f1e6;
-  --c-cream: #ead9b8;
-  --c-ink: #1b191c;
-  --c-wine: #be1622;
-  --c-wine-deep: #8c0f18;
-  --c-saffron: #fbab18;
-  --c-forest: #1d4435;
-  --c-tomato: #b4492f;
-  --c-plum: #312783;
-  --c-rose: #ffb9a6;
+  --c-paper: #f6efe6; /* lime-washed plaster */
+  --c-cream: #eaddcb;
+  --c-sand: #f1cda6; /* plaster under a warm bulb */
+  --c-ink: #1a1314; /* soot */
+  --c-wine: #be1622; /* the red of the logo */
+  --c-wine-deep: #7c0d14;
+  --c-oxblood: #4a0a10;
+  --c-brick: #94281e; /* raw brick */
+  --c-navy: #312783; /* the navy of the logo */
+  /* earlier names: stored card designs and older classes still use them */
+  --c-saffron: var(--c-sand);
+  --c-forest: var(--c-oxblood);
+  --c-tomato: var(--c-brick);
+  --c-plum: var(--c-navy);
+  --c-rose: #ffc2b2;
   --c-neon-red: #ff4654;
   --c-neon-blue: #4cc3ff;
   --c-oak: #c99a52;
@@ -37,85 +42,102 @@
   --dock-h: 0px;
 }
 
+/* --wall-veil: how much of the flat colour is laid back over the brick relief (more = calmer) */
 [data-theme="paper"], :root {
   --bg: var(--c-paper);
-  --fg: var(--c-ink);
-  --muted: #6a5d57;
-  --line: rgb(27 25 28 / 0.14);
-  --card: #fffaf2;
+  --fg: #1d1516;
+  --muted: #6b5b56;
+  --line: rgb(29 21 22 / 0.14);
+  --card: #fffaf3;
   --accent: var(--c-wine);
-  --on-accent: #fbf2e4;
-  --accent-2: var(--c-saffron);
+  --on-accent: #fff6ec;
+  --accent-2: var(--c-navy);
+  --wall-veil: 58%;
+  --wall-glow: 0.5;
 }
 [data-theme="cream"] {
   --bg: var(--c-cream);
-  --fg: var(--c-ink);
-  --muted: #6a5a4c;
-  --line: rgb(26 19 23 / 0.16);
-  --card: #f7eedd;
-  --accent: var(--c-forest);
-  --on-accent: #f3ecdc;
-  --accent-2: var(--c-tomato);
+  --fg: #1d1516;
+  --muted: #6a584c;
+  --line: rgb(29 21 22 / 0.16);
+  --card: #f7eddf;
+  --accent: var(--c-wine);
+  --on-accent: #fff6ec;
+  --accent-2: var(--c-navy);
+  --wall-veil: 52%;
+  --wall-glow: 0.4;
+}
+[data-theme="sand"], [data-theme="saffron"] {
+  --bg: var(--c-sand);
+  --fg: #2a1210;
+  --muted: #76503b;
+  --line: rgb(42 18 16 / 0.2);
+  --card: #f9dfc2;
+  --accent: var(--c-wine);
+  --on-accent: #fff6ec;
+  --accent-2: var(--c-navy);
+  --wall-veil: 50%;
+  --wall-glow: 0.35;
 }
 [data-theme="wine"] {
-  --bg: var(--c-wine);
-  --fg: #fff3e6;
-  --muted: #ffd0c4;
-  --line: rgb(255 243 230 / 0.24);
-  --card: #cf2733;
-  --accent: var(--c-saffron);
-  --on-accent: #3a0a0e;
-  --accent-2: var(--c-rose);
+  --bg: #b8141f;
+  --fg: #fff4ea;
+  --muted: #ffd2c8;
+  --line: rgb(255 244 234 / 0.26);
+  --card: #cc2632;
+  --accent: #fff1e2;
+  --on-accent: #8f0f17;
+  --accent-2: var(--c-sand);
+  --wall-veil: 34%;
+  --wall-glow: 0.16;
 }
-[data-theme="forest"] {
-  --bg: var(--c-forest);
-  --fg: #f2ecdc;
-  --muted: #b7c6b3;
-  --line: rgb(242 236 220 / 0.18);
-  --card: #2b5039;
-  --accent: var(--c-saffron);
-  --on-accent: #142619;
-  --accent-2: var(--c-sage);
+[data-theme="brick"], [data-theme="tomato"] {
+  --bg: var(--c-brick);
+  --fg: #fff4ea;
+  --muted: #f5ccbf;
+  --line: rgb(255 244 234 / 0.24);
+  --card: #a8382c;
+  --accent: #fff1e2;
+  --on-accent: #7a1a13;
+  --accent-2: var(--c-sand);
+  --wall-veil: 26%;
+  --wall-glow: 0.14;
 }
-[data-theme="saffron"] {
-  --bg: var(--c-saffron);
-  --fg: #2b1708;
-  --muted: #6f4d17;
-  --line: rgb(43 23 8 / 0.2);
-  --card: #f3c264;
-  --accent: var(--c-wine);
-  --on-accent: #fbf2e4;
-  --accent-2: var(--c-forest);
+[data-theme="oxblood"], [data-theme="forest"] {
+  --bg: var(--c-oxblood);
+  --fg: #fdeee2;
+  --muted: #dba99e;
+  --line: rgb(253 238 226 / 0.18);
+  --card: #611219;
+  --accent: #ffe6cd;
+  --on-accent: #5a0c12;
+  --accent-2: #ff8f7f;
+  --wall-veil: 22%;
+  --wall-glow: 0.12;
 }
-[data-theme="tomato"] {
-  --bg: var(--c-tomato);
-  --fg: #fff4e6;
-  --muted: #f6cfc0;
-  --line: rgb(255 244 230 / 0.24);
-  --card: #c45a40;
-  --accent: #fff4e6;
-  --on-accent: #7a2714;
-  --accent-2: var(--c-saffron);
-}
-[data-theme="plum"] {
-  --bg: var(--c-plum);
-  --fg: #f3f1ff;
-  --muted: #bdb8ea;
-  --line: rgb(243 241 255 / 0.2);
-  --card: #3d329a;
-  --accent: var(--c-saffron);
-  --on-accent: #1b1548;
-  --accent-2: var(--c-rose);
+[data-theme="navy"], [data-theme="plum"] {
+  --bg: #2a2170;
+  --fg: #f4f2ff;
+  --muted: #c0bbec;
+  --line: rgb(244 242 255 / 0.2);
+  --card: #372d8a;
+  --accent: #e2323c;
+  --on-accent: #fff6ec;
+  --accent-2: var(--c-sand);
+  --wall-veil: 26%;
+  --wall-glow: 0.12;
 }
 [data-theme="ink"] {
   --bg: var(--c-ink);
-  --fg: #f6efe2;
-  --muted: #a99c97;
-  --line: rgb(246 239 226 / 0.16);
-  --card: #27252a;
-  --accent: var(--c-saffron);
-  --on-accent: #1b191c;
-  --accent-2: var(--c-tomato);
+  --fg: #f7efe4;
+  --muted: #ab9d97;
+  --line: rgb(247 239 228 / 0.16);
+  --card: #272022;
+  --accent: #e2323c;
+  --on-accent: #fff6ec;
+  --accent-2: var(--c-sand);
+  --wall-veil: 18%;
+  --wall-glow: 0.1;
 }
 
 @theme inline {
@@ -137,6 +159,10 @@
   --color-forest: var(--c-forest);
   --color-tomato: var(--c-tomato);
   --color-plum: var(--c-plum);
+  --color-sand: var(--c-sand);
+  --color-oxblood: var(--c-oxblood);
+  --color-brick: var(--c-brick);
+  --color-navy: var(--c-navy);
   --color-rose: var(--c-rose);
   --color-neon-red: var(--c-neon-red);
   --color-neon-blue: var(--c-neon-blue);
@@ -146,7 +172,8 @@
   --color-warn: var(--c-warn);
   --color-bad: var(--c-bad);
 
-  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-display: var(--font-display-face), "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-script: var(--font-script-face), "Brush Script MT", cursive;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: var(--r-sm);
@@ -250,31 +277,36 @@ textarea {
 /* ───────────────────────── typography ───────────────────────── */
 .display {
   font-family: var(--font-display);
-  font-weight: 420;
-  font-variation-settings: "SOFT" 60, "WONK" 0, "opsz" 144;
-  letter-spacing: -0.035em;
-  line-height: 0.94;
+  font-weight: 800;
+  font-variation-settings: "wdth" 86, "opsz" 96;
+  letter-spacing: -0.032em;
+  line-height: 0.96;
   text-wrap: balance;
 }
+/* the one word written by hand: the script of the logo, lit like the neon on the wall */
 .display em,
 .display i,
-.display-italic {
-  font-style: italic;
-  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
-  font-weight: 380;
+.display-italic,
+.script {
+  font-family: var(--font-script);
+  font-style: normal;
+  font-weight: 400;
+  font-variation-settings: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.12;
 }
-/* hovering a headline lets the letter shapes swell: the variable axes are the "morph" */
+/* hovering a headline lets the letters widen: the width axis is the "morph" */
 .display-morph {
   transition: font-variation-settings 0.9s var(--ease-expo), letter-spacing 0.9s var(--ease-expo);
 }
 @media (hover: hover) {
   .display-morph:hover {
-    font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
-    letter-spacing: -0.02em;
+    font-variation-settings: "wdth" 100, "opsz" 96;
   }
 }
 .t-hero {
-  font-size: clamp(3.4rem, 15.5vw, 11.5rem);
+  font-size: clamp(3.3rem, 15vw, 11rem);
 }
 .t-1 {
   font-size: clamp(2.7rem, 9.5vw, 7rem);
@@ -290,6 +322,22 @@ textarea {
   font-size: clamp(1.25rem, 2.2vw, 1.6rem);
   line-height: 1.1;
   letter-spacing: -0.02em;
+}
+/* on the public site the big titles are sign-painter capitals, as if lettered on the wall */
+.site .t-hero,
+.site .t-1,
+.sign {
+  text-transform: uppercase;
+  font-variation-settings: "wdth" 75, "opsz" 96;
+  letter-spacing: -0.012em;
+  line-height: 0.9;
+}
+@media (hover: hover) {
+  .site .t-hero.display-morph:hover,
+  .site .t-1.display-morph:hover,
+  .sign.display-morph:hover {
+    font-variation-settings: "wdth" 92, "opsz" 96;
+  }
 }
 .lead {
   font-size: clamp(1.15rem, 2.1vw, 1.5rem);
@@ -488,7 +536,7 @@ textarea.input {
   background: var(--card);
   color: var(--fg);
   border-radius: var(--r-lg);
-  box-shadow: 0 1px 0 var(--line), 0 24px 48px -32px rgb(26 19 23 / 0.35);
+  box-shadow: 0 1px 0 var(--line), 8px 26px 44px -30px rgb(20 10 10 / 0.5);
 }
 .chip {
   display: inline-flex;
@@ -592,16 +640,144 @@ textarea.input {
   padding-top: calc(var(--header-h) + clamp(1.75rem, 6vw, 4.5rem));
 }
 
-/* the restaurant's brick wall, drawn in CSS so it tiles at any size */
-.brick {
-  background-color: #181113;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='72'%3E%3Cg%3E%3Crect x='2' y='2' width='64' height='32' rx='2' fill='%23261719'/%3E%3Crect x='70' y='2' width='64' height='32' rx='2' fill='%232a191a'/%3E%3Crect x='-32' y='38' width='64' height='32' rx='2' fill='%2328181a'/%3E%3Crect x='36' y='38' width='64' height='32' rx='2' fill='%23231517'/%3E%3Crect x='104' y='38' width='64' height='32' rx='2' fill='%2328181a'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 136px 72px;
+/* ───────────────────────── the wall ─────────────────────────
+   Every surface of the public site is the restaurant's brick wall. It is modelled and rendered
+   once in 3D (scripts/blender/brick.py) as a seamless tile and used two ways:
+     relief.webp   lighting only (a white wall): multiplied over a theme colour it becomes
+                   painted brick in that colour, with the shadows of the real joints
+     red.webp      the raw red wall
+   A light falls from the upper left on every wall, so things that hang on it (cards, frames,
+   the header) throw their shadow down and to the right. */
+:root {
+  --wall-size: 30rem;
 }
-.brick-warm {
-  background-color: #6b2a1c;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='72'%3E%3Cg%3E%3Crect x='2' y='2' width='64' height='32' rx='2' fill='%23a8462f'/%3E%3Crect x='70' y='2' width='64' height='32' rx='2' fill='%23b4502f'/%3E%3Crect x='-32' y='38' width='64' height='32' rx='2' fill='%23ae4a31'/%3E%3Crect x='36' y='38' width='64' height='32' rx='2' fill='%239e402b'/%3E%3Crect x='104' y='38' width='64' height='32' rx='2' fill='%23ae4a31'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 136px 72px;
+@media (min-width: 768px) {
+  :root {
+    --wall-size: 36rem;
+  }
+}
+.wall,
+.site .section {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(85% 60% at 8% 0%, color-mix(in srgb, #fff calc(var(--wall-glow, 0.2) * 100%), transparent), transparent 72%),
+    linear-gradient(color-mix(in srgb, var(--bg) var(--wall-veil, 40%), transparent) 0 0),
+    url("/media/brick/relief.webp");
+  background-size: auto, auto, var(--wall-size) auto;
+  background-blend-mode: soft-light, normal, multiply;
+}
+/* the raw wall; --wall-dim lays a shadow over it so text on top stays readable */
+.wall-raw,
+.site .section.wall-raw,
+.brick-warm,
+.site .section.brick-warm {
+  background-color: #6a1d17;
+  background-image:
+    radial-gradient(90% 70% at 10% 0%, rgb(255 214 170 / 0.22), transparent 70%),
+    linear-gradient(rgb(22 8 9 / var(--wall-dim, 0.42)) 0 0),
+    url("/media/brick/red.webp");
+  background-size: auto, auto, var(--wall-size) auto;
+  background-blend-mode: soft-light, normal, normal;
+}
+/* the same wall after dark: soot-black brick (hero, footer) */
+.brick,
+.site .section.brick {
+  background-color: #1a1213;
+  background-image:
+    linear-gradient(rgb(26 18 19 / 0.2) 0 0),
+    url("/media/brick/relief.webp");
+  background-size: auto, var(--wall-size) auto;
+  background-blend-mode: normal, multiply;
+}
+/* where one wall meets the next, the lower one sits a step back */
+.site .section + .section {
+  box-shadow: inset 0 22px 26px -24px rgb(0 0 0 / 0.5);
+}
+
+/* a framed picture hanging on the wall: steel frame, paper mount, a nail and its shadow */
+.frame {
+  position: relative;
+  padding: clamp(0.55rem, 1.6vw, 0.9rem);
+  background: var(--c-paper);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 clamp(5px, 0.9vw, 9px) var(--frame, #17110f),
+    inset 0 0 0 1px rgb(0 0 0 / 0.18),
+    inset 0 2px 10px rgb(0 0 0 / 0.22),
+    clamp(10px, 2vw, 22px) clamp(16px, 3vw, 34px) clamp(18px, 3vw, 36px) -6px rgb(0 0 0 / 0.55);
+}
+.frame::before {
+  /* the wire and the nail */
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + clamp(5px, 0.9vw, 9px));
+  width: 46%;
+  height: clamp(1.4rem, 4vw, 2.6rem);
+  transform: translateX(-50%);
+  background:
+    radial-gradient(circle at 50% 3px, #d8d2cc 0 2.5px, #5a514c 3px 3.6px, transparent 4px),
+    linear-gradient(to top right, transparent calc(50% - 0.6px), rgb(20 14 13 / 0.75) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) left / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.6px), rgb(20 14 13 / 0.75) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) right / 50% 100% no-repeat;
+  pointer-events: none;
+}
+.frame > .frame-pic {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.frame > .frame-pic::after {
+  /* glass: one soft reflection */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.22) 0%, transparent 28%, transparent 62%, rgb(255 255 255 / 0.08) 100%);
+  pointer-events: none;
+}
+
+/* a picture light: a warm pool on the wall around whatever hangs there */
+.picture-light::before {
+  content: "";
+  position: absolute;
+  inset: -5.5rem -1.75rem -2.5rem;
+  background: radial-gradient(62% 58% at 50% 30%, rgb(255 204 150 / 0.52), rgb(255 170 110 / 0.2) 48%, transparent 72%);
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
+}
+
+/* the header: a plaster lintel with hanging merlons and the sign plate (components/site/header.tsx) */
+.lintel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(5px 9px 9px rgb(18 8 8 / 0.34));
+  transition: transform 0.8s var(--ease-expo), opacity 0.45s;
+}
+.lintel.is-up {
+  transform: translateY(-150%);
+  opacity: 0;
+}
+.lintel > * {
+  position: absolute;
+  --wall-veil: 62%;
+}
+.lintel-beam {
+  inset: 0;
+}
+.lintel-teeth {
+  inset: 100% 0 auto;
+  height: 0.8rem;
+  background-position: 0 calc(-1 * var(--header-h));
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 1.3rem, #0000 1.3rem 2.3rem) center top / calc(100% - 1rem) 100%;
+  mask: repeating-linear-gradient(90deg, #000 0 1.3rem, #0000 1.3rem 2.3rem) center top / calc(100% - 1rem) 100%;
+}
+.lintel-plate {
+  top: 0;
+  left: 50%;
+  width: clamp(8.2rem, 32vw, 11rem);
+  height: calc(100% + 1.6rem);
+  transform: translateX(-50%);
+  border-radius: 0 0 1.4rem 1.4rem;
 }
 
 /* the neon logo on the wall */
@@ -640,7 +816,7 @@ textarea.input {
 }
 .neon-text-red {
   color: #fff;
-  text-shadow: 0 0 6px var(--c-neon-red), 0 0 22px rgb(255 70 84 / 0.8);
+  text-shadow: 0 0 0.05em #fff, 0 0 0.22em var(--c-neon-red), 0 0 0.6em rgb(255 70 84 / 0.8), 0 0 1.5em rgb(255 70 84 / 0.4);
 }
 .neon-text-blue {
   color: #fff;

@@ -50,25 +50,25 @@ export function Daily({ days }: { days: DayPick[] }) {
             <motion.article
               key={date}
               data-theme={today ? "wine" : "cream"}
-              className={`group relative flex shrink-0 snap-start flex-col rounded-[2rem] bg-bg p-5 text-fg ${today ? "w-[82vw] max-w-[25rem]" : "w-[70vw] max-w-[20rem]"}`}
+              className={`card group relative mt-16 flex shrink-0 snap-start flex-col !rounded-[2rem] !bg-bg p-5 text-fg ${today ? "w-[82vw] max-w-[25rem]" : "w-[70vw] max-w-[20rem]"}`}
               initial={{ opacity: 0, y: 50, rotate: 2.5 }}
               whileInView={{ opacity: 1, y: 0, rotate: 0 }}
               viewport={{ once: true, margin: "0px -10% 0px 0px" }}
               transition={{ type: "spring", stiffness: 90, damping: 16, delay: Math.min(i, 3) * 0.07 }}
             >
-              <div className="flex items-center justify-between">
-                <span className={`chip ${today ? "chip-accent" : ""}`}>{label}</span>
-                {item.variants?.length ? <span className="text-sm font-medium text-muted">{item.variants.map((v) => t(v.label)).join(" · ")}</span> : item.size ? <span className="text-sm font-medium text-muted">{item.size}</span> : null}
-              </div>
-
-              {/* the frame morphs from a castle window into a full plate when the card is touched */}
-              <div className="relative mx-auto mt-5 aspect-square w-full overflow-hidden rounded-[999px_999px_1.5rem_1.5rem] bg-card transition-[border-radius] duration-700 ease-[var(--ease-expo)] group-hover:rounded-[50%] group-active:rounded-[50%]">
-                <div className="absolute inset-[7%] transition-transform duration-[1.2s] ease-[var(--ease-expo)] group-hover:rotate-[28deg] group-hover:scale-105">
-                  <DishThumb item={item} className="h-full w-full" />
+              {/* the dish stands out of the card and turns when the card is touched */}
+              <div className="relative mx-auto -mb-2 -mt-20 aspect-square w-[86%]">
+                <div className="absolute inset-0 transition-transform duration-[1.2s] ease-[var(--ease-expo)] group-hover:rotate-[24deg] group-hover:scale-105 group-active:rotate-[24deg]">
+                  <DishThumb item={item} className="h-full w-full drop-shadow-[10px_22px_18px_rgb(20_10_10/0.42)]" />
                 </div>
               </div>
 
-              <h3 className="display t-3 mt-5">{t(item.name)}</h3>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className={`chip ${today ? "chip-accent" : ""}`}>{label}</span>
+                {item.variants?.length ? <span className="truncate text-sm font-medium text-muted">{item.variants.map((v) => t(v.label)).join(" · ")}</span> : item.size ? <span className="text-sm font-medium text-muted">{item.size}</span> : null}
+              </div>
+
+              <h3 className="display t-3 mt-4">{t(item.name)}</h3>
               <p className="mt-2 line-clamp-2 min-h-[2.9em] text-[0.98rem] leading-snug text-muted">{t(item.description)}</p>
 
               <div className="mt-5 flex items-center justify-between gap-3">
@@ -97,7 +97,7 @@ export function Daily({ days }: { days: DayPick[] }) {
             </motion.article>
           );
         })}
-        <Link href={href("/menu")} data-theme="saffron" className="group flex w-[60vw] max-w-[17rem] shrink-0 snap-start flex-col justify-between rounded-[2rem] bg-bg p-6 text-fg">
+        <Link href={href("/menu")} data-theme="ink" className="card group mt-16 flex w-[60vw] max-w-[17rem] shrink-0 snap-start flex-col justify-between !rounded-[2rem] !bg-bg p-6 text-fg">
           <Icon name="arrowUpRight" size={44} className="transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1" />
           <span className="display t-2">{d.home.cats.all}</span>
         </Link>

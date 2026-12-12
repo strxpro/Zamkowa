@@ -2,10 +2,10 @@
 const pl = {
   hero: {
     eyebrow: "Skoczów · ul. Zamkowa 5",
-    title1: "Po zamku",
-    title2: "została ulica.",
-    title3: "I nasza pizza.",
-    lead: "Pizza prosto z pieca, makarony, burgery i sałatki. Na miejscu obok Galerii Pledan albo pod Twoje drzwi.",
+    title1: "Prosto",
+    title2: "z pieca.",
+    title3: "Smacznego!",
+    lead: "Pizza, makarony, burgery i sałatki. Zjesz u nas — przy cegle i neonie, obok Galerii Pledan — albo przywieziemy pod same drzwi.",
     today: "Dziś polecamy",
     ring: "dziś polecamy",
     free: "Dowóz w Skoczowie gratis",
@@ -72,10 +72,10 @@ const pl = {
 const en: typeof pl = {
   hero: {
     eyebrow: "Skoczów · ul. Zamkowa 5",
-    title1: "The castle is gone.",
-    title2: "The street stayed.",
-    title3: "So did our pizza.",
-    lead: "Pizza straight from the oven, pasta, burgers and salads. Eat in next to Galeria Pledan or have it brought to your door.",
+    title1: "Hot from",
+    title2: "the oven.",
+    title3: "Enjoy!",
+    lead: "Pizza, pasta, burgers and salads. Eat in among the brick and neon, next to Galeria Pledan, or we'll bring it to your door.",
     today: "Today's pick",
     ring: "today's pick",
     free: "Free delivery in Skoczów",
@@ -142,10 +142,10 @@ const en: typeof pl = {
 const it: typeof pl = {
   hero: {
     eyebrow: "Skoczów · ul. Zamkowa 5",
-    title1: "Del castello",
-    title2: "è rimasta la via.",
-    title3: "E la nostra pizza.",
-    lead: "Pizza appena sfornata, pasta, hamburger e insalate. Al tavolo, accanto alla Galeria Pledan, oppure a casa tua.",
+    title1: "Appena",
+    title2: "sfornata.",
+    title3: "Buon appetito!",
+    lead: "Pizza, pasta, hamburger e insalate. Da noi, tra mattoni e neon accanto alla Galeria Pledan, oppure direttamente a casa tua.",
     today: "Oggi consigliamo",
     ring: "oggi consigliamo",
     free: "Consegna gratuita a Skoczów",

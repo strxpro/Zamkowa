@@ -188,7 +188,7 @@ export function AddressBlock({ value, onChange, settings, quote, errors, onPicku
             {a.pinMissing}
           </motion.p>
         ) : quote.zone ? (
-          <motion.div key="ok" data-theme="forest" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="rounded-[var(--r-md)] bg-bg px-4 py-3.5 text-fg">
+          <motion.div key="ok" data-theme="navy" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="rounded-[var(--r-md)] bg-bg px-4 py-3.5 text-fg">
             <p className="display flex items-center gap-2 text-2xl">
               <Icon name="check" size={22} strokeWidth={2.4} /> {a.zoneOk}
             </p>
@@ -207,7 +207,7 @@ export function AddressBlock({ value, onChange, settings, quote, errors, onPicku
             </p>
           </motion.div>
         ) : (
-          <motion.div key="out" data-theme="tomato" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="rounded-[var(--r-md)] bg-bg px-4 py-4 text-fg" role="alert">
+          <motion.div key="out" data-theme="wine" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="rounded-[var(--r-md)] bg-bg px-4 py-4 text-fg" role="alert">
             <p className="display text-2xl">{a.outTitle}</p>
             <p className="mt-1">{fill(a.outText, { km: km(quote.distanceM ?? 0, locale), max: maxKm.toLocaleString(locale) })}</p>
             {onPickup && (

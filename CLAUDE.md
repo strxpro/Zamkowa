@@ -60,16 +60,33 @@ src/components/site/…         Logo, Mascot and the public site's own pieces
 
 ## Design system (globals.css)
 
-- A page is a stack of `<section data-theme="…" className="section">`. Themes: `paper` (default),
-  `cream`, `wine` (brand red), `plum` (brand navy), `saffron` (amber), `tomato` (brick), `forest`, `ink`
-  (charcoal). A theme only re-points `--bg --fg --muted --line --card --accent --on-accent --accent-2`;
+The look is the restaurant's own wall: the red and navy of the logo on brick. The brick is modelled and
+rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seamless tile.
+
+- A page is a stack of `<section data-theme="…" className="section">`. Themes: `paper` (white-washed, default),
+  `cream`, `sand`, `wine` (the logo red), `brick` (raw brick), `oxblood`, `navy` (the logo navy), `ink` (soot).
+  The older names `saffron`, `tomato`, `forest`, `plum` still work as aliases of `sand`, `brick`, `oxblood`, `navy`.
+  A theme only re-points `--bg --fg --muted --line --card --accent --on-accent --accent-2`;
   use the Tailwind names `bg-bg text-fg text-muted border-line bg-card bg-accent text-on-accent text-accent`.
   Never hard-code a hex colour in a component.
-- Type: `.display` (Fraunces) with sizes `.t-hero .t-1 .t-2 .t-3 .t-4`, `.lead`, `.eyebrow`, `.tnum`.
-  Headings are big; body text never below 16px.
+- Walls: inside `<body class="site">` (the public site) every `.section` is painted brick in its theme colour.
+  `.wall` gives the same to any other block; `.wall-raw` is the bare red brick (`--wall-dim` 0–1 darkens it
+  so text stays readable); `.brick` is soot-black brick. App pages and the panel have no `site` class and stay flat.
+  The light on every wall comes from the upper left: shadows of things that hang on it fall down and to the right.
+- Photos hang on the wall as framed pictures: `.frame` > `.frame-pic` (see `Hung` and `Gallery` in
+  `components/home/sections.tsx`); `.picture-light` adds a warm pool around one. No arched photo masks.
+- The hero wall is lit live (`components/home/wall-light.tsx`: WebGL, normal map, neon + a lamp that follows
+  the pointer); the CSS wall underneath is the fallback.
+- Type (`lib/fonts.ts`): `.display` (Bricolage Grotesque, condensed) with sizes `.t-hero .t-1 .t-2 .t-3 .t-4`;
+  on the public site `.t-hero` / `.t-1` (and `.sign` anywhere) are painted capitals. One accent word may be
+  set in the logo's script: `<em>` inside `.display`, or `.script` (+ `.neon-text-red` on dark walls).
+  `.lead`, `.eyebrow`, `.tnum`. Headings are big; body text never below 16px.
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
   `.field` + `.input`, `.card`, `.chip` (+ `.chip-accent`), `.dot` / `.dot-live`, `.hairline`, `.glass`,
-  `.skeleton`, `.arch` (arched image mask), `.battlement` (castle-wall edge), `.no-scrollbar`, `.safe-bottom`.
+  `.skeleton`, `.battlement` (castle-wall edge), `.no-scrollbar`, `.safe-bottom`.
+  Plain classes in globals.css are unlayered, so a Tailwind utility that fights one needs `!` (`lg:!text-[…]`).
+- The header is a plaster lintel with hanging merlons and the logo plate (`.lintel*`, `components/site/header.tsx`);
+  over the hero it is transparent.
 - Phone first: design at 390px wide, then widen. The main action of a screen is a full-width `.btn .btn-lg`
   within thumb reach; tap targets ≥ 44px; forms use the right `inputMode` / `autoComplete`.
 - Motion: `motion/react` for UI (springs, `layout`, `AnimatePresence`), GSAP only for scroll scenes.

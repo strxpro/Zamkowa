@@ -8,6 +8,7 @@ Examples:
     python render_all.py --only hero-pizza --samples 96 --size 2000
     python render_all.py --list                  # list the jobs
     python render_all.py --manifest              # only refresh manifest.json
+    python render_all.py --only brick            # the brick-wall background tile (public/media/brick, see brick.py)
 """
 import argparse
 import json
@@ -101,6 +102,7 @@ def main():
         for j in J:
             print("%-28s %4dpx %3d spp%s" % (j["key"], j["size"], j["samples"],
                                              "  x%d frames" % j["frames"] if j["frames"] else ""))
+        print("%-28s 1040x1050px  40 spp  (only when asked for; writes ../brick, not in the manifest)" % "brick")
         return
     if args.manifest:
         write_manifest(args.out)
@@ -112,6 +114,13 @@ def main():
 
     only = [s for s in args.only.split(",") if s]
     skip = [s for s in args.skip.split(",") if s]
+    if "brick" in only:
+        # the background tile lives in its own folder next to the 3D set and is not part of its manifest
+        import brick
+        brick.render(os.path.join(os.path.dirname(os.path.normpath(args.out)), "brick"), samples=args.samples or 40)
+        only.remove("brick")
+        if not only:
+            return
     if only:
         J = [j for j in J if match(j["key"], only)]
     if skip:

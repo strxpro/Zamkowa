@@ -38,7 +38,7 @@ export function Layers() {
 
   return (
     <section ref={box} data-theme="ink" className={`relative bg-bg text-fg ${still ? "" : "h-[280svh] md:h-[340svh]"}`}>
-      <div className={`${still ? "section" : "sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pb-[var(--dock-h,0px)] pt-[var(--header-h)]"}`}>
+      <div className={`brick ${still ? "section" : "sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pb-[var(--dock-h,0px)] pt-[var(--header-h)]"}`}>
         <div className="wrap grid items-center gap-4 md:grid-cols-[1fr_1.1fr] md:gap-12">
           <div className="relative z-10">
             <p className="eyebrow text-accent">{l.eyebrow}</p>
@@ -58,7 +58,7 @@ export function Layers() {
 
           <div className="relative mx-auto aspect-square w-full max-w-[min(84vw,40svh)] md:max-w-[min(44vw,78svh)]">
             {/* warm light behind the pizza: grows as the layers close */}
-            <motion.div aria-hidden className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,var(--c-saffron),transparent)] blur-2xl" animate={{ opacity: 0.12 + shown * 0.07, scale: 0.8 + shown * 0.09 }} transition={{ duration: 0.8 }} />
+            <motion.div aria-hidden className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,var(--c-sand),transparent)] blur-2xl" animate={{ opacity: 0.12 + shown * 0.07, scale: 0.8 + shown * 0.09 }} transition={{ duration: 0.8 }} />
             <canvas ref={canvas} width={720} height={720} className="relative h-full w-full" aria-hidden />
           </div>
 

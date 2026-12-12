@@ -109,7 +109,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </div>
       </section>
 
-      <section id="kontakt" data-theme="saffron" className="section scroll-mt-[var(--header-h)] !pb-32 md:!pb-40">
+      <section id="kontakt" data-theme="wine" className="section scroll-mt-[var(--header-h)] !pb-32 md:!pb-40">
         <div className="wrap grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
           <div>
             <p className="eyebrow text-accent" data-reveal>

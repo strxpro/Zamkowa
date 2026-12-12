@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "../globals.css";
 import { ToastProvider } from "@/components/ui/toast";
-import { fraunces, instrument } from "@/lib/fonts";
+import { fontVars } from "@/lib/fonts";
 import { SITE_URL } from "@/lib/site";
 
 /** Root layout of the app-like pages: /track, /driver, /t (tips), /r (booking link), /screen. */
@@ -10,7 +10,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pl" className={`${fraunces.variable} ${instrument.variable}`}>
+    <html lang="pl" className={fontVars}>
       <body data-theme="paper" className="min-h-dvh">
         <ToastProvider>{children}</ToastProvider>
       </body>

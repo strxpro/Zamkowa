@@ -6,44 +6,58 @@ import { useI18n } from "@/components/i18n";
 import { DishThumb } from "@/components/site/dish-art";
 import { Logo } from "@/components/site/logo";
 import { Icon } from "@/components/ui/icon";
+import { WallLight } from "./wall-light";
 import type { MenuItem } from "@/lib/types";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
 /**
- * First screen: the restaurant's own neon sign switching on over the brick wall, the headline
- * rising line by line, and today's recommended dish turning slowly as the page scrolls.
+ * First screen: the restaurant's own neon sign switching on over the brick wall (the wall is lit
+ * live by the sign, see wall-light.tsx), two lines lettered on the bricks in sign-painter capitals,
+ * one word in neon script, and today's recommended dish turning slowly as the page scrolls.
  */
 export function Hero({ pick }: { pick: MenuItem | null }) {
   const { d, t, money, href } = useI18n();
   const h = d.home.hero;
   const ref = useRef<HTMLElement>(null);
+  const sign = useRef<SVGSVGElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const spin = useTransform(scrollYProgress, [0, 1], [0, 150]);
   const lift = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const lines = [h.title1, h.title2, h.title3];
+  // the two painted lines fill the width of a phone whatever their length (the owner can retype them)
+  const longest = Math.max(h.title1.length, h.title2.length, 6);
   // dishes drawn from above (pizza, pasta, salad) turn like a plate; a burger or a glass only floats
   const flat = !pick?.art || ["pizza", "pasta", "salad", "hot"].includes(pick.art.kind);
 
   return (
-    <section ref={ref} data-theme="ink" className="brick relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg">
-      {/* the glow the sign throws on the wall, and the dark floor the pizza sits on */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ background: "radial-gradient(60% 34% at 50% 17%, rgb(255 70 84 / 0.2), transparent 70%), radial-gradient(44% 24% at 56% 10%, rgb(76 195 255 / 0.16), transparent 70%), linear-gradient(to bottom, transparent 46%, rgb(14 10 11 / 0.9))" }} />
+    <section ref={ref} data-theme="brick" className="wall-raw relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg [--wall-dim:0.7]">
+      {/* without WebGL: the glow of the sign as two soft pools of colour on the (darkened) wall */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-30" style={{ background: "radial-gradient(60% 34% at 50% 17%, rgb(255 70 84 / 0.28), transparent 70%), radial-gradient(44% 24% at 56% 10%, rgb(76 195 255 / 0.18), transparent 70%)" }} />
+      <WallLight sign={sign} className="-z-20" />
+      {/* the dark floor the pizza sits on */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ background: "linear-gradient(to bottom, rgb(12 6 7 / 0.28), transparent 22%, transparent 48%, rgb(12 6 7 / 0.9))" }} />
 
       <motion.div style={reduce ? undefined : { y: lift, opacity: fade }} className="wrap relative z-10 flex flex-1 flex-col pb-10 pt-[calc(var(--header-h)+0.5rem)] lg:pt-[calc(var(--header-h)+1.5rem)]">
-        <Logo tone="neon" title="Zamkowa" className="mx-auto h-auto w-[min(64vw,19rem)] lg:mx-0 lg:w-[21rem]" />
+        <Logo ref={sign} tone="neon" title="Zamkowa" className="mx-auto h-auto w-[min(60vw,18rem)] lg:mx-0 lg:w-[20rem]" />
 
-        <p className="eyebrow mt-7 text-center text-muted lg:mt-10 lg:text-left">{h.eyebrow}</p>
-        <h1 className="display mt-3 text-center text-[clamp(2.85rem,12.6vw,8.2rem)] lg:max-w-[9.5em] lg:text-left lg:text-[clamp(4rem,min(7vw,11.5svh),7.2rem)]">
-          {lines.map((line, i) => (
-            <span key={line} className="block overflow-hidden pb-[0.08em]">
-              <motion.span className={`block ${i === 2 ? "display-italic text-accent" : ""}`} initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, ease, delay: 0.75 + i * 0.12 }}>
+        <p className="eyebrow mt-7 text-center text-muted lg:mt-9 lg:text-left">{h.eyebrow}</p>
+        <h1 className="display sign mt-3 text-center [overflow-wrap:anywhere] text-[min(calc(200vw/var(--chars)),6.4rem)] sm:text-[min(calc(150vw/var(--chars)),7rem)] lg:text-left lg:text-[min(calc(84vw/var(--chars)),15svh,9.5rem)]" style={{ "--chars": longest } as React.CSSProperties}>
+          {lines.map((line, i) =>
+            i < 2 ? (
+              <span key={line} className="block overflow-hidden whitespace-nowrap pb-[0.06em] [text-shadow:0_0.035em_0_rgb(0_0_0/0.35)]">
+                <motion.span className="block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, ease, delay: 0.75 + i * 0.12 }}>
+                  {line}
+                </motion.span>
+              </span>
+            ) : (
+              <motion.span key={line} className="script neon-text-red -mt-[0.04em] block text-[max(0.5em,2.2rem)] lg:text-[0.46em]" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.85, 0.1, 0.9, 0.35, 1] }} transition={{ duration: 1.3, times: [0, 0.18, 0.26, 0.42, 0.5, 1], delay: 1.75 }}>
                 {line}
               </motion.span>
-            </span>
-          ))}
+            ),
+          )}
         </h1>
 
         <motion.div className="mx-auto mt-5 flex w-full max-w-md flex-col items-center gap-6 lg:mx-0 lg:mt-7 lg:max-w-xl lg:items-start" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 1.3 }}>

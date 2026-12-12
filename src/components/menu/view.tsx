@@ -278,9 +278,9 @@ function ItemSheet({ item, onClose, onAdd }: { item: MenuItem | null; onClose: (
         ) : undefined
       }
     >
-      <div data-theme="cream" className="relative mx-auto mt-1 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-[999px_999px_1.5rem_1.5rem] bg-bg">
+      <div data-theme="cream" className="wall relative mx-auto mt-1 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-[1.5rem]">
         <motion.div key={it.id} className="h-[78%] w-[78%]" initial={{ scale: 0.5, rotate: -40, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 120, damping: 14 }}>
-          <DishThumb item={it} className="h-full w-full drop-shadow-[0_24px_28px_rgb(26_19_23/0.3)]" eager />
+          <DishThumb item={it} className="h-full w-full drop-shadow-[12px_24px_22px_rgb(26_19_23/0.4)]" eager />
         </motion.div>
       </div>
       {it.tags?.length ? (
