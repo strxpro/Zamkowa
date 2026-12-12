@@ -22,7 +22,7 @@ uniform vec2 uRes;      // canvas size in device px
 uniform float uDpr;
 uniform vec2 uTile;     // size of one wall tile in css px
 uniform vec3 uSign;     // neon sign: centre x, y (css px from the top-left) and its width
-uniform vec3 uLamp;     // lamp: x, y, strength
+uniform vec4 uLamp;     // lamp: x, y, strength, reach in css px
 uniform vec2 uNeon;     // brightness of the red tube and of the blue tube, 0..1
 uniform float uShade;   // 0 at the top of the page, 1 once the hero has scrolled away
 
@@ -40,10 +40,11 @@ void main() {
   vec3 n = normalize(texture2D(uNormal, uv).rgb * 2. - 1.);
 
   float w = uSign.z;
-  vec3 light = vec3(0.17, 0.13, 0.13);                                             // the room at night
-  light += lit(n, px, vec3(uSign.x, uSign.y + w * 0.1, w * 0.3), vec3(1.25, 0.2, 0.26), w * 1.25) * uNeon.x;
-  light += lit(n, px, vec3(uSign.x + w * 0.12, uSign.y - w * 0.16, w * 0.24), vec3(0.2, 0.62, 1.05), w * 0.85) * uNeon.y;
-  light += lit(n, px, vec3(uLamp.xy, 150.), vec3(1.15, 0.86, 0.6), 330.) * uLamp.z;
+  vec3 light = vec3(0.2, 0.16, 0.155);                                             // the room at night
+  // the tubes stand off the wall, so they wash it softly instead of burning a spot into it
+  light += lit(n, px, vec3(uSign.x, uSign.y + w * 0.06, w * 0.5), vec3(0.62, 0.09, 0.12), w * 1.15) * uNeon.x;
+  light += lit(n, px, vec3(uSign.x + w * 0.12, uSign.y - w * 0.16, w * 0.4), vec3(0.08, 0.26, 0.5), w * 0.8) * uNeon.y;
+  light += lit(n, px, vec3(uLamp.xy, uLamp.w * 0.5), vec3(1., 0.74, 0.5), uLamp.w) * uLamp.z;
 
   vec3 col = base * light * 1.5;
   col = mix(col, col * 0.35, uShade);
@@ -172,7 +173,8 @@ export function WallLight({ sign, className = "" }: { /** the neon logo: the lig
       gl.uniform1f(loc.dpr, dpr);
       gl.uniform2f(loc.tile, tile, (tile * 1050) / 1040);
       gl.uniform3f(loc.sign, sx, sy, sw);
-      gl.uniform3f(loc.lamp, lamp.x, lamp.y, 0.9);
+      // on a phone the lamp is smaller and dimmer: it should cross the wall, not flood it
+      gl.uniform4f(loc.lamp, lamp.x, lamp.y, size.w < 640 ? 0.45 : 0.6, Math.min(Math.max(size.w * 0.42, 150), 330));
       gl.uniform2f(loc.neon, lit || neonOn(t, 0.5, 2.6) * hum(t), lit || neonOn(t, 0.1, 1.9));
       gl.uniform1f(loc.shade, scrolled);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -216,7 +218,9 @@ export function WallLight({ sign, className = "" }: { /** the neon logo: the lig
       resized.disconnect();
       host.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", kick);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      // the context is not dropped here: it belongs to the canvas, and this effect can run again on the
+      // same canvas (React re-runs effects in development), which would then find it dead
+      gl.deleteProgram(program);
     };
   }, [reduce, sign]);
 
