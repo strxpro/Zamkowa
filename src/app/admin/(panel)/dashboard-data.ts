@@ -55,7 +55,7 @@ export async function loadDashboard({ full = false }: { full?: boolean } = {}): 
   /* now */
   const todays = reservations.filter((r) => r.date === today && r.status !== "cancelled" && r.status !== "no_show");
   const counts: DashboardData["counts"] = {
-    newOrders: orders.filter((o) => o.status === "new").length,
+    newOrders: orders.filter((o) => o.status === "new" && !(o.payment.method === "online" && o.payment.status === "unpaid")).length,
     activeOrders: orders.filter((o) => ["accepted", "preparing", "ready", "on_the_way"].includes(o.status)).length,
     reservationsToday: todays.length,
     guestsToday: todays.reduce((s, r) => s + r.guests, 0),

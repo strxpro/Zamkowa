@@ -123,7 +123,7 @@ export function NumbersCard({ data, counts, today }: { data: DashboardData["numb
       <div className="mt-5 grid grid-cols-3 gap-2">
         <Mini href="/admin/reservations" label="Rezerwacje" value={counts.reservationsToday} hint={counts.reservationsToday ? `${counts.guestsToday} ${plural(counts.guestsToday, "gość", "gości", "gości")}` : "brak na dziś"} />
         <Mini href="/admin/tips" label="Napiwki" value={money(data.tips)} hint={data.tipsCount ? `${data.tipsCount} ${plural(data.tipsCount, "wpłata", "wpłaty", "wpłat")}` : "jeszcze nic"} />
-        <Mini label="Wejścia na stronę" value={data.views} hint={data.views ? `${data.visitors} ${plural(data.visitors, "osoba", "osoby", "osób")}` : "strona czeka"} />
+        <Mini label="Odwiedziny" value={data.views} hint={data.views ? `${data.visitors} ${plural(data.visitors, "osoba", "osoby", "osób")}` : "jeszcze nikt"} />
       </div>
     </Card>
   );

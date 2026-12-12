@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import "../../globals.css";
 import { I18nProvider } from "@/components/i18n";
 import { CartProvider } from "@/components/order/cart";
+import { AnalyticsBeacon } from "@/components/site/analytics-beacon";
 import { Dock } from "@/components/site/dock";
 import { Footer } from "@/components/site/footer";
 import { Header, type OpenInfo } from "@/components/site/header";
@@ -87,6 +88,7 @@ export default async function SiteLayout({ children, params }: Props) {
             <CartProvider>
               <SmoothScroll />
               <LiveRefresh />
+              <AnalyticsBeacon locale={locale} />
               <Header info={info} phone={c.phone} />
               <main>{children}</main>
               <Footer settings={settings} d={d} locale={locale} />

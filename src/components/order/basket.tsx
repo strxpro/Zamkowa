@@ -20,7 +20,9 @@ export function BasketLines({ quote, items }: { quote: Quote; items: Map<string,
   if (!quote.lines.length && !quote.gone.length)
     return (
       <div className="grid place-items-center px-2 py-6 text-center">
-        <Mascot mood="idle" className="w-28" />
+        <div className="w-28">
+          <Mascot mood="idle" />
+        </div>
         <p className="display t-4 mt-3">{b.emptyTitle}</p>
         <p className="mt-1 text-muted">{b.emptyText}</p>
       </div>

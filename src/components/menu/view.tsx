@@ -151,7 +151,7 @@ export function MenuView({ groups, pickId }: { groups: MenuGroup[]; pickId?: str
           <label className="relative mt-8 block max-w-xl">
             <span className="sr-only">{m.search}</span>
             <Icon name="search" size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-muted" />
-            <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.search} className="input !min-h-14 !rounded-full !bg-card !pl-13 !pr-12 text-lg" />
+            <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.search} className="input !min-h-14 !rounded-full !bg-card !pl-13 !pr-12 text-lg [&::-webkit-search-cancel-button]:hidden" />
             {q && (
               <button type="button" onClick={() => setQ("")} aria-label={m.clear} className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-fg/8">
                 <Icon name="x" size={18} />

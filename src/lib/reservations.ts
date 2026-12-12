@@ -124,7 +124,7 @@ export async function setReservationStatus(id: string, status: ReservationStatus
   } else if (prev === "seated") {
     for (const tableId of r.tableIds) await setTableLive(tableId, "free", { by });
   }
-  await reservationChanged(r, prev);
+  await reservationChanged(r, prev, by);
   return r;
 }
 

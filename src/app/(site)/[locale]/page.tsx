@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
+import renders from "../../../../public/media/3d/manifest.json";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Daily, type DayPick } from "@/components/home/daily";
@@ -21,7 +20,9 @@ import { addDays, local, prettyPhone, telHref } from "@/lib/util";
 
 const INTERIOR = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/media/interior/0${n}.webp`);
 /** the 3D sequence is optional: without the rendered frames the scene is simply left out */
-const HAS_SEQ = existsSync(path.join(process.cwd(), "public/media/3d/seq/pizza/047.webp"));
+const rendered = (file: string) => renders.files.some((f) => f.file === file);
+const HAS_SEQ = rendered("seq/pizza/047.webp");
+const HAS_CASTLE = rendered("seq/castle/035.webp");
 /** categories that get a big row on the home page; the rest are listed as chips under them */
 const BIG = 6;
 
@@ -65,7 +66,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       {days.length > 0 && <Daily days={days} />}
       <Cats rows={rows} more={more} />
       {HAS_SEQ && <Layers />}
-      <Story facts={[String(pizzas), "40", settings.delivery.lastOrderTime]} images={[INTERIOR[0], INTERIOR[3], INTERIOR[5]]} />
+      <Story facts={[String(pizzas), "40", settings.delivery.lastOrderTime]} images={[INTERIOR[0], INTERIOR[3], INTERIOR[5]]} castle={HAS_CASTLE} />
       <ReserveTeaser initial={{ tables: floor.tables, state: floor.state, floor: floor.floor }} enabled={settings.reservations.enabled} />
       <DeliveryTeaser zones={settings.delivery.zones} payments={settings.delivery.payments.length} />
       <Gallery images={INTERIOR} />

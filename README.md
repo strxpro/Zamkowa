@@ -41,8 +41,8 @@ uruchomieniu). `npm run db:reset` przywraca stan startowy.
 **Strona**
 - Hero z neonem z logo na ceglanej ścianie, „dziś polecamy” — inne danie każdego dnia (albo wybór
   właściciela), karuzela na cały tydzień.
-- Scena 3D: pizza składa się warstwa po warstwie podczas przewijania (render z Blendera,
-  `scripts/blender/`).
+- Sceny 3D z Blendera sterowane przewijaniem: pizza składa się warstwa po warstwie, a zamek obraca
+  się i znika przy historii nazwy. 132 rendery dań i scen, skrypty w `scripts/blender/`.
 - Menu: 12 kategorii, 114 pozycji z cenami z obecnej strony, warianty (ø 30 / ø 40, mała / duża,
   solo / zestaw), wyszukiwarka, dodawanie do koszyka jednym stuknięciem.
 - Plan sali na żywo na stronie głównej, zapowiedź śledzenia dostawy, galeria wnętrza, opinie,
@@ -56,7 +56,8 @@ uruchomieniu). `npm run db:reset` przywraca stan startowy.
 - Strefy dowozu z cennika restauracji (Skoczów gratis, dalej 5–12 zł), minimalna kwota, godziny.
 - Kierowca dostaje link do swojej aplikacji: lista kursów, trasa do klienta, przycisk „Start”.
   Od „Start” klient widzi kierowcę na mapie i czas dojazdu.
-- E-maile: potwierdzenie, „w drodze”, „doręczone”, prośba o opinię.
+- E-maile do gościa: „mamy zamówienie”, przyjęcie z godziną, „jedzie do Ciebie”, a po dostawie
+  podziękowanie z prośbą o opinię.
 
 **Rezerwacje**
 - Dzień → godzina → stolik na planie sali. Od razu widać, co wolne; jest uwaga, że stan może się
@@ -68,7 +69,7 @@ uruchomieniu). `npm run db:reset` przywraca stan startowy.
 - 1–3 gwiazdki: opinia zostaje w bazie, gość widzi „wysłane”, publikacja dopiero po zatwierdzeniu
   przez właściciela. Wyżej: opinia pojawia się na stronie, a gość dostaje zaproszenie do Google.
 - Przycisk „Opinie w Google” widoczny dla wszystkich; bez Google Cloud.
-- Progi ustawia się w panelu.
+- Oba progi (od ilu gwiazdek publikacja od razu, od ilu zaproszenie do Google) ustawia się w panelu.
 
 **Napiwki**
 - Karty z kodem QR / NFC: dla jednej osoby, z podziałem procentowym albo „cały zespół po równo”.
@@ -111,18 +112,26 @@ Zebrane w jednym miejscu, żeby nic nie udawało pewnego:
 - **Zdjęcia**: na obecnej stronie nie ma zdjęć dań, a wnętrza to wizualizacje. Dania są więc
   rysowane (wektor z listy składników) i renderowane w 3D; wnętrza podpisane jako wizualizacje.
   Prawdziwe zdjęcie wgrywa się w panelu albo wysyła botowi — zastępuje rysunek.
-- **Opinie a prawo**: wstrzymywanie słabszych ocen jest ustawialne. Przycisk Google widzi każdy,
-  a zasady publikacji są opisane w regulaminie — tak jest uczciwie wobec gości i zgodnie
-  z wymaganiami dotyczącymi informowania o opiniach. Ustawienie „publikuj wszystko” to jeden suwak.
+- **Opinie a prawo**: wstrzymywanie słabszych ocen działa tak, jak było w zamówieniu, ale warto
+  wiedzieć o dwóch rzeczach. Polskie przepisy konsumenckie wymagają informowania, jak sklep
+  postępuje z opiniami, a zasady Google nie pozwalają zapraszać do oceny tylko zadowolonych gości.
+  Dlatego przycisk Google widzi każdy, zasady publikacji są opisane w regulaminie, a oba progi można
+  w panelu ustawić na 1 gwiazdkę (wtedy publikuje się wszystko i każdy dostaje zaproszenie).
+  To nie jest porada prawna — przed startem warto zapytać prawnika.
 - **Wypłaty napiwków**: system liczy, komu ile się należy i prowadzi rejestr wypłat. Automatyczny
   przelew na konto pracownika wymaga konta Stripe Connect (albo zwykłego przelewu z rejestru).
 - **POS**: nie wiemy, jakiego programu używa restauracja, więc integracja jest uniwersalna
   (podpisane API + webhooki + własny ekran). Podłączenie konkretnego programu to mały adapter.
 - **Postać**: Rive nie ma narzędzia wiersza poleceń, więc rycerz jest animowany w SVG
   (nastroje: czeka, cieszy się, wstydzi, „ups”, macha, śpi). Plik `.riv` można podmienić później.
-- **Mapy**: kafelki OpenStreetMap i wyznaczanie trasy działają po wdrożeniu; w środowisku bez
-  dostępu do tych serwerów mapa pokazuje schemat trasy.
+- **Mapy**: kafelki OpenStreetMap, wyszukiwarka adresów i trasa po ulicach korzystają z publicznych
+  serwerów OpenStreetMap. W środowisku, w którym powstało demo, były niedostępne, więc tej części
+  nie udało się zobaczyć na żywo — sprawdzone jest wskazanie adresu pinezką i trasa w linii prostej.
 - **Płatność kartą** w demo jest symulowana, dopóki nie ma klucza Stripe.
+- **Co było testowane**: cała ścieżka zamówienia (strona → panel → kierowca → śledzenie na żywo →
+  dostarczone → e-maile), rezerwacja ze stolikiem, opinie, napiwki, panel na telefonie i komputerze,
+  komendy bota, build produkcyjny. Czego nie dało się sprawdzić bez kluczy (Stripe, Telegram, AI,
+  wysyłka e-maili, NFC, Supabase) — lista na końcu [SETUP.md](SETUP.md).
 
 ## Dla programisty
 

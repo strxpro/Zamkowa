@@ -1,23 +1,24 @@
 "use server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, checkPassword, createToken, sessionCookieOptions } from "@/lib/auth";
+import { rateHit, rateOk } from "@/lib/orders";
 
-// a few wrong passwords from one browser → short pause (kept in a cookie-free in-memory map per server instance)
-const tries = new Map<string, { n: number; until: number }>();
+const WINDOW = 10 * 60_000;
+/** wrong passwords allowed per address, and for everybody together, in ten minutes */
+const PER_ADDRESS = 6;
+const OVERALL = 40;
 
 export async function login(_: { error?: string } | undefined, form: FormData): Promise<{ error?: string }> {
-  const jar = await cookies();
-  const who = jar.get("zk_dev")?.value ?? "anon";
-  const t = tries.get(who);
-  if (t && t.until > Date.now()) return { error: "Za dużo prób. Odczekaj minutę." };
+  // counted per caller address in the shared store, so a new cookie or another server instance does not reset it
+  const h = await headers();
+  const who = `login:${h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "local"}`;
+  if (!(await rateOk(who, PER_ADDRESS, WINDOW)) || !(await rateOk("login:all", OVERALL, WINDOW))) return { error: "Za dużo prób. Odczekaj kilka minut." };
   if (!checkPassword(String(form.get("password") ?? ""))) {
-    const n = (t?.n ?? 0) + 1;
-    tries.set(who, { n, until: n >= 5 ? Date.now() + 60_000 : 0 });
+    await Promise.all([rateHit(who, WINDOW), rateHit("login:all", WINDOW)]);
     return { error: "To nie to hasło." };
   }
-  tries.delete(who);
-  jar.set(SESSION_COOKIE, createToken(), sessionCookieOptions);
+  (await cookies()).set(SESSION_COOKIE, createToken(), sessionCookieOptions);
   redirect("/admin");
 }
 

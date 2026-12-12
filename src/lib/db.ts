@@ -19,7 +19,8 @@ import { collectionNames, type CollectionName, type Collections, type Database, 
 import { seedDatabase } from "./seed";
 
 // DB_FILE lets a read-only deployment (a Vercel preview without Supabase) ship its own snapshot
-const DB_FILE = process.env.DB_FILE ? path.join(process.cwd(), process.env.DB_FILE) : path.join(process.cwd(), ".data", "db.json");
+// (the ignore comments keep the bundler from packing the whole project next to every server function)
+const DB_FILE = process.env.DB_FILE ? path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.DB_FILE) : path.join(/*turbopackIgnore: true*/ process.cwd(), ".data", "db.json");
 const DATA_DIR = path.dirname(DB_FILE);
 
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");

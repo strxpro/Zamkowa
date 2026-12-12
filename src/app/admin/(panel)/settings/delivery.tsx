@@ -114,15 +114,15 @@ export function DeliverySection({ settings, open, onToggle }: Props) {
 
       <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <label className="field min-w-0">
-          <span className="truncate">Ostatnie zamówienie o</span>
+          <span className="truncate">Zamówienia do godz.</span>
           <input type="time" required value={draft.lastOrderTime} onChange={(e) => e.target.value && set({ lastOrderTime: e.target.value })} className="input tnum max-sm:!pr-2 max-sm:[&::-webkit-calendar-picker-indicator]:hidden" />
         </label>
         <NumField label="Darmowa dostawa od" value={draft.freeFrom} onChange={(v) => set({ freeFrom: v })} suffix="zł" invalid={freeFrom === null} />
-        <NumField label="Gotowe do wysyłki po" value={draft.prepMin} onChange={(v) => set({ prepMin: v })} suffix="min" invalid={prep === null} />
-        <NumField label="Gotowe do odbioru po" value={draft.pickupPrepMin} onChange={(v) => set({ pickupPrepMin: v })} suffix="min" invalid={pickupPrep === null} />
+        <NumField label="Dowóz: gotowe po" value={draft.prepMin} onChange={(v) => set({ prepMin: v })} suffix="min" invalid={prep === null} />
+        <NumField label="Odbiór: gotowe po" value={draft.pickupPrepMin} onChange={(v) => set({ pickupPrepMin: v })} suffix="min" invalid={pickupPrep === null} />
       </div>
       <p className="mt-2 text-sm text-muted">
-        {freeFrom ? `Zamówienia od ${money(freeFrom)} dowozimy za darmo.` : "Darmowa dostawa: 0 = nigdy."} Czas, który obiecujemy gościowi, to przygotowanie + dojazd do jego strefy.
+        {freeFrom ? `Zamówienia od ${money(freeFrom)} dowozimy za darmo.` : "Darmowa dostawa: 0 = nigdy."} Godzinę ostatniego zamówienia goście widzą na stronie. Czas, który obiecujemy gościowi, to przygotowanie + dojazd do jego strefy.
       </p>
 
       <GroupLabel className="mb-1 mt-8">Strefy dowozu</GroupLabel>

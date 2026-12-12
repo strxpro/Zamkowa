@@ -1,9 +1,10 @@
 "use client";
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { Icon } from "@/components/ui/icon";
+import { useFrames } from "./frames";
 
 const FRAMES = 48;
 const src = (i: number) => `/media/3d/seq/pizza/${String(i).padStart(3, "0")}.webp`;
@@ -12,71 +13,24 @@ const DONE = 0.82;
 
 /**
  * A pinned scene: the pizza hangs in the air in four layers and closes as the page scrolls.
- * The frames are a 3D render sequence drawn on a canvas; they start loading shortly before the
- * section comes into view. With reduced motion (or data saver) only the finished pizza is shown.
+ * The frames are a 3D render sequence drawn on a canvas (see frames.ts). With reduced motion or
+ * a data-saver connection only the finished pizza is shown.
  */
 export function Layers() {
   const { d, href } = useI18n();
   const l = d.home.layers;
-  const reduce = useReducedMotion();
-  const [lite, setLite] = useState(false);
-  const still = reduce || lite;
+  const reduce = useReducedMotion() ?? false;
   const box = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const frames = useRef<(HTMLImageElement | undefined)[]>([]);
-  const want = useRef(0);
+  const { draw, lite } = useFrames(box, canvas, { count: FRAMES, src, size: 720, still: reduce, rest: FRAMES - 1 });
+  const still = reduce || lite;
   const [step, setStep] = useState(0);
   const { scrollYProgress } = useScroll({ target: box, offset: ["start start", "end end"] });
-
-  const draw = useCallback((i: number) => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    // the wanted frame, or the closest one that has arrived
-    let img: HTMLImageElement | undefined;
-    for (let k = 0; k < FRAMES && !img; k++) img = frames.current[i - k] ?? frames.current[i + k];
-    if (!img) return;
-    ctx.clearRect(0, 0, 720, 720);
-    ctx.drawImage(img, 0, 0, 720, 720);
-  }, []);
-
-  useEffect(() => {
-    const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-    if (saver) setLite(true);
-    const el = box.current;
-    if (!el) return;
-    const load = (i: number) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => {
-        frames.current[i] = img;
-        if (Math.abs(want.current - i) < 3 || i === FRAMES - 1) draw(want.current);
-      };
-      img.src = src(i);
-    };
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        io.disconnect();
-        if (reduce || saver) {
-          want.current = FRAMES - 1;
-          load(FRAMES - 1);
-          return;
-        }
-        // first a coarse pass so scrubbing works at once, then the frames in between
-        for (let i = 0; i < FRAMES; i += 4) load(i);
-        for (let i = 0; i < FRAMES; i++) if (i % 4) load(i);
-      },
-      { rootMargin: "120% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [draw, reduce]);
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
     if (still) return;
     const p = Math.min(1, v / DONE);
-    want.current = Math.round(p * (FRAMES - 1));
-    draw(want.current);
+    draw(Math.round(p * (FRAMES - 1)));
     setStep(Math.min(3, Math.floor(p * 4)));
   });
 

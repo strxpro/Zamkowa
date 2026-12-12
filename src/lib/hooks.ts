@@ -75,7 +75,8 @@ export async function orderCreated(order: Order) {
   await safe("order pos", () => posEmit("order.created", publicOrder(order)));
 }
 
-export async function orderChanged(order: Order, prev: OrderStatus) {
+/** `by` = who made the change ("pos", "telegram", "driver:…"): a change that came from the till is not echoed back to it. */
+export async function orderChanged(order: Order, prev: OrderStatus, by?: string) {
   if (order.status === prev) return;
   await safe("order mail", async () => {
     if (!order.customer.email) return;
@@ -114,7 +115,7 @@ export async function orderChanged(order: Order, prev: OrderStatus) {
     const m = msg[order.status];
     if (m) await sendMail({ to: order.customer.email, locale: l, related: { type: "order", id: order.id }, ...m });
   });
-  await safe("order pos", () => posEmit("order.status", { id: order.id, code: order.code, status: order.status, prev, promisedAt: order.promisedAt, driverId: order.driverId }));
+  if (by !== "pos") await safe("order pos", () => posEmit("order.status", { id: order.id, code: order.code, status: order.status, prev, promisedAt: order.promisedAt, driverId: order.driverId }));
 }
 
 /** what leaves the building: no secrets (token) and no e-mail */
@@ -127,8 +128,11 @@ const resLine = (r: Reservation) => `${longDate(r.date)} · ${r.time} · ${r.gue
 export async function reservationCreated(r: Reservation) {
   await safe("res tg", async () => {
     const pending = r.status === "pending";
+    // what staff call the tables ("5", "T3"), not their ids
+    const tables = await db.list("tables");
+    const labels = r.tableIds.map((id) => tables.find((t) => t.id === id)?.label ?? id);
     await notifyAdmins(
-      `📅 <b>${pending ? "Prośba o rezerwację" : "Nowa rezerwacja"} ${tgEsc(r.code)}</b>\n${tgEsc(resLine(r))}${r.tableIds.length ? ` · stolik ${tgEsc(r.tableIds.map((t) => t.replace(/^t/, "")).join(", "))}` : ""}\n👤 ${tgEsc(r.name)} · ${tgEsc(r.phone)}${r.occasion ? `\n🎉 ${tgEsc(r.occasion)}` : ""}${r.note ? `\n📝 ${tgEsc(r.note)}` : ""}`,
+      `📅 <b>${pending ? "Prośba o rezerwację" : "Nowa rezerwacja"} ${tgEsc(r.code)}</b>\n${tgEsc(resLine(r))}${labels.length ? ` · stolik ${tgEsc(labels.join(", "))}` : ""}\n👤 ${tgEsc(r.name)} · ${tgEsc(r.phone)}${r.occasion ? `\n🎉 ${tgEsc(r.occasion)}` : ""}${r.note ? `\n📝 ${tgEsc(r.note)}` : ""}`,
       pending
         ? [
             [
@@ -143,11 +147,11 @@ export async function reservationCreated(r: Reservation) {
   await safe("res pos", () => posEmit("reservation.created", publicRes(r)));
 }
 
-export async function reservationChanged(r: Reservation, prev: ReservationStatus) {
+export async function reservationChanged(r: Reservation, prev: ReservationStatus, by?: string) {
   if (r.status === prev) return;
   if (r.status === "confirmed" && prev === "pending") await safe("res mail", () => reservationMail(r, "confirmed"));
   if (r.status === "cancelled") await safe("res mail", () => reservationMail(r, "cancelled"));
-  await safe("res pos", () => posEmit("reservation.status", { ...publicRes(r), prev }));
+  if (by !== "pos") await safe("res pos", () => posEmit("reservation.status", { ...publicRes(r), prev }));
 }
 
 /** Sent by the clock (/api/cron/tick) a few hours before the visit. */

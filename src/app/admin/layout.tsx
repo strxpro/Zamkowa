@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "../globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { fraunces, instrument } from "@/lib/fonts";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Panel · Zamkowa", template: "%s · Zamkowa" },
   robots: { index: false, follow: false },
   manifest: "/admin.webmanifest",

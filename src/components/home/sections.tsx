@@ -1,5 +1,5 @@
 "use client";
-import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
 import type { DeliveryZone, MenuItem, Settings, Table } from "@/lib/types";
 import { useLive } from "@/lib/use-live";
+import { useFrames } from "./frames";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -116,21 +117,39 @@ export function Cats({ rows, more }: { rows: CatRow[]; more: { id: string; name:
 
 /* ───────────────────────── story ───────────────────────── */
 
-export function Story({ facts, images }: { facts: string[]; images: string[] }) {
+const CASTLE = 36;
+const castleSrc = (i: number) => `/media/3d/seq/castle/${String(i).padStart(3, "0")}.webp`;
+
+export function Story({ facts, images, castle }: { facts: string[]; images: string[]; /** the 3D castle turntable is rendered and can be shown */ castle?: boolean }) {
   const { d } = useI18n();
   const s = d.home.story;
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotion() ?? false;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const up = useTransform(scrollYProgress, [0, 1], ["9%", "-9%"]);
   const down = useTransform(scrollYProgress, [0, 1], ["-7%", "11%"]);
   // the window frames open as the section scrolls in: flat lintel → gothic arch
   const arch = useTransform(scrollYProgress, [0.05, 0.45], ["1.5rem 1.5rem 1.5rem 1.5rem", "999px 999px 1.5rem 1.5rem"]);
 
+  // the castle turns as it crosses the screen, then fades to a ghost: it is gone, the name stayed
+  const hill = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { draw, lite } = useFrames(hill, canvas, { count: CASTLE, src: castleSrc, size: 720, still: reduce, rest: 0 });
+  const { scrollYProgress: pass } = useScroll({ target: hill, offset: ["start end", "end start"] });
+  const ghost = useTransform(pass, [0, 0.5, 0.78], [1, 1, 0.14]);
+  useMotionValueEvent(pass, "change", (v) => {
+    if (!reduce && !lite) draw(Math.round(v * 1.25 * (CASTLE - 1)) % CASTLE);
+  });
+
   return (
     <section ref={ref} data-theme="plum" className="section overflow-hidden">
       <div className="wrap grid items-center gap-14 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
         <div>
+          {castle && (
+            <motion.div ref={hill} style={reduce || lite ? undefined : { opacity: ghost }} className="-ml-3 mb-2 w-[58vw] max-w-[17rem] md:max-w-[21rem]" aria-hidden>
+              <canvas ref={canvas} width={720} height={720} className="h-auto w-full" />
+            </motion.div>
+          )}
           <p className="eyebrow text-accent" data-reveal>
             {s.eyebrow}
           </p>
@@ -357,7 +376,7 @@ export function DeliveryTeaser({ zones, payments }: { zones: DeliveryZone[]; pay
               {/* the restaurant */}
               <g transform="translate(44 250)">
                 <circle r="17" fill="var(--c-plum)" />
-                <path d="M-8 7V-3h3.500v3h3V-7h3v7h3v-3H8V7z" fill="#fff" />
+                <path d="M-8 7V-3h3.5v3h3V-7h3v7h3v-3H8V7z" fill="#fff" />
               </g>
               {/* the guest */}
               <g transform="translate(332 46)">

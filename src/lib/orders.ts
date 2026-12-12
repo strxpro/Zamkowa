@@ -85,7 +85,7 @@ export async function setOrderStatus(id: string, status: OrderStatus, opts: Stat
     o.updatedAt = now;
   });
   if (!order) return { error: "Nie ma takiego zamówienia." };
-  await orderChanged(order, prev);
+  await orderChanged(order, prev, opts.by);
   return order;
 }
 
