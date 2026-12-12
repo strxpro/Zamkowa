@@ -5,7 +5,6 @@ import { db } from "@/lib/db";
 import { getDict } from "@/lib/dict";
 import { isLocale, t } from "@/lib/i18n";
 import { byOrder, dailyPick } from "@/lib/menu";
-import { categoryPhoto } from "@/lib/photos";
 import { local } from "@/lib/util";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -20,14 +19,13 @@ export default async function MenuPage({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   const [settings, categories, items] = await Promise.all([db.settings(), db.list("categories"), db.list("items")]);
 
-  const dayNo = Math.floor(Date.parse(`${local().date}T00:00:00Z`) / 86_400_000);
   const groups: MenuGroup[] = categories
     .filter((c) => !c.hidden)
     .sort(byOrder)
     .map((c) => {
       const list = items.filter((i) => i.categoryId === c.id).sort(byOrder);
       // the picture of a category: its stock cut-out, else the picture of one of its dishes
-      const src = categoryPhoto(c.id, dayNo)?.cut ?? (list.find((i) => i.featured && (i.photo || i.image)) ?? list.find((i) => i.photo || i.image))?.photo ?? list.find((i) => i.image)?.image;
+      const src = (list.find((i) => i.featured && i.image) ?? list.find((i) => i.image))?.image;
       return { id: c.id, name: t(c.name, locale), note: t(c.note, locale) || undefined, src, items: list };
     })
     .filter((g) => g.items.length > 0);

@@ -3,7 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "@/components/i18n";
-import { Mascot, type Mood } from "@/components/site/mascot";
 import { CheckMark, Dots } from "@/components/ui/controls";
 import { GoogleG, Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
@@ -82,7 +81,6 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
     if (sent) wrap.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [sent, reduce]);
 
-  const mood: Mood = sent ? (sent.status === "published" || sent.held ? "wave" : "idle") : rating === 0 ? "idle" : rating <= 2 ? "oops" : rating === 3 ? "shy" : rating === 4 ? "wave" : "happy";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -176,11 +174,6 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
 
   return (
     <div ref={wrap} className="relative mx-auto w-full max-w-xl scroll-mt-48">
-      {/* the knight stands behind the card and looks over its edge */}
-      <div aria-hidden="true" className="pointer-events-none absolute -top-[6.5rem] right-4 w-[7.5rem] sm:-top-[7.8rem] sm:right-8 sm:w-36">
-        <Mascot mood={mood} />
-      </div>
-
       <motion.div
         layout
         layoutDependency={`${rating > 0}|${low}|${error?.at ?? ""}|${Boolean(photo.picked)}|${photo.error}|${sent?.status ?? ""}|${googleOpen}|${contactState}`}

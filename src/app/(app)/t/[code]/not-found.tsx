@@ -1,5 +1,5 @@
 import { Logo } from "@/components/site/logo";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
 import { appLocale } from "@/lib/app-locale";
 import { db } from "@/lib/db";
@@ -18,7 +18,7 @@ export default async function TipCardMissing() {
         <div className="relative w-40">
           <span aria-hidden="true" className="absolute inset-x-1 bottom-1 top-6 rounded-full bg-fg/10" />
           <div className="relative">
-            <Mascot mood="oops" />
+            <Mark mood="oops" />
           </div>
         </div>
         <p className="display tnum mt-6 text-[5rem] leading-[0.8] text-accent">404</p>

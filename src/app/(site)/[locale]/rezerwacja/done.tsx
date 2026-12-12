@@ -2,7 +2,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { CheckMark } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/dict";
@@ -28,7 +28,7 @@ export function Done({ booked, phone, onAgain }: { booked: Booked; phone: string
       <div className="relative -mt-2 flex items-end justify-center gap-1">
         <CheckMark size={84} />
         <div className="w-28 sm:w-32">
-          <Mascot mood={pending ? "wave" : "happy"} />
+          <Mark mood={pending ? "wave" : "happy"} />
         </div>
       </div>
 

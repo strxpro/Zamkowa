@@ -388,6 +388,7 @@ export type Settings = {
   pickup: { enabled: boolean; prepMin: number };
   reservations: {
     enabled: boolean;
+    /** minutes between bookable start times (15 by default; the panel offers 15 / 30 / 60) */
     slotMin: number;
     durationMin: number;
     maxGuests: number;

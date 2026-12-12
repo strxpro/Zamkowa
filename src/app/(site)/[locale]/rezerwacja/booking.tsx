@@ -2,7 +2,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/dict";
 import { plural } from "@/lib/dict/reserve";
@@ -47,6 +47,8 @@ export function Booking({ settings, tables }: { settings: BookingSettings; table
   /** false once the guest has chosen a day himself */
   const [pristine, setPristine] = useState(true);
   const [time, setTime] = useState<string | null>(null);
+  /** the time the guest had last: when it goes (another day, a table taken) the hour | minute boxes stay near it */
+  const [wish, setWish] = useState<string | null>(null);
   /** the table the guest picked; null = "choose for me" (or a joined set for a big party) */
   const [tableId, setTableId] = useState<string | null>(null);
   const [details, setDetails] = useState<Details>({ name: "", phone: "", email: "", occasion: "", note: "" });
@@ -79,10 +81,12 @@ export function Booking({ settings, tables }: { settings: BookingSettings; table
       setNotice(null);
     }
   }, []);
-  const pickTime = useCallback((v: string | null) => {
+  // `auto`: step 1 changed the time itself (first load, a time that filled up) — a notice stays on screen
+  const pickTime = useCallback((v: string | null, auto?: boolean) => {
     setTime(v);
     setTableId(null);
-    if (v) setNotice(null);
+    if (v) setWish(v);
+    if (v && !auto) setNotice(null);
   }, []);
   const pickTable = useCallback((id: string | null) => {
     setTableId(id);
@@ -98,7 +102,7 @@ export function Booking({ settings, tables }: { settings: BookingSettings; table
       <section data-theme="plum" className="section page-top min-h-[80dvh]">
         <div className="wrap-narrow flex flex-col items-center text-center">
           <div className="w-36">
-            <Mascot mood="wave" />
+            <Mark mood="wave" />
           </div>
           <p className="eyebrow mt-6 text-muted">{r.eyebrow}</p>
           <h1 className="display t-1 mt-3">{r.off.title}</h1>
@@ -193,6 +197,7 @@ export function Booking({ settings, tables }: { settings: BookingSettings; table
                     guests={guests}
                     date={date}
                     time={time}
+                    near={wish}
                     pristine={pristine}
                     onGuests={(n) => {
                       setGuests(n);

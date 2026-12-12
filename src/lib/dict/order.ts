@@ -97,6 +97,9 @@ const pl = {
     pick: "Wybierz godzinę",
     none: "Na dziś nie ma już wolnych godzin.",
     today: "dziś",
+    /** the line under the hour | minute boxes and in the summary */
+    linePickup: "Do odbioru dziś o {time}",
+    lineDelivery: "U Ciebie dziś ok. {time}",
   },
   contact: {
     title: "Kto zamawia?",
@@ -250,6 +253,8 @@ const en: typeof pl = {
     pick: "Choose a time",
     none: "No more times left for today.",
     today: "today",
+    linePickup: "Ready to collect today at {time}",
+    lineDelivery: "With you today at about {time}",
   },
   contact: {
     title: "Who's ordering?",
@@ -403,6 +408,8 @@ const it: typeof pl = {
     pick: "Scegli l'ora",
     none: "Per oggi non ci sono più orari disponibili.",
     today: "oggi",
+    linePickup: "Pronto per il ritiro oggi alle {time}",
+    lineDelivery: "Da te oggi verso le {time}",
   },
   contact: {
     title: "Chi ordina?",

@@ -4,7 +4,7 @@ import { ReviewFlow } from "@/components/reviews/flow";
 import { fill, plural, score } from "@/components/reviews/format";
 import { GoogleButton } from "@/components/reviews/google-button";
 import { ReviewWall } from "@/components/reviews/wall";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
 import { Stars } from "@/components/ui/stars";
 import { db } from "@/lib/db";
@@ -58,8 +58,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <h1 className="display t-hero mt-4">
               <Headline text={orderCode ? r.titleOrder : r.title} />
             </h1>
-            {/* on a phone the knight stands to the right of this paragraph, looking over the card below */}
-            <p className="lead mt-6 max-w-xl pr-[8.75rem] text-muted sm:pr-44 lg:pr-0">{orderCode ? fill(r.leadOrder, { code: orderCode }) : r.lead}</p>
+            <p className="lead mt-6 max-w-xl text-muted">{orderCode ? fill(r.leadOrder, { code: orderCode }) : r.lead}</p>
           </div>
           <div className="lg:pt-36">
             <ReviewFlow publishMin={settings.reviews.publishMinStars} googleMin={settings.reviews.googleMinStars} googleUrl={googleReviewUrl} source={source} />
@@ -104,7 +103,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             ) : (
               <div className="mx-auto max-w-md text-center">
                 <div className="mx-auto w-36">
-                  <Mascot mood="idle" />
+                  <Mark mood="idle" />
                 </div>
                 <p className="display t-3 mt-4">{r.list.emptyTitle}</p>
                 <p className="mt-2 text-muted">{r.list.emptyText}</p>

@@ -19,8 +19,8 @@ const rememberLocale = (l: Locale) => {
 };
 
 /**
- * Open or closed, as the little enamel sign that hangs in a shop door: it swings once when it
- * appears. `compact` (phone header) stacks the word over the hour.
+ * Open or closed, said plainly: a small brick in green or red, the word, and the hour that matters
+ * (until when, or when the door opens again). `compact` (phone header) stacks the word over the hour.
  */
 export function OpenSign({ info, compact, className = "" }: { info: OpenInfo; compact?: boolean; className?: string }) {
   const { d } = useI18n();
@@ -28,12 +28,17 @@ export function OpenSign({ info, compact, className = "" }: { info: OpenInfo; co
   const full = info.open ? `${d.common.open.now} ${until}` : info.nextTime ? `${d.common.open.closed} · ${fill(d.common.open.opensAt, { day: info.nextDay ?? "", time: info.nextTime })}` : d.common.open.closed;
   const when = info.open ? until : info.nextTime ? `${info.nextDay ?? ""} ${info.nextTime}`.trim() : "";
   return (
-    <span className={`open-sign ${info.open ? "is-open" : ""} ${compact ? "is-compact" : ""} ${className}`} title={full}>
+    <span className={`open-status ${info.open ? "is-open" : ""} ${compact ? "is-compact" : ""} ${className}`} title={full}>
       <span className="sr-only">{full}</span>
-      <span aria-hidden className="open-sign-plate">
-        <b>{info.open ? d.common.open.now : d.common.open.closed}</b>
-        {when && <span className="tnum">{when}</span>}
+      <span aria-hidden className="open-status-word">
+        <i />
+        {info.open ? d.common.open.now : d.common.open.closed}
       </span>
+      {when && (
+        <span aria-hidden className="open-status-when tnum">
+          {when}
+        </span>
+      )}
     </span>
   );
 }
@@ -53,7 +58,12 @@ export function LangSwitch({ className = "" }: { className?: string }) {
   );
 }
 
-export function Header({ info, phone }: { info: OpenInfo; phone: string }) {
+/* the curtain comes down and goes up on one slow-fast-slow curve; what is written on it arrives after */
+const CURTAIN = [0.76, 0, 0.24, 1] as const;
+const OUT = [0.16, 1, 0.3, 1] as const;
+const IN = [0.5, 0, 0.75, 0] as const;
+
+export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone: string; address: string; mapUrl: string }) {
   const { d, href } = useI18n();
   const pathname = usePathname();
   const cart = useCart();
@@ -61,9 +71,13 @@ export function Header({ info, phone }: { info: OpenInfo; phone: string }) {
   const [hover, setHover] = useState<string | null>(null);
   useEffect(() => setMenu(false), [pathname]);
   useEffect(() => {
-    document.documentElement.style.overflow = menu ? "hidden" : "";
+    if (!menu) return;
+    document.documentElement.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", onKey);
     return () => {
       document.documentElement.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
     };
   }, [menu]);
 
@@ -82,7 +96,7 @@ export function Header({ info, phone }: { info: OpenInfo; phone: string }) {
   const navLink = (l: { href: string; label: string }) => (
     <Link key={l.href} href={l.href} onPointerEnter={() => setHover(l.href)} onFocus={() => setHover(l.href)} aria-current={l.href === current ? "page" : undefined} className="relative px-3.5 py-2.5 text-[0.95rem] font-semibold tracking-[-0.01em] xl:px-4">
       {l.label}
-      {marked === l.href && <motion.span layoutId="nav-brick" className="absolute inset-x-3 bottom-0.5 h-[5px] rounded-[2px] bg-accent xl:inset-x-3.5" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+      {marked === l.href && <motion.span layoutId="nav-brick" className="absolute inset-x-3.5 bottom-1 h-[3px] rounded-[1px] bg-accent xl:inset-x-4" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
     </Link>
   );
 
@@ -102,16 +116,16 @@ export function Header({ info, phone }: { info: OpenInfo; phone: string }) {
             <nav className="hidden items-center lg:flex" aria-label="Zamkowa" onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}>
               {links.slice(0, 3).map(navLink)}
             </nav>
-            <div className="lg:hidden">
+            <div className={`transition-opacity duration-300 lg:hidden ${menu ? "opacity-0" : ""}`}>
               <OpenSign info={info} compact />
             </div>
           </div>
 
-          <Link href={href("/")} aria-label="Zamkowa — start" className={`relative z-[60] flex h-full w-[clamp(8.2rem,32vw,11rem)] items-start justify-center pt-[0.55rem]`}>
+          <Link href={href("/")} aria-label="Zamkowa — start" className="relative z-[60] flex h-full w-[clamp(8.2rem,32vw,11rem)] items-start justify-center pt-[0.55rem]">
             <Logo tone={menu ? "mono" : "brand"} className={`h-[3.35rem] w-auto lg:h-[3.9rem] ${menu ? "text-white" : ""}`} />
           </Link>
 
-          <div className="flex min-w-0 items-center justify-end gap-2.5">
+          <div className="flex min-w-0 items-center justify-end gap-3">
             <nav className="hidden items-center lg:flex" aria-label="Zamkowa" onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}>
               {links.slice(3).map(navLink)}
             </nav>
@@ -128,10 +142,13 @@ export function Header({ info, phone }: { info: OpenInfo; phone: string }) {
                 {cart.count > 0 && <span className="tnum -mr-1 grid h-5 min-w-5 place-items-center rounded-full bg-on-accent px-1 text-[0.7rem] font-bold text-accent">{cart.count}</span>}
               </Link>
             </div>
-            <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label={menu ? d.common.cta.close : d.common.nav.menu} className={`relative z-[60] grid h-11 w-11 place-items-center rounded-full transition-colors lg:hidden ${menu ? "bg-white/15 text-white" : "bg-accent text-on-accent"}`}>
-              <span className="relative block h-3.5 w-5">
-                <span className={`absolute left-0 top-0 h-0.5 w-full rounded bg-current transition-transform duration-500 ease-[var(--ease-expo)] ${menu ? "translate-y-[6px] rotate-45" : ""}`} />
-                <span className={`absolute bottom-0 left-0 h-0.5 w-full rounded bg-current transition-transform duration-500 ease-[var(--ease-expo)] ${menu ? "-translate-y-[6px] -rotate-45" : ""}`} />
+            <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls="site-nav" aria-label={menu ? d.common.cta.close : d.common.nav.menu} className={`menu-btn relative z-[60] lg:hidden ${menu ? "is-open" : ""}`}>
+              <span aria-hidden className="menu-btn-word">
+                {d.common.nav.menu}
+              </span>
+              <span aria-hidden className="menu-btn-lines">
+                <i />
+                <i />
               </span>
             </button>
           </div>
@@ -140,35 +157,56 @@ export function Header({ info, phone }: { info: OpenInfo; phone: string }) {
 
       <AnimatePresence>
         {menu && (
-          <motion.div
-            data-theme="wine"
-            data-lenis-prevent
-            className="wall fixed inset-0 z-40 flex flex-col overflow-y-auto text-fg lg:hidden"
-            initial={{ clipPath: "circle(0% at calc(100% - 2.6rem) 2.1rem)" }}
-            animate={{ clipPath: "circle(150% at calc(100% - 2.6rem) 2.1rem)" }}
-            exit={{ clipPath: "circle(0% at calc(100% - 2.6rem) 2.1rem)" }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <nav className="wrap flex flex-1 flex-col justify-center gap-1 pb-6 pt-[calc(var(--header-h)+1.5rem)]">
-              {links.map((l, i) => (
-                <motion.div key={l.href} initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 + i * 0.06, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
-                  <Link href={l.href} onClick={() => setMenu(false)} className="display flex items-baseline justify-between border-b border-line py-3 text-[clamp(2.6rem,13vw,4.5rem)]">
-                    {l.label}
-                    <Icon name="arrowUpRight" size={30} className="opacity-60" />
-                  </Link>
-                </motion.div>
-              ))}
-            </nav>
-            <motion.div className="wrap flex flex-col gap-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.75rem)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
-              <OpenSign info={info} className="self-start" />
-              <div className="flex items-center justify-between gap-3">
-                <a href={telHref(phone)} className="btn btn-lg flex-1">
-                  <Icon name="phone" size={20} />
-                  {d.common.cta.call}
-                </a>
-                <LangSwitch />
-              </div>
-            </motion.div>
+          <motion.div key="nav" id="site-nav" data-theme="wine" data-lenis-prevent className="fixed inset-0 z-40 text-fg lg:hidden" initial="shut" animate="open" exit="shut">
+            <motion.div aria-hidden className="wall absolute inset-0" variants={{ shut: { y: "-101%", transition: { duration: 0.6, ease: CURTAIN, delay: 0.1 } }, open: { y: 0, transition: { duration: 0.7, ease: CURTAIN } } }} />
+            <div className="relative flex h-full flex-col overflow-y-auto">
+              <nav className="wrap flex flex-1 flex-col justify-center pb-5 pt-[calc(var(--header-h)+1.75rem)]" aria-label="Zamkowa">
+                <ul>
+                  {links.map((l, i) => {
+                    const on = l.href === current;
+                    return (
+                      <li key={l.href} className="relative">
+                        <Link href={l.href} onClick={() => setMenu(false)} aria-current={on ? "page" : undefined} className="group flex items-baseline gap-3.5 py-[0.3rem]">
+                          <motion.span className="tnum w-6 shrink-0 text-[0.78rem] font-semibold" variants={{ shut: { opacity: 0, transition: { duration: 0.15 } }, open: { opacity: 0.6, transition: { duration: 0.6, delay: 0.42 + i * 0.07 } } }}>
+                            {String(i + 1).padStart(2, "0")}
+                          </motion.span>
+                          {/* the word rises from behind its own baseline */}
+                          <span className="-my-[0.1em] block min-w-0 flex-1 overflow-hidden py-[0.1em]">
+                            <motion.span className={`display block text-[clamp(2.7rem,13.5vw,4.6rem)] leading-[1.04] ${on ? "display-italic" : ""}`} variants={{ shut: { y: "118%", transition: { duration: 0.28, ease: IN } }, open: { y: 0, transition: { duration: 0.85, ease: OUT, delay: 0.24 + i * 0.07 } } }}>
+                              {l.label}
+                            </motion.span>
+                          </span>
+                          <motion.span className="self-center" variants={{ shut: { opacity: 0, x: -10, transition: { duration: 0.15 } }, open: { opacity: on ? 1 : 0.45, x: 0, transition: { duration: 0.6, ease: OUT, delay: 0.46 + i * 0.07 } } }}>
+                            <Icon name={on ? "arrow" : "arrowUpRight"} size={26} />
+                          </motion.span>
+                        </Link>
+                        <motion.span aria-hidden className="block h-px origin-left bg-line" variants={{ shut: { scaleX: 0, transition: { duration: 0.2 } }, open: { scaleX: 1, transition: { duration: 0.9, ease: OUT, delay: 0.3 + i * 0.07 } } }} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+
+              <motion.div className="wrap grid grid-cols-[minmax(0,1fr)] gap-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]" variants={{ shut: { opacity: 0, y: 12, transition: { duration: 0.18 } }, open: { opacity: 1, y: 0, transition: { duration: 0.7, ease: OUT, delay: 0.62 } } }}>
+                <div className="grid grid-cols-2 gap-4 text-[0.95rem] leading-snug">
+                  <a href={mapUrl} target="_blank" rel="noreferrer" className="block">
+                    <span className="eyebrow block text-muted">{d.common.footer.find}</span>
+                    <span className="mt-1.5 block font-semibold">{address}</span>
+                  </a>
+                  <div>
+                    <span className="eyebrow block text-muted">{d.common.open.hours}</span>
+                    <OpenSign info={info} compact className="mt-2" />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <a href={telHref(phone)} className="btn btn-lg min-w-0 flex-1 basis-[13rem]">
+                    <Icon name="phone" size={20} />
+                    <span className="tnum truncate">{phone}</span>
+                  </a>
+                  <LangSwitch />
+                </div>
+              </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

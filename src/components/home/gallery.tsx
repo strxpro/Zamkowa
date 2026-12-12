@@ -1,4 +1,5 @@
 "use client";
+import { Accent, plain } from "@/components/ui/accent";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
@@ -32,13 +33,13 @@ export function Gallery({ shots }: { shots: Shot[] }) {
           {d.home.gallery.eyebrow}
         </p>
         <h2 className="display t-1 mt-3" data-reveal>
-          {d.home.gallery.title}
+          <Accent>{d.home.gallery.title}</Accent>
         </h2>
 
         <ul className="mt-10 columns-2 gap-x-6 [--frame:var(--c-oak)] md:mt-14 md:columns-3 md:gap-x-10 lg:columns-4">
           {shots.map((s, i) => (
             <motion.li key={s.src} className="mb-9 break-inside-avoid pt-8 md:mb-12 md:pt-12" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -6% 0px" }} transition={{ type: "spring", stiffness: 110, damping: 18, delay: (i % 2) * 0.07 }}>
-              <button type="button" onClick={(e) => setOpen({ i, from: e.currentTarget.querySelector<HTMLElement>(".frame-pic") })} aria-label={`${d.home.gallery.title} ${i + 1}/${shots.length}`} className="frame block w-full transition-transform duration-500 ease-[var(--ease-expo)] active:scale-[0.97] md:hover:!rotate-0" style={{ rotate: `${TILT[i % TILT.length]}deg` }}>
+              <button type="button" onClick={(e) => setOpen({ i, from: e.currentTarget.querySelector<HTMLElement>(".frame-pic") })} aria-label={`$<Accent>{d.home.gallery.title}</Accent> ${i + 1}/${shots.length}`} className="frame block w-full transition-transform duration-500 ease-[var(--ease-expo)] active:scale-[0.97] md:hover:!rotate-0" style={{ rotate: `${TILT[i % TILT.length]}deg` }}>
                 <span className="frame-pic block" style={{ aspectRatio: s.ratio }}>
                   <Image src={s.src} alt="" fill sizes="(max-width: 767px) 44vw, (max-width: 1023px) 30vw, 280px" className="object-cover" />
                 </span>
@@ -83,7 +84,7 @@ function Lightbox({ shots, open, onMove, onClose }: { shots: Shot[]; open: { i: 
   return createPortal(
     <AnimatePresence>
       {open && shot && (
-        <div className="fixed inset-0 z-[100] grid place-items-center" role="dialog" aria-modal="true" aria-label={d.home.gallery.title} data-lenis-prevent>
+        <div className="fixed inset-0 z-[100] grid place-items-center" role="dialog" aria-modal="true" aria-label={plain(d.home.gallery.title)} data-lenis-prevent>
           <motion.button type="button" aria-label={d.home.gallery.close} className="absolute inset-0 cursor-zoom-out bg-ink/92" initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={close} />
           <motion.div
             ref={target}

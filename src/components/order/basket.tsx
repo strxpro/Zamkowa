@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Stepper } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import type { MenuItem } from "@/lib/types";
@@ -21,7 +21,7 @@ export function BasketLines({ quote, items }: { quote: Quote; items: Map<string,
     return (
       <div className="grid place-items-center px-2 py-6 text-center">
         <div className="w-28">
-          <Mascot mood="idle" />
+          <Mark mood="idle" />
         </div>
         <p className="display t-4 mt-3">{b.emptyTitle}</p>
         <p className="mt-1 text-muted">{b.emptyText}</p>

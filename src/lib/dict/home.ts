@@ -7,11 +7,11 @@ const pl = {
   ticker: ["Dowóz w Skoczowie gratis", "Zamówienia do {time}", "30 pizz · ø 30 i ø 40 cm", "Płacisz kartą albo gotówką", "Kierowcę widzisz na mapie", "Stolik wybierasz online"],
   daily: {
     eyebrow: "Codziennie coś innego",
-    title: "Co polecamy w tym tygodniu",
+    title: "Co polecamy w *tym tygodniu*",
   },
   layers: {
     eyebrow: "Jak to się składa",
-    title: "Pizza, warstwa po warstwie",
+    title: "Pizza, warstwa *po warstwie*",
     steps: ["Ciasto", "Sos", "Ser", "Dodatki"],
     lines: ["Wszystko zaczyna się od ciasta.", "Na nie sos pomidorowy.", "Potem ser. Sporo sera.", "I to, co lubisz najbardziej."],
     cta: "Wybierz swoją",
@@ -23,7 +23,7 @@ const pl = {
   },
   story: {
     eyebrow: "Skąd ta nazwa",
-    title: "Zamek zniknął. Nazwa została.",
+    title: "Zamek zniknął. *Nazwa została.*",
     p1: "Nad Skoczowem stał kiedyś zamek. Dziś nie ma po nim murów — została ulica Zamkowa i wieżyczki w naszym logo.",
     p2: "Pod numerem 5 znajdziesz cegłę, dąb, neon i piec do pizzy. Wyrośliśmy z „Telepizzerii”: ta sama ręka do ciasta, tylko więcej miejsca przy stole.",
     facts: ["pizz w karcie", "cm ma największa", "ostatnie zamówienie"],
@@ -31,7 +31,7 @@ const pl = {
   },
   reserve: {
     eyebrow: "Rezerwacja",
-    title: "Wybierz stolik, zanim wyjdziesz z domu",
+    title: "Wybierz stolik, *zanim wyjdziesz z domu*",
     lead: "Rezerwujesz online i sam wskazujesz miejsce na planie sali. Od razu widać, co jest wolne.",
     live: "Teraz wolnych: {free} z {all} stolików",
     note: "Stan na żywo — zmienia się z minuty na minutę.",
@@ -40,7 +40,7 @@ const pl = {
   },
   delivery: {
     eyebrow: "Dostawa",
-    title: "Widzisz, gdzie jest Twoja pizza",
+    title: "Widzisz, gdzie jest *Twoja pizza*",
     lead: "Zamawiasz online, płacisz kartą albo gotówką. Gdy kierowca ruszy, zobaczysz go na mapie razem z czasem dojazdu.",
     zones: "Gdzie dowozimy",
     free: "gratis",
@@ -49,9 +49,9 @@ const pl = {
     demo: "Zobacz, jak wygląda śledzenie",
     pay: "Karta albo gotówka",
   },
-  gallery: { eyebrow: "Galeria", title: "Z pieca i ze środka", note: "Zdjęcia dań są poglądowe.", close: "Zamknij", prev: "Poprzednie", next: "Następne" },
-  reviews: { eyebrow: "Opinie", title: "Co mówią goście", write: "Zostaw swoją opinię", all: "Wszystkie opinie", empty: "Bądź pierwszą osobą, która nas oceni." },
-  contact: { eyebrow: "Kontakt", title: "Wpadnij albo zadzwoń", today: "dziś", map: "Otwórz w mapach" },
+  gallery: { eyebrow: "Galeria", title: "Z pieca *i ze środka*", note: "Zdjęcia dań są poglądowe.", close: "Zamknij", prev: "Poprzednie", next: "Następne" },
+  reviews: { eyebrow: "Opinie", title: "Co mówią *goście*", write: "Zostaw swoją opinię", all: "Wszystkie opinie", empty: "Bądź pierwszą osobą, która nas oceni." },
+  contact: { eyebrow: "Kontakt", title: "Wpadnij *albo zadzwoń*", today: "dziś", map: "Otwórz w mapach" },
 };
 
 const en: typeof pl = {
@@ -62,11 +62,11 @@ const en: typeof pl = {
   ticker: ["Free delivery in Skoczów", "Orders until {time}", "30 pizzas · ø 30 and ø 40 cm", "Pay by card or cash", "Watch your driver on the map", "Pick your table online"],
   daily: {
     eyebrow: "Something different every day",
-    title: "This week's picks",
+    title: "This week's *picks*",
   },
   layers: {
     eyebrow: "How it comes together",
-    title: "Pizza, layer by layer",
+    title: "Pizza, *layer by layer*",
     steps: ["Dough", "Sauce", "Cheese", "Toppings"],
     lines: ["It all starts with the dough.", "Then the tomato sauce.", "Then cheese. Plenty of it.", "And whatever you like best."],
     cta: "Pick yours",
@@ -78,7 +78,7 @@ const en: typeof pl = {
   },
   story: {
     eyebrow: "About the name",
-    title: "The castle vanished. The name did not.",
+    title: "The castle vanished. *The name did not.*",
     p1: "A castle once stood above Skoczów. Its walls are long gone — what remains is ulica Zamkowa, “Castle Street”, and the turrets in our logo.",
     p2: "At number 5 you will find brick, oak, neon and a pizza oven. We grew out of “Telepizzeria”: the same hands in the dough, just more room at the table.",
     facts: ["pizzas on the menu", "cm, the largest one", "last orders"],
@@ -86,7 +86,7 @@ const en: typeof pl = {
   },
   reserve: {
     eyebrow: "Booking",
-    title: "Pick your table before you leave home",
+    title: "Pick your table *before you leave home*",
     lead: "Book online and choose the exact spot on the floor plan. You can see straight away what is free.",
     live: "Free right now: {free} of {all} tables",
     note: "Live view — it changes by the minute.",
@@ -95,7 +95,7 @@ const en: typeof pl = {
   },
   delivery: {
     eyebrow: "Delivery",
-    title: "See where your pizza is",
+    title: "See where *your pizza* is",
     lead: "Order online, pay by card or cash. Once the driver sets off you can follow them on the map, with a live arrival time.",
     zones: "Where we deliver",
     free: "free",
@@ -104,9 +104,9 @@ const en: typeof pl = {
     demo: "See what tracking looks like",
     pay: "Card or cash",
   },
-  gallery: { eyebrow: "Gallery", title: "From the oven, from inside", note: "Food photos are for illustration.", close: "Close", prev: "Previous", next: "Next" },
-  reviews: { eyebrow: "Reviews", title: "What guests say", write: "Leave your review", all: "All reviews", empty: "Be the first to rate us." },
-  contact: { eyebrow: "Contact", title: "Drop in or give us a call", today: "today", map: "Open in maps" },
+  gallery: { eyebrow: "Gallery", title: "From the oven, *from inside*", note: "Food photos are for illustration.", close: "Close", prev: "Previous", next: "Next" },
+  reviews: { eyebrow: "Reviews", title: "What *guests* say", write: "Leave your review", all: "All reviews", empty: "Be the first to rate us." },
+  contact: { eyebrow: "Contact", title: "Drop in *or give us a call*", today: "today", map: "Open in maps" },
 };
 
 const it: typeof pl = {
@@ -117,11 +117,11 @@ const it: typeof pl = {
   ticker: ["Consegna gratuita a Skoczów", "Ordini fino alle {time}", "30 pizze · ø 30 e ø 40 cm", "Paghi con carta o contanti", "Segui il corriere sulla mappa", "Scegli il tavolo online"],
   daily: {
     eyebrow: "Ogni giorno qualcosa di diverso",
-    title: "I consigli della settimana",
+    title: "I consigli *della settimana*",
   },
   layers: {
     eyebrow: "Come nasce",
-    title: "La pizza, strato dopo strato",
+    title: "La pizza, *strato dopo strato*",
     steps: ["Impasto", "Salsa", "Formaggio", "Condimenti"],
     lines: ["Tutto parte dall'impasto.", "Poi la salsa di pomodoro.", "Poi il formaggio. Tanto.", "E quello che ti piace di più."],
     cta: "Scegli la tua",
@@ -133,7 +133,7 @@ const it: typeof pl = {
   },
   story: {
     eyebrow: "Perché questo nome",
-    title: "Il castello è sparito. Il nome è rimasto.",
+    title: "Il castello è sparito. *Il nome è rimasto.*",
     p1: "Sopra Skoczów sorgeva un castello. Delle sue mura non resta nulla: sono rimaste ulica Zamkowa, la “via del Castello”, e le torrette del nostro logo.",
     p2: "Al numero 5 trovi mattoni, rovere, neon e un forno per la pizza. Siamo nati dalla “Telepizzeria”: stesse mani nell'impasto, solo più posto a tavola.",
     facts: ["pizze in carta", "cm, la più grande", "ultimo ordine"],
@@ -141,7 +141,7 @@ const it: typeof pl = {
   },
   reserve: {
     eyebrow: "Prenotazione",
-    title: "Scegli il tavolo prima di uscire di casa",
+    title: "Scegli il tavolo *prima di uscire di casa*",
     lead: "Prenoti online e indichi tu il posto sulla pianta della sala. Vedi subito cosa è libero.",
     live: "Liberi adesso: {free} tavoli su {all}",
     note: "Situazione in tempo reale: cambia di minuto in minuto.",
@@ -150,7 +150,7 @@ const it: typeof pl = {
   },
   delivery: {
     eyebrow: "Consegna",
-    title: "Vedi dov'è la tua pizza",
+    title: "Vedi dov'è *la tua pizza*",
     lead: "Ordini online, paghi con carta o contanti. Quando il corriere parte lo segui sulla mappa, con l'orario di arrivo.",
     zones: "Dove consegniamo",
     free: "gratis",
@@ -159,9 +159,9 @@ const it: typeof pl = {
     demo: "Guarda com'è il tracciamento",
     pay: "Carta o contanti",
   },
-  gallery: { eyebrow: "Galleria", title: "Dal forno e dal locale", note: "Le foto dei piatti sono indicative.", close: "Chiudi", prev: "Precedente", next: "Successiva" },
-  reviews: { eyebrow: "Recensioni", title: "Cosa dicono gli ospiti", write: "Lascia la tua recensione", all: "Tutte le recensioni", empty: "Lascia tu la prima recensione." },
-  contact: { eyebrow: "Contatti", title: "Passa a trovarci o chiamaci", today: "oggi", map: "Apri nelle mappe" },
+  gallery: { eyebrow: "Galleria", title: "Dal forno *e dal locale*", note: "Le foto dei piatti sono indicative.", close: "Chiudi", prev: "Precedente", next: "Successiva" },
+  reviews: { eyebrow: "Recensioni", title: "Cosa dicono *gli ospiti*", write: "Lascia la tua recensione", all: "Tutte le recensioni", empty: "Lascia tu la prima recensione." },
+  contact: { eyebrow: "Contatti", title: "Passa a trovarci *o chiamaci*", today: "oggi", map: "Apri nelle mappe" },
 };
 
 export const home = { pl, en, it };

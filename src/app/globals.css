@@ -33,10 +33,10 @@
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --r-sm: 12px;
-  --r-md: 20px;
-  --r-lg: 32px;
-  --r-xl: 44px;
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 34px;
 
   --pad: clamp(1.15rem, 4.5vw, 3.5rem);
   --dock-h: 0px;
@@ -172,8 +172,8 @@
   --color-warn: var(--c-warn);
   --color-bad: var(--c-bad);
 
-  --font-display: var(--font-display-face), "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
-  --font-script: var(--font-script-face), "Brush Script MT", cursive;
+  --font-display: var(--font-display-face), "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-script: var(--font-display);
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: var(--r-sm);
@@ -274,70 +274,65 @@ textarea {
   font-size: max(16px, 1em);
 }
 
-/* ───────────────────────── typography ───────────────────────── */
+/* ───────────────────────── typography ─────────────────────────
+   Headlines are a soft serif in sentence case, tight and large; the one accent word of a headline
+   is its italic (<em>). Small labels (.eyebrow) are the sans in spaced capitals. */
 .display {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-variation-settings: "wdth" 86, "opsz" 96;
-  letter-spacing: -0.032em;
-  line-height: 0.96;
+  font-weight: 560;
+  font-optical-sizing: auto;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
   text-wrap: balance;
+  font-variant-numeric: lining-nums;
 }
-/* the one word written by hand: the script of the logo, lit like the neon on the wall */
 .display em,
 .display i,
 .display-italic,
 .script {
-  font-family: var(--font-script);
-  font-style: normal;
-  font-weight: 400;
-  font-variation-settings: normal;
-  letter-spacing: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 420;
+  font-optical-sizing: auto;
+  letter-spacing: -0.03em;
   text-transform: none;
-  line-height: 1.12;
 }
-/* hovering a headline lets the letters widen: the width axis is the "morph" */
+/* hovering a headline puts weight on its letters */
 .display-morph {
-  transition: font-variation-settings 0.9s var(--ease-expo), letter-spacing 0.9s var(--ease-expo);
+  transition: font-weight 0.7s var(--ease-expo);
 }
 @media (hover: hover) {
   .display-morph:hover {
-    font-variation-settings: "wdth" 100, "opsz" 96;
+    font-weight: 700;
   }
 }
 .t-hero {
-  font-size: clamp(3.3rem, 15vw, 11rem);
+  font-size: clamp(3.4rem, 15.5vw, 11.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
 }
 .t-1 {
-  font-size: clamp(2.7rem, 9.5vw, 7rem);
+  font-size: clamp(2.55rem, 9vw, 6.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
 }
 .t-2 {
-  font-size: clamp(2.1rem, 6.2vw, 4.4rem);
+  font-size: clamp(2rem, 6vw, 4.2rem);
 }
 .t-3 {
-  font-size: clamp(1.55rem, 3.6vw, 2.5rem);
-  line-height: 1.02;
+  font-size: clamp(1.5rem, 3.4vw, 2.4rem);
+  line-height: 1.04;
+  letter-spacing: -0.028em;
 }
 .t-4 {
-  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
-  line-height: 1.1;
+  font-size: clamp(1.22rem, 2.1vw, 1.55rem);
+  line-height: 1.12;
   letter-spacing: -0.02em;
+  font-weight: 600;
 }
-/* on the public site the big titles are sign-painter capitals, as if lettered on the wall */
-.site .t-hero,
-.site .t-1,
+/* lettering painted on a wall or chalked on a board: the same serif, a little heavier */
 .sign {
-  text-transform: uppercase;
-  font-variation-settings: "wdth" 75, "opsz" 96;
-  letter-spacing: -0.012em;
-  line-height: 0.9;
-}
-@media (hover: hover) {
-  .site .t-hero.display-morph:hover,
-  .site .t-1.display-morph:hover,
-  .sign.display-morph:hover {
-    font-variation-settings: "wdth" 92, "opsz" 96;
-  }
+  font-weight: 640;
 }
 .lead {
   font-size: clamp(1.15rem, 2.1vw, 1.5rem);
@@ -352,7 +347,7 @@ textarea {
   text-transform: uppercase;
 }
 .tnum {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ───────────────────────── layout ───────────────────────── */
@@ -723,6 +718,8 @@ textarea.input {
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent);
 }
+/* what happens when a page opens. --intro is the time the first page of a visit spends behind the
+   preloader (0 otherwise); --d staggers the pieces. */
 @keyframes hero-rise {
   from {
     transform: translateY(0.45em);
@@ -735,11 +732,103 @@ textarea.input {
     opacity: 0;
   }
 }
+@keyframes hero-line {
+  from {
+    transform: translateY(112%);
+  }
+}
 .hero-rise {
-  animation: hero-rise 0.9s var(--ease-expo) both;
+  animation: hero-rise 0.9s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
 }
 .hero-in {
-  animation: hero-in 1.15s var(--ease-expo) both;
+  animation: hero-in 1.15s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
+}
+.hero-line {
+  animation: hero-line 1.05s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
+}
+
+/* ── the intro (components/site/preloader.tsx): bare plaster, the logo, a course of bricks ── */
+html[data-intro] {
+  --intro: 1.5s;
+}
+.preloader {
+  display: none;
+}
+html[data-intro] .preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--c-paper);
+  animation: pre-lift 0.9s var(--ease-in-out) 1.35s forwards;
+}
+/* the wall ends in battlements: they are the last thing to leave the screen */
+.preloader::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 1.1rem;
+  background: var(--c-paper);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 1.7rem, #0000 1.7rem 3rem) center top / calc(100% - 1rem) 100%;
+  mask: repeating-linear-gradient(90deg, #000 0 1.7rem, #0000 1.7rem 3rem) center top / calc(100% - 1rem) 100%;
+}
+.preloader-mark {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+}
+.preloader .logo-wall {
+  animation: pre-rise 0.7s var(--ease-expo) 0.05s both;
+}
+.preloader .logo-script {
+  animation: pre-write 0.95s var(--ease-in-out) 0.2s both;
+}
+.preloader-course {
+  display: flex;
+  gap: 0.3rem;
+}
+.preloader-course i {
+  width: 1.15rem;
+  height: 0.44rem;
+  border-radius: 1px;
+  background: var(--c-wine);
+  transform-origin: 0 50%;
+  animation: pre-brick 0.5s var(--ease-expo) calc(0.4s + var(--i) * 0.1s) both;
+}
+@keyframes pre-rise {
+  from {
+    transform: translateY(35%);
+    opacity: 0;
+  }
+}
+@keyframes pre-write {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+@keyframes pre-brick {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0.12;
+  }
+}
+@keyframes pre-lift {
+  to {
+    transform: translateY(calc(-100% - 1.2rem));
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro] {
+    --intro: 0.5s;
+  }
+  html[data-intro] .preloader {
+    animation-delay: 0.45s;
+  }
 }
 
 /* a framed picture hanging on the wall: steel frame, paper mount, a nail and its shadow */
@@ -798,7 +887,7 @@ textarea.input {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  filter: drop-shadow(5px 9px 9px rgb(18 8 8 / 0.34));
+  filter: drop-shadow(3px 7px 8px rgb(18 8 8 / 0.26));
   transition: transform 0.8s var(--ease-expo), opacity 0.45s;
 }
 .lintel.is-up {
@@ -935,91 +1024,132 @@ textarea.input {
   transform: none;
 }
 
-/* open / closed: an enamel door sign on two strings (components/site/header.tsx) */
-.open-sign {
-  position: relative;
-  display: inline-block;
-  padding-top: 0.5rem;
-  transform-origin: 50% 0;
-  transform: rotate(-1.5deg);
-  animation: sign-swing 2.6s var(--ease-soft) 0.5s both;
-}
-.open-sign::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 62%;
-  height: 0.55rem;
-  transform: translateX(-50%);
-  opacity: 0.6;
-  background:
-    linear-gradient(to top left, transparent calc(50% - 0.6px), currentColor calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) left / 50% 100% no-repeat,
-    linear-gradient(to top right, transparent calc(50% - 0.6px), currentColor calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) right / 50% 100% no-repeat;
-}
-.open-sign-plate {
-  display: grid;
-  grid-auto-flow: column;
+/* open / closed in the header: a small brick in green or red, the word, the hour (components/site/header.tsx) */
+.open-status {
+  display: inline-flex;
   align-items: baseline;
-  gap: 0.45rem;
-  padding: 0.42rem 0.7rem 0.46rem;
-  border-radius: 0.45rem;
-  background: var(--c-ink);
-  color: var(--c-paper);
-  font-size: 0.84rem;
-  font-weight: 600;
+  gap: 0.5rem;
   line-height: 1;
   white-space: nowrap;
-  box-shadow:
-    inset 0 0 0 1.5px rgb(255 255 255 / 0.24),
-    inset 0 -3px 0 rgb(0 0 0 / 0.14),
-    2px 4px 6px -1px rgb(0 0 0 / 0.38);
 }
-.open-sign.is-open .open-sign-plate {
-  background: var(--c-ok);
+.open-status.is-compact {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
 }
-.open-sign-plate b {
-  font-size: 0.72rem;
-  font-weight: 800;
+.open-status-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.open-sign.is-compact .open-sign-plate {
-  grid-auto-flow: row;
-  justify-items: center;
-  gap: 0.16rem;
-  padding: 0.34rem 0.55rem 0.38rem;
-  font-size: 0.8rem;
+.open-status-word i {
+  width: 0.62rem;
+  height: 0.36rem;
+  border-radius: 1px;
+  background: var(--c-bad);
 }
-.open-sign.is-compact .open-sign-plate b {
-  font-size: 0.66rem;
+.open-status.is-open .open-status-word i {
+  background: var(--c-ok);
 }
-/* the narrowest phones: the plate must end before the logo plate begins */
+[data-theme="wine"] .open-status-word i,
+[data-theme="wine"] .open-status.is-open .open-status-word i {
+  background: currentColor;
+}
+.open-status-when {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* the narrowest phones: the status must end before the logo plate begins */
 @media (max-width: 379px) {
-  .open-sign.is-compact .open-sign-plate {
-    padding: 0.3rem 0.4rem 0.32rem;
-    font-size: 0.72rem;
-  }
-  .open-sign.is-compact .open-sign-plate b {
+  .open-status.is-compact .open-status-word {
+    gap: 0.3rem;
     font-size: 0.58rem;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
+  }
+  .open-status.is-compact .open-status-word i {
+    width: 0.5rem;
+    height: 0.3rem;
+  }
+  .open-status.is-compact .open-status-when {
+    font-size: 0.74rem;
   }
 }
-@keyframes sign-swing {
-  0% {
-    transform: rotate(-10deg);
+
+/* the phone's menu button: the word and two lines that cross when the curtain is down */
+.menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding: 0 1rem 0 1.05rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: background-color 0.4s var(--ease-expo), color 0.4s var(--ease-expo), transform 0.35s var(--ease-expo);
+}
+.menu-btn:active {
+  transform: scale(0.95);
+}
+.menu-btn.is-open {
+  width: 2.75rem;
+  padding: 0;
+  justify-content: center;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.menu-btn.is-open .menu-btn-word {
+  display: none;
+}
+.menu-btn-lines {
+  position: relative;
+  display: block;
+  width: 1.15rem;
+  height: 0.5rem;
+}
+.menu-btn-lines i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 0.6s var(--ease-expo);
+}
+.menu-btn-lines i:first-child {
+  top: 0;
+}
+.menu-btn-lines i:last-child {
+  bottom: 0;
+}
+.menu-btn.is-open .menu-btn-lines i:first-child {
+  transform: translateY(0.2rem) rotate(45deg);
+}
+.menu-btn.is-open .menu-btn-lines i:last-child {
+  transform: translateY(-0.2rem) rotate(-45deg);
+}
+@media (min-width: 1024px) {
+  .menu-btn {
+    display: none;
   }
-  28% {
-    transform: rotate(6.5deg);
+}
+/* the narrowest phones: only the two lines, so the button ends before the logo plate begins */
+@media (max-width: 379px) {
+  .menu-btn {
+    width: 2.75rem;
+    padding: 0;
+    justify-content: center;
   }
-  52% {
-    transform: rotate(-4.5deg);
-  }
-  74% {
-    transform: rotate(1.5deg);
-  }
-  100% {
-    transform: rotate(-1.5deg);
+  .menu-btn-word {
+    display: none;
   }
 }
 
@@ -1081,8 +1211,7 @@ textarea.input {
 /* weak devices (see SmoothScroll): decoration stops moving, everything you tap still answers */
 html[data-lite] .turn-slow,
 html[data-lite] .turn-badge,
-html[data-lite] .animate-float,
-html[data-lite] .open-sign {
+html[data-lite] .animate-float {
   animation: none;
 }
 
@@ -1093,7 +1222,7 @@ html[data-lite] .open-sign {
   .turn-badge,
   .hero-rise,
   .hero-in,
-  .open-sign {
+  .hero-line {
     animation: none;
   }
 }

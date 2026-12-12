@@ -5,7 +5,7 @@ import { useI18n } from "@/components/i18n";
 import { fill } from "@/components/reviews/format";
 import { StarInput } from "@/components/ui/stars";
 import { Logo } from "@/components/site/logo";
-import { Mascot, type Mood } from "@/components/site/mascot";
+import { Mark, type Mood } from "@/components/ui/mark";
 import { Dots, Segmented } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
@@ -261,7 +261,7 @@ export function TipScreen({ view }: { view: TipView }) {
                 <motion.div initial={reduce ? false : { scale: 0.3, y: 80, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 170, damping: 13, delay: 0.1 }} className="relative w-44">
                   <span aria-hidden="true" className="absolute inset-x-1 bottom-1 top-6 rounded-full bg-fg/10" />
                   <div className="relative">
-                    <Mascot mood={mood} />
+                    <Mark mood={mood} />
                   </div>
                 </motion.div>
                 <motion.h1 initial={reduce ? false : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18, delay: 0.22 }} className="display mt-5 text-[4rem] leading-[0.9]">

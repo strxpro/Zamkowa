@@ -83,9 +83,16 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
   return (
     <section ref={ref} data-theme="brick" className="hero-wall relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg">
       <div className="wrap relative z-10 flex flex-1 flex-col pb-7 pt-[calc(var(--header-h)+1.6rem)] lg:grid lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-x-10 lg:pb-12 lg:pt-[calc(var(--header-h)+1rem)]">
-        <h1 className="display sign hero-rise text-center text-[clamp(2.7rem,13.4vw,4.6rem)] leading-[0.9] [text-shadow:0_0.04em_0_rgb(0_0_0/0.4)] lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left lg:text-[clamp(4.6rem,8.4vw,9.6rem)]">
-          <span className="block">{h.title1}</span>
-          <span className="block">{h.title2}</span>
+        <h1 className="display flex flex-col text-center text-[clamp(3.5rem,17.5vw,5.6rem)] !leading-[0.84] !tracking-[-0.05em] lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left lg:text-[clamp(5.2rem,9.6vw,11.5rem)]">
+          {/* each line rises from behind its own baseline; the padding keeps accents and descenders inside the mask */}
+          <span className="-my-[0.12em] block overflow-hidden py-[0.12em]">
+            <span className="hero-line block">{h.title1}</span>
+          </span>
+          <span className="-mb-[0.26em] -mt-[0.12em] block overflow-hidden pb-[0.26em] pt-[0.12em]">
+            <em className="hero-line block" style={{ "--d": "0.09s" } as React.CSSProperties}>
+              {h.title2}
+            </em>
+          </span>
         </h1>
 
         {slide && (

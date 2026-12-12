@@ -21,8 +21,8 @@ src/app/(app)/…               app-like pages without site chrome: /track /driv
 src/app/admin/(panel)/…       the panel (Polish only); shared kit: ui.tsx, ui-client.tsx, nav.ts
 src/app/api/…                 JSON endpoints
 src/lib/…                     data + domain logic (server-only unless stated)
-src/components/ui/…           Icon, Sheet, Stars/StarInput, Stepper/Segmented/CheckMark/Dots, Toast
-src/components/site/…         Logo, Mascot and the public site's own pieces
+src/components/ui/…           Icon, Sheet, Stars/StarInput, Stepper/Segmented/CheckMark/Dots, Toast, Mark, Accent
+src/components/site/…         Logo, Header, Preloader and the public site's own pieces
 ```
 
 ## Data rules
@@ -75,7 +75,7 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   The light on every wall comes from the upper left: shadows of things that hang on it fall down and to the right.
 - Photos hang on the wall as framed pictures: `.frame` > `.frame-pic` (see `Hung` in `components/home/sections.tsx`
   and `components/home/gallery.tsx`). No arched photo masks. Things on a wall hang from a nail on cords:
-  `.chalkboard` (the menu board, texts in `.chalk*`), `.open-sign` (open / closed door plate in the header).
+  `.chalkboard` (the menu board, texts in `.chalk*`).
 - The first screen (`components/home/hero.tsx`) is `.hero-wall` (dark, out-of-focus brick) with one cut-out dish
   photo and two buttons: no WebGL, no long text. The menu page lies on `.gingham` (red-and-white tablecloth) with
   paper `.menu-card`s; `.dish-shadow` is the cheap shadow under a dish.
@@ -87,16 +87,22 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   built from `art.base` + `art.toppings`; the panel's dish editor has the builder), the vector drawing.
   A picture grows into its details with `useMorph` (`components/ui/morph.tsx`, FLIP on transform only):
   `DishZoom` for dishes, the gallery lightbox for photos.
-- Type (`lib/fonts.ts`): `.display` (Bricolage Grotesque, condensed) with sizes `.t-hero .t-1 .t-2 .t-3 .t-4`;
-  on the public site `.t-hero` / `.t-1` (and `.sign` anywhere) are painted capitals. One accent word may be
-  set in the logo's script: `<em>` inside `.display`, or `.script` (+ `.neon-text-red` on dark walls).
-  `.lead`, `.eyebrow`, `.tnum`. Headings are big; body text never below 16px.
+- Type (`lib/fonts.ts`): `.display` is Fraunces, a soft serif, in sentence case (never all capitals), sizes
+  `.t-hero .t-1 .t-2 .t-3 .t-4`. A headline has one accent: its italic. Write it as `*words*` in the dict and
+  print it with `<Accent>{text}</Accent>` (`components/ui/accent.tsx`; `plain(text)` for labels), or use `<em>`
+  inside `.display`. `.display` is unlayered: to change its line-height or tracking use `!leading-[…]`.
+  Text is Instrument Sans. `.lead`, `.eyebrow` (spaced capitals), `.tnum`. Headings are big; body text never below 16px.
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
   `.field` + `.input`, `.card`, `.chip` (+ `.chip-accent`), `.dot` / `.dot-live`, `.hairline`, `.glass` (no blur),
   `.skeleton`, `.battlement` (castle-wall edge), `.no-scrollbar`, `.safe-bottom`.
   Plain classes in globals.css are unlayered, so a Tailwind utility that fights one needs `!` (`lg:!text-[…]`).
 - The header is a plaster lintel with hanging merlons and the logo plate (`.lintel*`, `components/site/header.tsx`),
-  the same on every page.
+  the same on every page: on a phone the open / closed status on the left (`.open-status`: a small brick, the
+  word, the hour; no pulsing dots, no hanging plates) and the `.menu-btn` pill on the right. The phone menu is a
+  wine-red wall that comes down like a curtain; its links rise from behind their baselines.
+- The first page of a visit opens behind the intro (`components/site/preloader.tsx`, `.preloader`): `proxy.ts`
+  marks the first request, the layout puts `data-intro` on `<html>`, and `--intro` delays the page's own entrance
+  (`.hero-line`, `.hero-rise`, `.hero-in` add `--d` for stagger). Page changes play the wall in `template.tsx`.
 - Phone first: design at 390px wide, then widen. The main action of a screen is a full-width `.btn .btn-lg`
   within thumb reach; tap targets ≥ 44px; forms use the right `inputMode` / `autoComplete`.
 - Motion: `motion/react` for UI (springs, `layout`, `AnimatePresence`), GSAP only for scroll scenes.
@@ -104,9 +110,8 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   It has to stay smooth on old phones: no `backdrop-filter`, no animated `filter` / `box-shadow`, loops run only
   while on screen, and `html[data-lite]` (set for weak devices in `components/site/smooth.tsx`) stops decorative loops.
 - Icons: `<Icon name="…" />` (see `components/ui/icon.tsx` for the list; add a path there if one is missing).
-  No emoji in the public UI. The mascot (`<Mascot mood="idle|happy|shy|oops|wave|sleep|dizzy" />`) marks empty,
-  success and error states; `Buddy` (`components/site/buddy.tsx`) is the same knight walking with the guest on the
-  public site: tap him for shortcuts, drag or throw him, shake him and he gets dizzy.
+  No emoji in the public UI. There is no mascot: empty, success, closed and error states use
+  `<Mark mood="idle|happy|shy|oops|wave|sleep" />` (`components/ui/mark.tsx`), one icon in a ring.
 
 ## Live updates
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { LiveMap } from "@/components/map";
+import { Accent } from "@/components/ui/accent";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
 import type { DeliveryZone, Settings, Table } from "@/lib/types";
@@ -25,7 +26,7 @@ export function Ticker({ lastOrder }: { lastOrder: string }) {
         {[0, 1].map((copy) => (
           <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center">
             {words.map((w) => (
-              <li key={w} className="display flex items-center whitespace-nowrap text-[clamp(1.5rem,4.4vw,2.6rem)] uppercase">
+              <li key={w} className="display display-italic flex items-center whitespace-nowrap text-[clamp(1.5rem,4.4vw,2.6rem)]">
                 <span className="px-5 md:px-8">{w}</span>
                 <svg viewBox="0 0 30 22" className="h-4 w-auto shrink-0 opacity-70 md:h-5" aria-hidden>
                   <path d="M0 22V6h6v5h6V0h6v11h6V6h6v16z" fill="currentColor" />
@@ -98,7 +99,7 @@ export function Story({ facts, images, castle }: { facts: string[]; images: stri
               {s.eyebrow}
             </p>
             <h2 className="display display-morph t-1 mt-3" data-reveal>
-              {s.title}
+              <Accent>{s.title}</Accent>
             </h2>
             {/* the wall from the logo, drawn in one stroke */}
             <svg viewBox="0 0 300 40" className="mt-8 h-8 w-full max-w-md text-accent" aria-hidden>
@@ -162,7 +163,7 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
             {r.eyebrow}
           </p>
           <h2 className="display display-morph t-1 mt-3 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
-            {r.title}
+            <Accent>{r.title}</Accent>
           </h2>
           <p className="lead mt-6 text-muted" data-reveal>
             {r.lead}
@@ -244,7 +245,7 @@ export function DeliveryTeaser({ zones, payments, restaurant }: { zones: Deliver
             {t.eyebrow}
           </p>
           <h2 className="display t-1 mt-3 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
-            {t.title}
+            <Accent>{t.title}</Accent>
           </h2>
           <p className="lead mt-6 text-muted" data-reveal>
             {t.lead}

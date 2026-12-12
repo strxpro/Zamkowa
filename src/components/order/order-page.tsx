@@ -9,10 +9,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/components/i18n";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Dots, Segmented } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
+import { TimeBoxes, type TimeOption } from "@/components/ui/time-boxes";
 import { useToast } from "@/components/ui/toast";
 import type { PaymentMethod } from "@/lib/types";
 import { addDays, local, prettyPhone, telHref } from "@/lib/util";
@@ -120,6 +121,9 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
     if (!methods.length) return;
     if (!pay || !methods.includes(pay)) setPay(methods[0]);
   }, [methods, pay]);
+  // the hour | minute boxes show exactly the times computeQuote() offers; the server checks the same list again
+  const slotLine = type === "delivery" ? o.when.lineDelivery : o.when.linePickup;
+  const slotOptions = useMemo<TimeOption[]>(() => win.slots.map((s) => ({ time: s.time, ok: true, note: fill(slotLine, { time: s.time }) })), [win.slots, slotLine]);
   // one kind of order may be switched off: move to the one that works
   useEffect(() => {
     if (type === "delivery" && !settings.delivery.enabled && settings.pickup.enabled) setType("pickup");
@@ -319,7 +323,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
             <div data-theme="cream" className="mt-6 flex flex-col gap-4 rounded-[var(--r-lg)] bg-bg p-5 text-fg sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
                 <div className="w-20 shrink-0">
-                  <Mascot mood="sleep" />
+                  <Mark mood="sleep" />
                 </div>
                 <p className="lead">{t(settings.delivery.pauseNote) || o.state.pausedText}</p>
               </div>
@@ -384,20 +388,10 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                     <AnimatePresence mode="popLayout" initial={false}>
                       {later || !win.asap ? (
                         <motion.div key="slots" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4">
-                          <p className="mb-2 text-sm font-semibold text-muted">
+                          <p className="mb-3 font-semibold text-muted">
                             {o.when.pick} · {o.when.today}
                           </p>
-                          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" role="radiogroup" aria-label={o.when.pick}>
-                            {win.slots.map((s) => {
-                              const on = s.time === when;
-                              return (
-                                <button key={s.time} type="button" role="radio" aria-checked={on} onClick={() => setWhen(s.time)} className={`tnum relative min-h-12 rounded-full px-2 font-semibold transition-colors ${on ? "text-on-accent" : "bg-fg/7"}`}>
-                                  {on && <motion.span layoutId="slot" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                                  <span className="relative">{s.time}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <TimeBoxes align="start" options={slotOptions} value={when === "asap" ? null : when} onChange={(time) => time && setWhen(time)} labels={d.time} label={o.when.pick} />
                         </motion.div>
                       ) : (
                         <motion.p key="asap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex items-center gap-2 text-lg">
@@ -497,7 +491,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                 {empty && quote.gone.length === 0 ? (
                   <div className="flex items-center gap-4 rounded-[var(--r-md)] bg-fg/6 p-4">
                     <div className="w-20 shrink-0">
-                      <Mascot mood="shy" />
+                      <Mark mood="shy" />
                     </div>
                     <div className="min-w-0">
                       <p className="display t-4">{o.basket.emptyTitle}</p>
@@ -528,6 +522,12 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                     {quote.gone.length > 0 && (
                       <p className="mb-4 flex items-start gap-2 rounded-2xl bg-bad/12 px-3.5 py-2.5 text-sm font-semibold text-bad lg:hidden">
                         <Icon name="alert" size={17} className="mt-0.5 shrink-0" /> {o.errors[quote.gone[0].reason]}
+                      </p>
+                    )}
+                    {(win.asap || win.slots.length > 0) && (
+                      <p className="mb-4 flex items-center gap-2.5 font-semibold" data-order-when>
+                        <Icon name="clock" size={19} className="shrink-0 text-accent" />
+                        <span className="tnum min-w-0">{when === "asap" ? `${o.when.asap} — ${fill(o.when.asapHint, { min: typicalLead })}` : fill(slotLine, { time: when })}</span>
                       </p>
                     )}
                     <Totals quote={quote} type={type} located={located} />

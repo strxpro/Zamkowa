@@ -1,4 +1,5 @@
 "use client";
+import { Accent } from "@/components/ui/accent";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -59,7 +60,7 @@ export function Layers() {
       <div className="wrap grid items-center gap-6 md:grid-cols-[1fr_1.1fr] md:gap-12">
         <div className="relative z-10">
           <p className="eyebrow text-accent">{l.eyebrow}</p>
-          <h2 className="display t-1 mt-2 max-w-[13ch]">{l.title}</h2>
+          <h2 className="display t-1 mt-2 max-w-[13ch]"><Accent>{l.title}</Accent></h2>
 
           {/* wide screens: all four layers listed, the current one lit */}
           <ol className="mt-10 hidden gap-1 md:grid">

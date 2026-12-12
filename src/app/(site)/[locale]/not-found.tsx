@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
 
 export default function NotFound() {
@@ -12,7 +12,7 @@ export default function NotFound() {
         <p className="display tnum text-[clamp(7rem,38vw,20rem)] leading-[0.8] text-accent" aria-hidden>
           4
           <span className="inline-block w-[0.62em] translate-y-[0.06em] align-baseline">
-            <Mascot mood="oops" />
+            <Mark mood="oops" />
           </span>
           4
         </p>

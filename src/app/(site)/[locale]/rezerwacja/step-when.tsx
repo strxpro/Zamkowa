@@ -2,20 +2,22 @@
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/components/i18n";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
+import { TimeBoxes, type TimeOption } from "@/components/ui/time-boxes";
 import { fill } from "@/lib/dict";
+import { plural } from "@/lib/dict/reserve";
 import { hoursOn } from "@/lib/hours";
 import { useLive } from "@/lib/use-live";
-import { addDays, cx, longDate, prettyPhone, telHref, toMin } from "@/lib/util";
+import { addDays, cx, longDate, prettyPhone, telHref } from "@/lib/util";
 import { Bar } from "./bar";
 import { GuestStepper } from "./guests";
 import type { BookingSettings, DaysResponse, SlotsResponse } from "./shared";
 
 /** up to this many free tables a time counts as "last tables" */
 const FEW = 2;
-/** up to this many bookable times a day counts as "last free times" */
-const FEW_TIMES = 3;
+/** a day with no more than this much bookable time left (minutes of start times) counts as "last free times" */
+const FEW_TIME_MIN = 90;
 
 const SPRING = { type: "spring", stiffness: 480, damping: 36 } as const;
 
@@ -39,9 +41,10 @@ type DayMark = "open" | "few" | "full" | "closed";
 /**
  * Step 1 — "Kiedy i ile osób": a month calendar with big days (closed days are crossed out, days
  * that are full for this party are greyed, the chosen day is one highlight that glides between
- * the cells), then that day's times in groups, coloured by how much room is left, then the party
- * size. Nothing scrolls sideways; a swipe on the calendar turns the month. Days and times come
- * from the server and refresh by themselves.
+ * the cells), then that day's time in two boxes (hours | minutes, components/ui/time-boxes.tsx)
+ * with one line that says how much room is left, then the party size. Nothing scrolls sideways;
+ * a swipe on the calendar turns the month. Days and times come from the server and refresh by
+ * themselves; the boxes only land on a time the server offers with a free table.
  */
 export function StepWhen({
   settings,
@@ -49,6 +52,7 @@ export function StepWhen({
   guests,
   date,
   time,
+  near,
   pristine,
   onGuests,
   onDate,
@@ -60,11 +64,14 @@ export function StepWhen({
   guests: number;
   date: string;
   time: string | null;
+  /** the time the guest had last: with none chosen the boxes stay close to it */
+  near: string | null;
   /** the guest has not chosen a day yet: we may move the default to the first day that still has room */
   pristine: boolean;
   onGuests: (n: number) => void;
   onDate: (date: string, auto?: boolean) => void;
-  onTime: (time: string | null) => void;
+  /** `auto`: the page changed the time itself (first load, a time that filled up) */
+  onTime: (time: string | null, auto?: boolean) => void;
   onNext: () => void;
 }) {
   const { d, t, locale } = useI18n();
@@ -78,11 +85,13 @@ export function StepWhen({
   /* ── days ── */
   const { data: cal } = useLive<DaysResponse>(`/api/reservations/days?guests=${guests}`, 60_000);
   const room = useMemo(() => new Map((cal?.days ?? []).map((x) => [x.date, x])), [cal]);
+  // the same stretch of the evening whatever step the owner set for the times
+  const fewTimes = Math.max(2, Math.round(FEW_TIME_MIN / Math.max(5, cfg.slotMin)));
   const mark = (day: string): DayMark => {
     if (hoursOn(settings, day).closed) return "closed";
     const x = room.get(day);
     if (!x) return "open";
-    return x.free === 0 ? "full" : x.free <= FEW_TIMES ? "few" : "open";
+    return x.free === 0 ? "full" : x.free <= fewTimes ? "few" : "open";
   };
   const special = (day: string) => settings.specialDays.find((s) => s.date === day && !hoursOn(settings, day).closed);
 
@@ -127,24 +136,30 @@ export function StepWhen({
   const note = special(date);
 
   /* ── times ── */
-  const { data, loading } = useLive<SlotsResponse>(`/api/reservations/slots?date=${date}&guests=${guests}`, 30_000);
+  const { data } = useLive<SlotsResponse>(`/api/reservations/slots?date=${date}&guests=${guests}`, 30_000);
   const fresh = data && data.date === date && data.guests === guests ? data : undefined;
   // while the answer for another party size is on its way, the times of the same day stay where they are
   const slots = fresh ?? (data && data.date === date ? data : undefined);
 
-  // the chosen time filled up (or the party grew): let go of it
+  // the chosen time filled up (or the party grew): let go of it — the boxes then offer the nearest free one
   useEffect(() => {
-    if (time && fresh && !fresh.slots.some((s) => s.time === time && s.free > 0)) onTime(null);
+    if (time && fresh && !fresh.slots.some((s) => s.time === time && s.free > 0)) onTime(null, true);
   }, [time, fresh, onTime]);
 
-  const parts = useMemo(() => {
-    const list = slots?.slots ?? [];
-    return [
-      { key: "noon", label: w.parts.noon, slots: list.filter((s) => toMin(s.time) < 15 * 60) },
-      { key: "afternoon", label: w.parts.afternoon, slots: list.filter((s) => toMin(s.time) >= 15 * 60 && toMin(s.time) < 18 * 60) },
-      { key: "evening", label: w.parts.evening, slots: list.filter((s) => toMin(s.time) >= 18 * 60) },
-    ].filter((p) => p.slots.length);
-  }, [slots, w]);
+  // every start time the server offers that day; the ones without a free table stay on the wheel, struck through
+  const options = useMemo<TimeOption[]>(
+    () =>
+      (slots?.slots ?? []).map((s) => ({
+        time: s.time,
+        ok: s.free > 0,
+        tone: s.free <= FEW ? "warn" : "ok",
+        note: fill(plural(s.free, s.free <= FEW ? w.room.last : w.room.free, locale), { n: s.free }),
+      })),
+    [slots, w, locale],
+  );
+  /** nothing can be booked online that day (closed, too late, or full for this party) */
+  const noTimes = !!slots && !options.some((o) => o.ok);
+  const boxLabels = useMemo(() => ({ ...d.time, none: w.room.none }), [d.time, w.room.none]);
 
   const glide = still ? { duration: 0 } : SPRING;
   const weekdays = [1, 2, 3, 4, 5, 6, 0].map((i) => d.common.days.short[i]);
@@ -296,16 +311,10 @@ export function StepWhen({
         )}
         {slots && !slots.closed && slots.from && slots.to && <p className="mt-1 text-sm text-muted">{fill(w.hours, { from: slots.from, to: slots.to })}</p>}
 
-        {!slots ? (
-          <div className="mt-4 grid grid-cols-3 gap-2 min-[360px]:grid-cols-4 sm:grid-cols-6" aria-busy={loading}>
-            {Array.from({ length: Math.max(8, data?.slots.length ?? 12) }, (_, i) => (
-              <span key={i} className="skeleton h-12 rounded-xl" />
-            ))}
-          </div>
-        ) : !parts.length ? (
+        {noTimes ? (
           <div className="mt-4 flex items-center gap-4 rounded-2xl bg-fg/6 p-4">
             <div className="w-20 shrink-0">
-              <Mascot mood={slots.closed ? "sleep" : "shy"} follow={false} />
+              <Mark mood={slots.closed ? "sleep" : "shy"} />
             </div>
             <div className="min-w-0">
               <p className="font-semibold">{slots.closed ? w.noneClosed : w.none}</p>
@@ -317,47 +326,8 @@ export function StepWhen({
             </div>
           </div>
         ) : (
-          <div className={cx("transition-opacity duration-200", !fresh && "opacity-60")}>
-            {parts.map((part) => (
-              <div key={part.key} className="mt-4">
-                <p className="eyebrow text-muted">{part.label}</p>
-                <div className="mt-2 grid grid-cols-3 gap-2 min-[360px]:grid-cols-4 sm:grid-cols-6">
-                  {part.slots.map((s) => {
-                    const on = s.time === time;
-                    const full = s.free === 0;
-                    return (
-                      <button
-                        key={s.time}
-                        type="button"
-                        disabled={full}
-                        aria-pressed={on}
-                        aria-label={`${s.time} — ${full ? w.legend.full : s.free <= FEW ? w.legend.few : w.legend.many}`}
-                        onClick={() => onTime(s.time)}
-                        className={cx("tnum relative h-12 rounded-xl text-[1rem] font-semibold", !full && "transition-transform duration-150 active:scale-95", on ? "text-on-accent" : full ? "text-fg/40 line-through" : "bg-fg/6")}
-                      >
-                        {on && <motion.span layoutId="booking-time" className="absolute inset-0 rounded-xl bg-accent" transition={glide} />}
-                        <span className="relative z-10 inline-flex items-center gap-1.5">
-                          <span className={`size-1.5 rounded-full ${on ? "bg-on-accent" : full ? "bg-fg/25" : s.free <= FEW ? "bg-warn" : "bg-ok"}`} />
-                          {s.time}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-              <li className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-ok" /> {w.legend.many}
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-warn" /> {w.legend.few}
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-fg/25" /> {w.legend.full}
-              </li>
-            </ul>
-          </div>
+          // while the answer for another party size is on its way the boxes stay, a little paler
+          <TimeBoxes className={cx("mt-4 transition-opacity duration-200", slots && !fresh && "opacity-60")} options={options} value={time} near={near} onChange={onTime} labels={boxLabels} label={w.time} loading={!slots} />
         )}
 
         <hr className="hairline my-5" />

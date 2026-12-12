@@ -12,10 +12,11 @@ import { menu } from "./menu";
 import { order } from "./order";
 import { reserve } from "./reserve";
 import { reviews } from "./reviews";
+import { time } from "./time";
 import { tips } from "./tips";
 import { track } from "./track";
 
-export const dicts = { common, home, menu, order, reserve, reviews, tips, track, driver };
+export const dicts = { common, home, menu, order, reserve, reviews, tips, track, driver, time };
 export type Dict = { [K in keyof typeof dicts]: (typeof dicts)[K]["pl"] };
 
 export function getDict(locale: Locale, overrides?: Record<string, L10n>): Dict {

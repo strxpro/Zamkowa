@@ -1,4 +1,5 @@
 "use client";
+import { Accent } from "@/components/ui/accent";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -35,7 +36,7 @@ export function Daily({ days }: { days: DayPick[] }) {
           {d.home.daily.eyebrow}
         </p>
         <h2 className="display t-1 mt-3 max-w-[14ch]" data-reveal>
-          {d.home.daily.title}
+          <Accent>{d.home.daily.title}</Accent>
         </h2>
 
         <ul className="mt-16 grid grid-cols-2 gap-x-3 gap-y-14 md:mt-20 md:gap-x-5 lg:grid-cols-4">

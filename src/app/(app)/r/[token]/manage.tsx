@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { Logo } from "@/components/site/logo";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Dots } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
@@ -121,7 +121,7 @@ export function Manage({ view }: { view: ManageView }) {
             </AnimatePresence>
           </div>
           <div className="-mb-1 w-24 shrink-0 sm:w-32">
-            <Mascot mood={mood[view.status]} />
+            <Mark mood={mood[view.status]} />
           </div>
         </div>
         <motion.p {...rise(0)} className="lead mt-4 max-w-xl text-fg/85">

@@ -10,7 +10,6 @@ import { useI18n } from "@/components/i18n";
 import { CatBar, useActiveCat, type Cat } from "@/components/menu/cat-bar";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
-import { categoryPhoto } from "@/lib/photos";
 import type { MenuItem, MenuVariant } from "@/lib/types";
 import { useCart } from "./cart";
 
@@ -25,7 +24,7 @@ export function MenuList({ groups, locked }: { groups: MenuGroup[]; /** nothing 
     anchor,
   );
   // a category is pictured by its stock cut-out, else by one of its dishes
-  const cats: Cat[] = groups.map((g) => ({ id: g.id, name: g.name, count: g.items.length, src: categoryPhoto(g.id)?.cut ?? g.items.find((i) => i.image)?.image }));
+  const cats: Cat[] = groups.map((g) => ({ id: g.id, name: g.name, count: g.items.length, src: g.items.find((i) => i.image)?.image }));
 
   return (
     <div>

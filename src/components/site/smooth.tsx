@@ -17,6 +17,12 @@ export function SmoothScroll() {
     if ((nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4)) document.documentElement.dataset.lite = "";
   }, []);
 
+  // the intro has played (see Preloader): later pages of this visit open without the wait
+  useEffect(() => {
+    const id = setTimeout(() => document.documentElement.removeAttribute("data-intro"), 3600);
+    return () => clearTimeout(id);
+  }, []);
+
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(pointer: coarse)").matches) return;
     const lenis = new Lenis({ lerp: 0.1, autoRaf: true, anchors: true, prevent: (node) => Boolean(node.closest("[role='dialog'], [data-lenis-prevent], .leaflet-container")) });

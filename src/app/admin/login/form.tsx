@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Dots } from "@/components/ui/controls";
 import { login } from "../actions";
 
@@ -11,7 +11,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
   return (
     <form action={action} className="w-full max-w-sm text-center">
       <div className="mx-auto w-40">
-        <Mascot mood={state?.error ? "oops" : typing ? "shy" : "idle"} />
+        <Mark mood={state?.error ? "oops" : typing ? "shy" : "idle"} />
       </div>
       <h1 className="display t-2 mt-2">Zamkowa</h1>
       <p className="mt-2 text-muted">Panel restauracji</p>

@@ -1,0 +1,160 @@
+/* The hour | minute boxes (components/ui/time-boxes.tsx).
+   Colours are theme tokens only, so the boxes work on every section. The only things that move are
+   the two strips of a box (transform) and the plate behind the chosen value (opacity). */
+
+.tb-box {
+  /* one opaque colour for the box, so the fades at its edges can be painted in the same one */
+  --tb-bg: color-mix(in oklab, var(--fg) 7%, var(--card));
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 9.5rem;
+  border-radius: var(--r-md);
+  background: var(--tb-bg);
+  color: var(--fg);
+  cursor: grab;
+  /* a vertical swipe on a box turns the wheel instead of scrolling the page */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tb-box:active {
+  cursor: grabbing;
+}
+.tb-box:has(.tb-window:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* the three values on show: previous, chosen, next */
+.tb-window {
+  position: absolute;
+  inset-inline: 0;
+  overflow: hidden;
+  outline: none;
+}
+.tb-window::before,
+.tb-window::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  height: 0.9rem;
+  pointer-events: none;
+}
+.tb-window::before {
+  top: 0;
+  background: linear-gradient(var(--tb-bg), transparent);
+}
+.tb-window::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--tb-bg));
+}
+
+.tb-strip {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  will-change: transform;
+}
+.tb-box .tb-cell {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+/* the neighbours: small and dimmed */
+.tb-small {
+  font-size: 1.55rem;
+  opacity: 0.5;
+}
+.tb-small.tb-off {
+  opacity: 0.24;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+/* the same values again, large, seen only through the lens in the middle */
+.tb-big {
+  font-size: 2.75rem;
+}
+.tb-big.tb-off {
+  opacity: 0.42;
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+}
+
+.tb-lens {
+  position: absolute;
+  inset-inline: 0.375rem;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: calc(var(--r-md) - 0.375rem);
+  background: color-mix(in oklab, var(--fg) 12%, var(--card));
+  color: var(--fg);
+}
+.tb-plate {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.18s var(--ease-soft);
+}
+.tb-lens.tb-on {
+  color: var(--on-accent);
+}
+.tb-lens.tb-on .tb-plate {
+  opacity: 1;
+}
+
+/* previous / next: the chevron and the dimmed neighbour under it are one tap target */
+.tb-tap {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  border-radius: var(--r-md);
+  color: var(--fg);
+  cursor: pointer;
+  outline: none;
+}
+.tb-tap svg {
+  opacity: 0.55;
+  transition: transform 0.15s var(--ease-soft), opacity 0.15s;
+}
+.tb-tap-up {
+  top: 0;
+  align-items: start;
+  padding-top: 0.2rem;
+}
+.tb-tap-down {
+  bottom: 0;
+  align-items: end;
+  padding-bottom: 0.2rem;
+}
+.tb-tap:active svg {
+  transform: scale(0.72);
+  opacity: 1;
+}
+.tb-tap[aria-disabled="true"] {
+  cursor: default;
+}
+.tb-tap[aria-disabled="true"] svg {
+  opacity: 0.16;
+  transform: none;
+}
+@media (hover: hover) {
+  .tb-tap:not([aria-disabled="true"]):hover svg {
+    opacity: 1;
+  }
+}
+
+.tb-boxes .tb-colon {
+  font-size: 2.75rem;
+  line-height: 1;
+  padding-bottom: 0.12em;
+}

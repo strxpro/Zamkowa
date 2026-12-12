@@ -32,6 +32,9 @@ const OVERSTAY_MIN = 60;
 /** tables further apart than this (plan units on a 1000-wide plan) are not pushed together */
 const JOIN_GAP = 110;
 
+/** Minutes between two bookable start times: the owner's setting (panel → Rezerwacje → Zasady), a quarter of an hour by default. */
+export const slotStep = (cfg: Pick<Settings["reservations"], "slotMin">) => Math.max(5, Math.floor(Number(cfg.slotMin)) || 15);
+
 /**
  * Bookable start times of a day, in minutes from that day's midnight.
  * Last start = closing − durationMin, and never later than an hour before closing.
@@ -164,7 +167,7 @@ function slotsOn(w: World, busy: Map<string, Busy[]>, date: string, guests: numb
   const cfg = w.settings.reservations;
   const win = bookableWindow(w.settings, date);
   if (win.closed) return [];
-  const step = Math.max(5, cfg.slotMin);
+  const step = slotStep(cfg);
   const out: { time: string; free: number; tableIds: string[] }[] = [];
   for (let m = win.open; m <= win.last; m += step) {
     const time = fromMin(m);
@@ -287,9 +290,9 @@ function serial<T>(job: () => Promise<T>): Promise<T> {
 
 /**
  * Check, assign tables, save, notify (lib/hooks.ts → reservationCreated).
- * Error codes: invalid, disabled, too_many, past, too_soon, too_far, closed, outside_hours,
- * unknown_table, no_fit, taken (the chosen table went to somebody else), full (nothing free at
- * that time), call (party too large to place online), duplicate.
+ * Error codes: invalid, disabled, too_many, past, too_soon, too_far, closed, outside_hours (also a
+ * time off the slot grid, for guests), unknown_table, no_fit, taken (the chosen table went to
+ * somebody else), full (nothing free at that time), call (party too large to place online), duplicate.
  * Guests on the site get every rule; staff sources (admin, phone, telegram, pos) may book outside
  * the lead time and seat a party at any table that is free; `opts.force` skips the rest.
  */
@@ -325,6 +328,8 @@ async function create(input: CreateInput, opts: CreateOpts): Promise<Reservation
     if (hoursOn(w.settings, input.date).closed) return fail("closed", "W ten dzień restauracja jest nieczynna.");
     const m = toMin(input.time);
     if (win.closed || m < win.open || m > win.last) return fail("outside_hours", `Tego dnia rezerwujemy stoliki od ${fromMin(win.open)} do ${fromMin(Math.max(win.open, win.last))}.`);
+    // the site only offers the start times of slotsOn(): a guest cannot book 18:07 by sending it by hand
+    if (web && (m - win.open) % slotStep(cfg) !== 0) return fail("outside_hours", `Online rezerwujemy stoliki co ${slotStep(cfg)} min, licząc od ${fromMin(win.open)}.`);
   }
   if (web && w.reservations.some((r) => digits(r.phone) === digits(phone) && r.date === input.date && overlaps({ from: startOf(r.date, r.time), to: startOf(r.date, r.time) + r.durationMin, kind: "reservation" }, from, to)))
     return fail("duplicate", "Na ten numer telefonu jest już rezerwacja o tej porze.");

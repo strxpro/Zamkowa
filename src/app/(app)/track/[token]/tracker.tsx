@@ -12,7 +12,7 @@ import { LiveMap } from "@/components/map";
 import { remainingRoute, type Route } from "@/components/map/geometry";
 import { fill, km } from "@/components/order/text";
 import { Logo } from "@/components/site/logo";
-import { Mascot, type Mood } from "@/components/site/mascot";
+import { Mark, type Mood } from "@/components/ui/mark";
 import { Dots } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
@@ -264,7 +264,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
               <motion.div key="mascot" layout className="mt-6 flex flex-1 items-end justify-center" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.5, ease: soft }}>
                 <div className="relative w-44 sm:w-52">
                   {(phase === "preparing" || phase === "accepted") && <Steam />}
-                  <Mascot mood={mood} />
+                  <Mark mood={mood} />
                 </div>
               </motion.div>
             )}

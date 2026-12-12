@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScreenData, ScreenOrder } from "@/app/api/screen/[token]/route";
 import { StaffFloor, type StaffDo } from "@/components/floor/staff";
 import { Logo } from "@/components/site/logo";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Dots, Segmented } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
@@ -203,7 +203,7 @@ function Kitchen({ data, post }: { data: ScreenData; post: (body: unknown) => Pr
     return (
       <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
         <div className="w-36">
-          <Mascot mood="sleep" />
+          <Mark mood="sleep" />
         </div>
         <h2 className="display t-3 mt-4">Kuchnia ma spokój</h2>
         <p className="lead mt-2 text-fg/75">Nowe zamówienia pojawią się tutaj same.</p>

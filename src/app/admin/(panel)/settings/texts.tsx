@@ -28,6 +28,7 @@ const areas: Record<string, string> = {
   tips: "Napiwki",
   track: "Śledzenie zamówienia",
   driver: "Dla kierowcy",
+  time: "Wybór godziny",
 };
 const areaOf = (key: string) => key.slice(0, key.indexOf("."));
 const hasSlots = (text: string) => /\{\w+\}/.test(text);

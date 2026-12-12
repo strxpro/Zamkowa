@@ -1,21 +1,16 @@
-import { Bricolage_Grotesque, Instrument_Sans, Pacifico } from "next/font/google";
+import { Fraunces, Instrument_Sans } from "next/font/google";
 
 /**
- * Headlines: a heavy variable grotesque. Its width axis is what "paints" the big titles on the
- * wall (condensed capitals) and what swells when a headline is hovered (see globals.css `.display`).
+ * Headlines: a soft old-style serif, set in sentence case. One variable family does all of it:
+ * the optical-size axis sharpens the big titles and calms the small ones on its own, and the
+ * italic is the one accent word of a headline (see globals.css `.display`). The SOFT and WONK
+ * axes are left out on purpose: each adds a third to the download.
  */
-export const display = Bricolage_Grotesque({
+export const display = Fraunces({
   subsets: ["latin", "latin-ext"],
-  axes: ["opsz", "wdth"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
   variable: "--font-display-face",
-  display: "swap",
-});
-
-/** The neon hand: one word per headline, echoing the script of the logo. */
-export const script = Pacifico({
-  subsets: ["latin", "latin-ext"],
-  weight: "400",
-  variable: "--font-script-face",
   display: "swap",
 });
 
@@ -26,5 +21,5 @@ export const instrument = Instrument_Sans({
   display: "swap",
 });
 
-/** class names for <html>: makes the three font variables available to the stylesheet */
-export const fontVars = `${display.variable} ${script.variable} ${instrument.variable}`;
+/** class names for <html>: makes the font variables available to the stylesheet */
+export const fontVars = `${display.variable} ${instrument.variable}`;

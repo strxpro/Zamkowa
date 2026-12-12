@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import "../../globals.css";
 import { I18nProvider } from "@/components/i18n";
 import { CartProvider } from "@/components/order/cart";
 import { AnalyticsBeacon } from "@/components/site/analytics-beacon";
-import { Buddy } from "@/components/site/buddy";
 import { Dock } from "@/components/site/dock";
 import { Footer } from "@/components/site/footer";
 import { Header, type OpenInfo } from "@/components/site/header";
 import { Notice } from "@/components/site/notice";
+import { Preloader } from "@/components/site/preloader";
 import { LiveRefresh, SmoothScroll } from "@/components/site/smooth";
 import { ToastProvider } from "@/components/ui/toast";
 import { db } from "@/lib/db";
@@ -51,6 +52,8 @@ export default async function SiteLayout({ children, params }: Props) {
   const locale: Locale = raw;
   const settings = await db.settings();
   const d = getDict(locale, settings.texts);
+  // the first page of a visit opens behind the intro
+  const intro = (await headers()).get("x-zk-intro") === "1";
 
   const state = openState(settings);
   const today = local().date;
@@ -83,19 +86,19 @@ export default async function SiteLayout({ children, params }: Props) {
   };
 
   return (
-    <html lang={locale} className={fontVars}>
+    <html lang={locale} className={fontVars} data-intro={intro ? "" : undefined}>
       <body data-theme="paper" className="site min-h-dvh">
+        <Preloader />
         <I18nProvider locale={locale} d={d}>
           <ToastProvider>
             <CartProvider>
               <SmoothScroll />
               <LiveRefresh />
               <AnalyticsBeacon locale={locale} />
-              <Header info={info} phone={c.phone} />
+              <Header info={info} phone={c.phone} address={`${c.street}, ${c.city}`} mapUrl={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`} />
               <main>{children}</main>
               <Footer settings={settings} d={d} locale={locale} />
               <Dock phone={c.phone} />
-              <Buddy />
               {notice && <Notice text={notice} tone={n.tone} />}
             </CartProvider>
           </ToastProvider>

@@ -1,3 +1,4 @@
+import { Accent } from "@/components/ui/accent";
 import renders from "../../../../public/media/3d/manifest.json";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,7 +10,7 @@ import { Gallery } from "@/components/home/gallery";
 import { DeliveryTeaser, ReserveTeaser, Story, Ticker } from "@/components/home/sections";
 import { GoogleButton } from "@/components/reviews/google-button";
 import { ReviewWall } from "@/components/reviews/wall";
-import { Mascot } from "@/components/site/mascot";
+import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
 import { liveFloor } from "@/lib/availability";
 import { db } from "@/lib/db";
@@ -55,8 +56,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const top = Math.max(0, ...cats.map((x) => typical(x.list)));
   const main = cats.filter((x) => typical(x.list) * 2 >= top).slice(0, BIG);
   const dayNo = Math.floor(Date.parse(`${now.date}T12:00:00Z`) / 86400000);
-  // the board shows a cut-out photo of the category, or the 3D picture of one of its dishes
-  const rows: BoardRow[] = main.map(({ c, list }) => ({ id: c.id, name: l10n(c.name, locale), count: list.length, price: Math.min(...list.map((i) => priceOf(i))), src: categoryPhoto(c.id, dayNo + 2)?.cut ?? (list.find((i) => i.featured) ?? list[0]).image }));
+  // the board shows the 3D picture of one dish of the category: every picture in a list is a render
+  const rows: BoardRow[] = main.map(({ c, list }) => ({ id: c.id, name: l10n(c.name, locale), count: list.length, price: Math.min(...list.map((i) => priceOf(i))), src: (list.find((i) => i.featured && i.image) ?? list.find((i) => i.image))?.image }));
   const more = cats.filter((x) => !main.includes(x)).map(({ c }) => ({ id: c.id, name: l10n(c.name, locale) }));
 
   // the first screen: one cut-out photo per main category; the pizza is a different one every day
@@ -91,7 +92,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                 {d.home.reviews.eyebrow}
               </p>
               <h2 className="display display-morph t-1 mt-3" data-reveal>
-                {d.home.reviews.title}
+                <Accent>{d.home.reviews.title}</Accent>
               </h2>
             </div>
             {c.googleReviewUrl && <GoogleButton url={c.googleReviewUrl} rating={c.googleRating} count={c.googleCount} className="self-start md:self-auto" />}
@@ -101,7 +102,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               <ReviewWall reviews={reviews.map(toPublic)} limit={6} />
             ) : (
               <div className="flex flex-col items-center gap-4 py-10 text-center">
-                <Mascot mood="wave" className="h-36 w-36" />
+                <Mark mood="wave" className="h-36 w-36" />
                 <p className="lead text-muted">{d.home.reviews.empty}</p>
               </div>
             )}
@@ -128,7 +129,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               {d.home.contact.eyebrow}
             </p>
             <h2 className="display display-morph t-1 mt-3" data-reveal>
-              {d.home.contact.title}
+              <Accent>{d.home.contact.title}</Accent>
             </h2>
             <address className="mt-10 not-italic" data-reveal>
               <p className="display text-[clamp(2rem,7vw,3.6rem)] leading-[1.02]">

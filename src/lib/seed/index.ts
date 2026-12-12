@@ -62,7 +62,7 @@ export function seedSettings(): Settings {
       lastOrderTime: "21:30",
     },
     pickup: { enabled: true, prepMin: 25 },
-    reservations: { enabled: true, slotMin: 30, durationMin: 120, maxGuests: 12, leadMin: 60, maxDaysAhead: 60, autoConfirm: true, delayMin: 0, reminderHours: 3 },
+    reservations: { enabled: true, slotMin: 15, durationMin: 120, maxGuests: 12, leadMin: 60, maxDaysAhead: 60, autoConfirm: true, delayMin: 0, reminderHours: 3 },
     reviews: { publishMinStars: 4, googleMinStars: 4 },
     daily: { mode: "auto" },
     tips: {

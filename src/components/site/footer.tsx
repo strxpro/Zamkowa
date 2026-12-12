@@ -1,3 +1,4 @@
+import { Accent } from "@/components/ui/accent";
 import Link from "next/link";
 import type { Dict } from "@/lib/dict";
 import { weekGroups } from "@/lib/hours";
@@ -7,7 +8,6 @@ import { prettyPhone, telHref } from "@/lib/util";
 import { Icon } from "@/components/ui/icon";
 import { LangSwitch } from "./header";
 import { Logo } from "./logo";
-import { Mascot } from "./mascot";
 
 /** The castle wall at the end of every page: battlements on top, the knight on guard. */
 export function Footer({ settings, d, locale }: { settings: Settings; d: Dict; locale: Locale }) {
@@ -22,13 +22,10 @@ export function Footer({ settings, d, locale }: { settings: Settings; d: Dict; l
 
   return (
     <footer data-theme="ink" className="relative z-10 -mt-[clamp(16px,2.6vw,30px)]">
-      <div className="pointer-events-none absolute right-[6%] top-0 z-10 w-24 -translate-y-[72%] sm:w-32 md:right-[10%]">
-        <Mascot mood="idle" />
-      </div>
       <div className="battlement brick safe-bottom text-fg">
         <div className="wrap pt-[clamp(4.5rem,10vw,8rem)]">
           <p className="display t-1 max-w-[14ch]" data-reveal>
-            {f.line}
+            <Accent>{f.line}</Accent>
           </p>
 
           <div className="mt-[clamp(3rem,7vw,5.5rem)] grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
