@@ -7,7 +7,7 @@ import { z } from "zod";
 import { ask } from "@/lib/ai";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { deleteReview, replyToReview, setReviewStatus } from "@/lib/reviews";
+import { deleteReview, removeReviewPhoto, replyToReview, setReviewStatus } from "@/lib/reviews";
 import { prettyPhone } from "@/lib/util";
 
 type Result = { ok?: string; error?: string };
@@ -29,6 +29,13 @@ export async function saveReply(id: string, text: string): Promise<Result> {
   const r = await replyToReview(id, String(text ?? ""));
   if ("error" in r) return r;
   return { ok: r.reply ? "Odpowiedź zapisana." : "Odpowiedź usunięta." };
+}
+
+/** "Usuń zdjęcie": the picture goes (field and file), the rating and the words stay. */
+export async function removePhoto(id: string): Promise<Result> {
+  await requireAdmin();
+  const r = await removeReviewPhoto(id);
+  return "error" in r ? r : { ok: "Zdjęcie usunięte. Opinia została." };
 }
 
 export async function removeReview(id: string): Promise<Result> {

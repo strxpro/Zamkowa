@@ -49,8 +49,10 @@ export type MenuItem = {
   /** EU allergen numbers 1–14 */
   allergens?: number[];
   tags?: ItemTag[];
-  /** "/media/3d/pizza/roma.webp" or an uploaded URL */
+  /** the 3D picture: "/media/3d/pizza/roma.webp" (a pizza without one is stacked from `art` on the fly) */
   image?: string;
+  /** a real photograph (uploaded in the panel, or a stock one): shown instead of the 3D picture */
+  photo?: string;
   art?: DishArt;
   /** false = "chwilowo niedostępne" (shown greyed out, cannot be ordered) */
   available: boolean;
@@ -218,6 +220,11 @@ export type Review = {
   source: "site" | "order" | "tip" | "qr";
   /** optional e-mail / phone the guest left so the owner can get back to them */
   contact?: string;
+  /**
+   * public URL of the one picture the guest attached (stored by `storeUpload(file, "reviews")` through
+   * POST /api/reviews/photo). Shown on the site only while the review itself is published.
+   */
+  photo?: string;
   status: ReviewStatus;
   /** the guest was shown the "share it on Google" step */
   googlePrompted?: boolean;

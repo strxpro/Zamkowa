@@ -1,19 +1,19 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { useCart } from "@/components/order/cart";
-import { DishArt, DishThumb } from "@/components/site/dish-art";
-import { Stepper } from "@/components/ui/controls";
+import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
-import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { fill } from "@/lib/fill";
-import { packagingOf, priceOf } from "@/lib/menu";
+import { priceOf } from "@/lib/menu";
 import type { MenuItem } from "@/lib/types";
+import { CatBar, CatGrid, CatPic, useActiveCat, type Cat } from "./cat-bar";
+import { DishZoom, type Zoomed } from "./dish-zoom";
 
-export type MenuGroup = { id: string; name: string; note?: string; accent: string; items: MenuItem[] };
+export type MenuGroup = { id: string; name: string; note?: string; /** picture of the category */ src?: string; items: MenuItem[] };
 
 const ease = [0.16, 1, 0.3, 1] as const;
 /** lower-case, no diacritics: "Sałatka" matches "salatka" */
@@ -21,134 +21,63 @@ const plain = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/ł/g, "l");
 
+/** Dishes you can order and that have a picture are shown as tiles, two in a row; drinks and extras as a list. */
+const asTiles = (g: MenuGroup) => g.items.every((i) => i.orderable) && g.items.some((i) => i.image || i.photo);
+
+type Add = (item: MenuItem, variantId?: string, qty?: number) => void;
+type Zoom = (item: MenuItem, from: HTMLElement | null) => void;
+
+/**
+ * The menu laid out on a gingham tablecloth: paper cards, one per category. Nothing scrolls
+ * sideways: categories are a grid at the top and one sticky pill that opens the same grid.
+ * A dish picture grows into the details when tapped (see DishZoom).
+ */
 export function MenuView({ groups, pickId }: { groups: MenuGroup[]; pickId?: string }) {
   const { d, t, money, href } = useI18n();
   const m = d.menu;
   const cart = useCart();
   const toast = useToast();
   const [q, setQ] = useState("");
-  const [active, setActive] = useState(groups[0]?.id ?? "");
-  const [open, setOpen] = useState<MenuItem | null>(null);
-  const rail = useRef<HTMLDivElement>(null);
+  const [zoomed, setZoomed] = useState<Zoomed | null>(null);
 
   const all = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const cats: Cat[] = useMemo(() => groups.map((g) => ({ id: g.id, name: g.name, count: g.items.length, src: g.src })), [groups]);
   const found = useMemo(() => {
     const needle = plain(q.trim());
     if (needle.length < 2) return null;
     return all.filter((i) => plain(`${t(i.name)} ${t(i.description)}`).includes(needle));
   }, [q, all, t]);
+  const { active, jump } = useActiveCat(
+    groups.map((g) => g.id),
+    undefined,
+    !!found,
+  );
 
-  // which category is on screen → highlight its chip and keep that chip in view
-  useEffect(() => {
-    if (found) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
-      },
-      { rootMargin: "-25% 0px -65% 0px" },
-    );
-    for (const g of groups) {
-      const el = document.getElementById(g.id);
-      if (el) io.observe(el);
-    }
-    return () => io.disconnect();
-  }, [groups, found]);
-  useEffect(() => {
-    const box = rail.current;
-    const chip = box?.querySelector<HTMLElement>(`[data-chip="${active}"]`);
-    if (!box || !chip) return;
-    box.scrollTo({ left: chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
-  }, [active]);
-
-  const add = (item: MenuItem, variantId?: string, qty = 1) => {
+  const add: Add = (item, variantId, qty = 1) => {
     cart.add(item.id, variantId, qty);
     const v = item.variants?.find((x) => x.id === variantId);
     toast(fill(m.added, { name: `${t(item.name)}${v ? ` · ${t(v.label)}` : ""}` }), { icon: "check" });
   };
-  const qtyOf = (itemId: string, variantId?: string) => cart.lines.find((l) => l.itemId === itemId && (l.variantId ?? "") === (variantId ?? ""))?.qty ?? 0;
+  const zoom: Zoom = (item, from) => setZoomed({ item, from });
   const total = cart.lines.reduce((sum, l) => {
     const item = all.find((i) => i.id === l.itemId);
     return item ? sum + priceOf(item, l.variantId) * l.qty : sum;
   }, 0);
 
-  const sample = all.find((i) => i.id === pickId && i.art?.kind === "pizza") ?? all.find((i) => i.art?.kind === "pizza" && i.featured) ?? all[0];
-
-  const row = (item: MenuItem, i: number) => (
-    <motion.li key={item.id} id={item.id} className="group/item scroll-mt-40" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -6% 0px" }} transition={{ duration: 0.7, ease, delay: (i % 2) * 0.06 }}>
-      <div className={`grid grid-cols-[auto_1fr] gap-x-4 rounded-[1.5rem] py-5 md:gap-x-5 md:p-4 [li:target>&]:bg-accent/8 [li:target>&]:px-3 [li:target>&]:shadow-[inset_0_0_0_2px_var(--accent)] ${item.available ? "" : "opacity-55"}`}>
-        <button type="button" onClick={() => setOpen(item)} aria-label={`${m.details}: ${t(item.name)}`} className="h-20 w-20 shrink-0 self-start transition-transform duration-700 ease-[var(--ease-expo)] active:scale-95 md:h-28 md:w-28 md:group-hover/item:rotate-12 md:group-hover/item:scale-110">
-          <DishThumb item={item} sizes="112px" className="h-full w-full drop-shadow-[0_12px_14px_rgb(26_19_23/0.22)]" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h3 className="display text-[1.5rem] leading-[1.05] md:text-[1.75rem]">
-              <button type="button" onClick={() => setOpen(item)} className="text-left">
-                {t(item.name)}
-              </button>
-            </h3>
-            {item.id === pickId && <span className="chip chip-accent">{m.today}</span>}
-            {item.tags?.map((tag) => (
-              <span key={tag} className="chip">
-                {d.common.tags[tag]}
-              </span>
-            ))}
-          </div>
-          {t(item.description) && <p className="mt-1.5 text-muted">{t(item.description)}</p>}
-        </div>
-        {/* prices sit under the whole row on phones (two sizes fit side by side), next to the text on wide screens */}
-        <div className="col-span-2 mt-3.5 flex flex-wrap items-center gap-2 md:col-span-1 md:col-start-2 md:mt-3">
-            {!item.available ? (
-              <span className="chip">{d.common.unavailable}</span>
-            ) : (
-              (item.variants?.length ? item.variants : [undefined]).map((v) => {
-                const n = qtyOf(item.id, v?.id);
-                const label = v ? t(v.label) : item.size;
-                return item.orderable ? (
-                  <button key={v?.id ?? "one"} type="button" onClick={() => add(item, v?.id)} className={`relative inline-flex min-h-11 items-center gap-2 rounded-full pl-4 pr-1.5 text-[0.95rem] font-semibold transition-[background-color,color,transform] duration-300 active:scale-95 ${n ? "bg-accent text-on-accent" : "bg-fg/7 hover:bg-fg/12"}`}>
-                    {label && <span className="font-medium opacity-75">{label}</span>}
-                    <span className="tnum">{money(priceOf(item, v?.id))}</span>
-                    <span className={`grid h-8 w-8 place-items-center rounded-full ${n ? "bg-on-accent/20" : "bg-accent text-on-accent"}`}>
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {n ? (
-                          <motion.span key={n} className="tnum text-sm" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 24 }}>
-                            {n}
-                          </motion.span>
-                        ) : (
-                          <motion.span key="plus" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }}>
-                            <Icon name="plus" size={16} />
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
-                    </span>
-                  </button>
-                ) : (
-                  <span key={v?.id ?? "one"} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-[0.95rem] font-semibold">
-                    {label && <span className="font-medium text-muted">{label}</span>}
-                    <span className="tnum">{money(priceOf(item, v?.id))}</span>
-                  </span>
-                );
-              })
-            )}
-            {item.available && !item.orderable && <span className="text-sm text-muted">{m.onSite}</span>}
-        </div>
-      </div>
-    </motion.li>
-  );
-
   return (
-    <>
-      <section data-theme="cream" className="page-top relative overflow-hidden bg-bg pb-8 text-fg md:pb-12">
-        <div className="wrap relative">
-          <div aria-hidden className="turn-slow pointer-events-none absolute -right-[46vw] -top-6 h-[78vw] w-[78vw] max-w-[34rem] drop-shadow-[0_30px_40px_rgb(26_19_23/0.25)] sm:-right-24 md:right-0 md:h-[30rem] md:w-[30rem]" style={{ maxHeight: "34rem" }}>
-            {sample && <DishArt item={sample} className="h-full w-full" />}
+    <div className="gingham pb-28 md:pb-32">
+      <div className="page-top wrap">
+        <header data-theme="paper" className="menu-card relative overflow-hidden bg-bg p-6 text-fg md:p-10">
+          <div aria-hidden className="turn-slow pointer-events-none absolute -right-16 -top-16 size-48 md:-right-10 md:-top-14 md:size-72">
+            <CatPic src={groups[0]?.src} size={288} />
           </div>
           <p className="eyebrow relative text-accent">{m.eyebrow}</p>
           <h1 className="display t-hero relative mt-1">{m.title}</h1>
-          <p className="lead relative mt-4 max-w-[18ch] text-muted sm:max-w-[30ch]">{m.lead}</p>
-          <label className="relative mt-8 block max-w-xl">
+          <p className="lead relative mt-3 max-w-[20ch] text-muted sm:max-w-[34ch]">{m.lead}</p>
+          <label className="relative mt-6 block max-w-xl">
             <span className="sr-only">{m.search}</span>
             <Icon name="search" size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-muted" />
             <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.search} className="input !min-h-14 !rounded-full !bg-card !pl-13 !pr-12 text-lg [&::-webkit-search-cancel-button]:hidden" />
@@ -158,57 +87,76 @@ export function MenuView({ groups, pickId }: { groups: MenuGroup[]; pickId?: str
               </button>
             )}
           </label>
-        </div>
-      </section>
+        </header>
+      </div>
 
-      {/* category chips: stick under the header, the highlight slides between them */}
-      <nav data-theme="cream" aria-label={d.common.nav.menu} className={`sticky top-[var(--header-h)] z-30 bg-bg/90 text-fg shadow-[0_1px_0_var(--line)] backdrop-blur-xl ${found ? "hidden" : ""}`}>
-        <div ref={rail} className="no-scrollbar wrap flex gap-1.5 overflow-x-auto py-2.5">
-          {groups.map((g) => (
-            <a key={g.id} href={`#${g.id}`} data-chip={g.id} onClick={() => setActive(g.id)} className={`relative shrink-0 rounded-full px-4 py-2.5 text-[0.98rem] font-semibold transition-colors duration-300 ${active === g.id ? "text-on-accent" : "text-fg/75 hover:text-fg"}`}>
-              {active === g.id && <motion.span layoutId="menu-chip" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <span className="relative">{g.name}</span>
-            </a>
-          ))}
-        </div>
-      </nav>
-
-      <div data-theme="paper" className="min-h-[60svh] bg-bg pb-24 text-fg md:pb-32">
-        {found ? (
-          <div className="wrap pt-8">
+      {found ? (
+        <div className="wrap pt-5">
+          <div data-theme="paper" className="menu-card bg-bg px-4 py-6 text-fg md:p-10">
             <p className="eyebrow text-muted">
               {m.results} · {found.length}
             </p>
             {found.length ? (
-              <ul className="mt-2 grid divide-y divide-line md:grid-cols-2 md:gap-x-10 md:divide-y-0">{found.map(row)}</ul>
+              <ul className="mt-2 grid divide-y divide-line md:grid-cols-2 md:gap-x-10 md:divide-y-0">
+                {found.map((item) => (
+                  <Line key={item.id} item={item} pick={item.id === pickId} onAdd={add} onZoom={zoom} />
+                ))}
+              </ul>
             ) : (
               <p className="lead mt-6 text-muted">{m.none}</p>
             )}
           </div>
-        ) : (
-          groups.map((g, gi) => (
-            <section key={g.id} id={g.id} className="wrap scroll-mt-[calc(var(--header-h)+3.5rem)] pt-10 md:pt-16">
-              <motion.header data-theme={g.accent} className="relative flex min-h-36 items-end overflow-hidden rounded-[2rem] bg-bg p-6 text-fg md:min-h-52 md:p-10" initial={{ clipPath: "inset(0 0 100% 0 round 2rem)" }} whileInView={{ clipPath: "inset(0 0 0% 0 round 2rem)" }} viewport={{ once: true, margin: "0px 0px -10% 0px" }} transition={{ duration: 0.9, ease }}>
-                <div className="relative z-10 max-w-[68%] md:max-w-[75%]">
-                  <p className="tnum text-sm font-semibold opacity-70">
-                    {String(gi + 1).padStart(2, "0")} / {String(groups.length).padStart(2, "0")}
-                  </p>
-                  <h2 className="display t-1 mt-1">{g.name}</h2>
-                  {g.note && <p className="mt-2 max-w-[44ch] text-[0.98rem] opacity-80">{g.note}</p>}
+        </div>
+      ) : (
+        <div className="wrap pt-5 lg:grid lg:grid-cols-[16rem_1fr] lg:items-start lg:gap-8">
+          {/* phones: every category at a glance, then the pill that follows you down the page */}
+          <nav aria-label={m.categories} data-theme="paper" className="menu-card bg-bg p-3 text-fg lg:sticky lg:top-[calc(var(--header-h)+1.75rem)] lg:max-h-[calc(100svh-var(--header-h)-2.75rem)] lg:overflow-y-auto">
+            <CatGrid cats={cats} active={active} onPick={jump} dense className="!pb-0 lg:!grid-cols-1" />
+          </nav>
+
+          <div>
+            <CatBar cats={cats} active={active} onPick={jump} className="mt-4 lg:hidden" />
+            {groups.map((g) => (
+              <section key={g.id} id={g.id} aria-labelledby={`${g.id}-h`} className="scroll-mt-[calc(var(--header-h)+4.75rem)] pt-5 first:pt-4 lg:scroll-mt-[calc(var(--header-h)+1rem)] lg:pt-8 lg:first:pt-0">
+                <div data-theme="paper" className="menu-card bg-bg px-3 pb-5 pt-6 text-fg md:p-10">
+                  <header className="flex items-center justify-between gap-4 px-1 md:px-0">
+                    <div className="min-w-0">
+                      <h2 id={`${g.id}-h`} className="display t-1">
+                        {g.name}
+                      </h2>
+                      {g.note && <p className="mt-2 max-w-[44ch] text-muted">{g.note}</p>}
+                      {!g.note && g.items.every((i) => !i.orderable) && <p className="chip mt-3">{m.onSite}</p>}
+                    </div>
+                    <motion.div aria-hidden className="shrink-0" initial={{ rotate: -50, scale: 0.6, opacity: 0 }} whileInView={{ rotate: 0, scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 120, damping: 14 }}>
+                      <CatPic src={g.src} size={84} />
+                    </motion.div>
+                  </header>
+                  {asTiles(g) ? (
+                    <ul className="mt-6 grid grid-cols-2 gap-x-2.5 gap-y-9 max-[349px]:grid-cols-1 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
+                      {g.items.map((item, i) => (
+                        <Tile key={item.id} item={item} i={i} pick={item.id === pickId} onAdd={add} onZoom={zoom} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="mt-3 grid divide-y divide-line md:grid-cols-2 md:gap-x-10 md:divide-y-0">
+                      {g.items.map((item) => (
+                        <Line key={item.id} item={item} pick={item.id === pickId} onAdd={add} onZoom={zoom} quiet={g.items.every((i) => !i.orderable)} />
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                {g.items[0] && (
-                  <div aria-hidden className="pointer-events-none absolute -bottom-10 -right-8 h-40 w-40 rotate-12 drop-shadow-[0_18px_22px_rgb(0_0_0/0.3)] md:-bottom-16 md:right-6 md:h-64 md:w-64">
-                    <DishArt item={g.items.find((i) => i.featured) ?? g.items[0]} className="h-full w-full" />
-                  </div>
-                )}
-              </motion.header>
-              <ul className="mt-2 grid divide-y divide-line md:mt-6 md:grid-cols-2 md:gap-x-10 md:divide-y-0">{g.items.map(row)}</ul>
-            </section>
-          ))
-        )}
-        <p className="wrap mt-12 flex items-start gap-3 text-muted">
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="wrap mt-6">
+        <p data-theme="paper" className="menu-card flex items-start gap-3 bg-bg p-5 text-muted">
           <Icon name="info" size={20} className="mt-0.5 shrink-0" />
-          {m.allergens}
+          <span>
+            {m.allergens} {m.stock}
+          </span>
         </p>
       </div>
 
@@ -231,98 +179,133 @@ export function MenuView({ groups, pickId }: { groups: MenuGroup[]; pickId?: str
         )}
       </AnimatePresence>
 
-      <ItemSheet item={open} onClose={() => setOpen(null)} onAdd={add} />
-    </>
+      <DishZoom zoomed={zoomed} onClose={() => setZoomed(null)} onAdd={add} />
+    </div>
   );
 }
 
-/** Details of one dish: big picture, what is in it, size, how many. */
-function ItemSheet({ item, onClose, onAdd }: { item: MenuItem | null; onClose: () => void; onAdd: (item: MenuItem, variantId: string | undefined, qty: number) => void }) {
-  const { d, t, money } = useI18n();
-  const m = d.menu;
-  const [variant, setVariant] = useState<string | undefined>();
-  const [qty, setQty] = useState(1);
-  // keep showing the last dish while the sheet slides away
-  const [shown, setShown] = useState<MenuItem | null>(item);
-  useEffect(() => {
-    if (!item) return;
-    setShown(item);
-    setVariant(item.variants?.[0]?.id);
-    setQty(1);
-  }, [item]);
-  const it = item ?? shown;
-  if (!it) return null;
-  const can = it.available && it.orderable;
-  const pack = packagingOf(it, variant);
-
+/** A dish as a tile: the picture (tap → details), the name, what is in it, and a price button per size. */
+function Tile({ item, i, pick, onAdd, onZoom }: { item: MenuItem; i: number; pick: boolean; onAdd: Add; onZoom: Zoom }) {
+  const { d, t } = useI18n();
+  const desc = t(item.description);
   return (
-    <Sheet
-      open={!!item}
-      onClose={onClose}
-      title={t(it.name)}
-      footer={
-        can ? (
-          <div className="flex items-center gap-3">
-            <Stepper value={qty} onChange={setQty} min={1} max={20} />
-            <button
-              type="button"
-              className="btn btn-lg flex-1"
-              onClick={() => {
-                onAdd(it, variant, qty);
-                onClose();
-              }}
-            >
-              {fill(m.addFor, { amount: money(priceOf(it, variant) * qty) })}
-            </button>
-          </div>
-        ) : undefined
-      }
-    >
-      <div data-theme="cream" className="wall relative mx-auto mt-1 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-[1.5rem]">
-        <motion.div key={it.id} className="h-[78%] w-[78%]" initial={{ scale: 0.5, rotate: -40, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 120, damping: 14 }}>
-          <DishThumb item={it} className="h-full w-full drop-shadow-[12px_24px_22px_rgb(26_19_23/0.4)]" eager />
-        </motion.div>
-      </div>
-      {it.tags?.length ? (
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {it.tags.map((tag) => (
+    <motion.li id={item.id} className={`flex scroll-mt-44 flex-col rounded-2xl target:shadow-[0_0_0_2px_var(--accent)] ${item.available ? "" : "opacity-55"}`} initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -4% 0px" }} transition={{ duration: 0.5, ease, delay: (i % 2) * 0.05 }}>
+      <button type="button" onClick={(e) => onZoom(item, e.currentTarget.querySelector<HTMLElement>("[data-pic]"))} aria-label={`${d.menu.details}: ${t(item.name)}`} className={`${item.art?.kind === "pizza" ? "dish-shadow" : "dish-shadow dish-shadow-stand"} mx-auto block aspect-square w-[92%] transition-transform duration-300 ease-[var(--ease-expo)] active:scale-95 md:hover:scale-105`}>
+        <span data-pic className="block h-full w-full">
+          <DishThumb item={item} sizes="(max-width: 767px) 42vw, 240px" className="h-full w-full" />
+        </span>
+      </button>
+      <h3 className="display mt-2 text-[1.3rem] leading-[1.05] md:text-[1.5rem]">{t(item.name)}</h3>
+      {(pick || item.tags?.length) && (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {pick && <span className="chip chip-accent">{d.menu.today}</span>}
+          {item.tags?.map((tag) => (
             <span key={tag} className="chip">
               {d.common.tags[tag]}
             </span>
           ))}
         </div>
-      ) : null}
-      {t(it.description) && <p className="mt-4 text-lg">{t(it.description)}</p>}
-
-      {it.variants && it.variants.length > 0 ? (
-        <fieldset className="mt-6">
-          <legend className="eyebrow text-muted">{m.size}</legend>
-          <div className="mt-3 grid gap-2">
-            {it.variants.map((v) => {
-              const on = v.id === variant;
-              return (
-                <label key={v.id} className={`flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-2xl px-4 transition-[background-color,box-shadow] duration-300 ${on ? "bg-accent/10 shadow-[inset_0_0_0_2px_var(--accent)]" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>
-                  <span className="flex items-center gap-3 font-semibold">
-                    <input type="radio" name="variant" className="sr-only" checked={on} onChange={() => setVariant(v.id)} />
-                    <span className={`grid h-5 w-5 place-items-center rounded-full border-2 ${on ? "border-accent" : "border-muted/50"}`}>{on && <motion.span layoutId="variant-dot" className="h-2.5 w-2.5 rounded-full bg-accent" />}</span>
-                    {t(v.label)}
-                  </span>
-                  <span className="tnum font-semibold">{money(v.price)}</span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-      ) : (
-        <p className="display tnum mt-5 text-[2rem]">
-          {money(it.price)} {it.size && <span className="font-sans text-base font-medium text-muted">· {it.size}</span>}
-        </p>
       )}
+      {desc && <p className="mt-1.5 line-clamp-3 leading-snug text-muted">{desc}</p>}
+      <div className="mt-auto flex flex-col gap-1.5 pt-3">
+        <Prices item={item} onAdd={onAdd} full />
+      </div>
+    </motion.li>
+  );
+}
 
-      <p className="mt-5 text-sm text-muted">
-        {!it.available ? d.common.unavailable : !it.orderable ? m.onSite : pack > 0 ? fill(m.packaging, { amount: money(pack) }) : ""}
-      </p>
-      <p className="mt-2 text-sm text-muted">{m.allergens}</p>
-    </Sheet>
+/**
+ * A dish (or a drink) as one line of the card: small picture when there is one, name, price.
+ * Things served on site only read like a printed menu (name on the left, price on the right);
+ * `quiet` leaves out "on site only" when the whole card already says so.
+ */
+function Line({ item, pick, onAdd, onZoom, quiet = false }: { item: MenuItem; pick: boolean; onAdd: Add; onZoom: Zoom; quiet?: boolean }) {
+  const { d, t, money } = useI18n();
+  const desc = t(item.description);
+  const pic = !!(item.image || item.photo);
+  const printed = item.available && !item.orderable;
+  return (
+    <li id={item.id} className={`scroll-mt-44 py-3.5 target:rounded-2xl target:px-3 target:shadow-[0_0_0_2px_var(--accent)] ${item.available ? "" : "opacity-55"}`}>
+      <div className="flex items-start gap-3.5">
+        {pic && (
+          <button type="button" onClick={(e) => onZoom(item, e.currentTarget.querySelector<HTMLElement>("[data-pic]"))} aria-label={`${d.menu.details}: ${t(item.name)}`} className="size-14 shrink-0 transition-transform duration-300 active:scale-90">
+            <span data-pic className="block h-full w-full">
+              <DishThumb item={item} sizes="56px" className="h-full w-full" />
+            </span>
+          </button>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="text-[1.12rem] font-semibold leading-snug">{t(item.name)}</h3>
+              {pick && <span className="chip chip-accent">{d.menu.today}</span>}
+              {item.tags?.map((tag) => (
+                <span key={tag} className="chip">
+                  {d.common.tags[tag]}
+                </span>
+              ))}
+            </div>
+            {printed && (
+              <p className="tnum shrink-0 text-right font-semibold leading-snug">
+                {(item.variants?.length ? item.variants : [undefined]).map((v) => {
+                  const label = v ? t(v.label) : item.size;
+                  return (
+                    <span key={v?.id ?? "one"} className="block whitespace-nowrap">
+                      {label && <span className="font-medium text-muted">{label} · </span>}
+                      {money(priceOf(item, v?.id))}
+                    </span>
+                  );
+                })}
+              </p>
+            )}
+          </div>
+          {desc && <p className="mt-0.5 leading-snug text-muted">{desc}</p>}
+          {printed ? (
+            !quiet && <p className="mt-0.5 text-muted">{d.menu.onSite}</p>
+          ) : (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <Prices item={item} onAdd={onAdd} />
+            </div>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** The price of each size as a button that drops the dish into the basket. */
+function Prices({ item, onAdd, full = false }: { item: MenuItem; onAdd: Add; full?: boolean }) {
+  const { d, t, money } = useI18n();
+  const cart = useCart();
+  if (!item.available) return <span className="chip justify-self-start">{d.common.unavailable}</span>;
+  return (
+    <>
+      {(item.variants?.length ? item.variants : [undefined]).map((v) => {
+        const n = cart.lines.find((l) => l.itemId === item.id && (l.variantId ?? "") === (v?.id ?? ""))?.qty ?? 0;
+        const label = v ? t(v.label) : item.size;
+        const price = money(priceOf(item, v?.id));
+        return (
+          <button key={v?.id ?? "one"} type="button" onClick={() => onAdd(item, v?.id)} aria-label={`${d.common.cta.add}: ${t(item.name)}${label ? ` ${label}` : ""}, ${price}`} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full pl-3 pr-1.5 text-[0.95rem] font-semibold transition-[background-color,color,transform] duration-200 active:scale-95 ${full ? "w-full justify-between" : ""} ${n ? "bg-accent text-on-accent" : "bg-fg/7 hover:bg-fg/12"}`}>
+            <span className="flex min-w-0 items-baseline gap-1.5">
+              {label && <span className="truncate text-[0.9rem] font-medium opacity-75">{label}</span>}
+              <span className="tnum whitespace-nowrap">{price}</span>
+            </span>
+            <span className={`grid size-[1.9rem] shrink-0 place-items-center rounded-full ${n ? "bg-on-accent/20" : "bg-accent text-on-accent"}`}>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {n ? (
+                  <motion.span key={n} className="tnum text-sm" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 24 }}>
+                    {n}
+                  </motion.span>
+                ) : (
+                  <motion.span key="plus" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }}>
+                    <Icon name="plus" size={16} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </span>
+          </button>
+        );
+      })}
+    </>
   );
 }

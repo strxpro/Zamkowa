@@ -2,9 +2,11 @@ import renders from "../../../../public/media/3d/manifest.json";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Daily, type DayPick } from "@/components/home/daily";
-import { Hero } from "@/components/home/hero";
+import { Hero, type HeroSlide } from "@/components/home/hero";
 import { Layers } from "@/components/home/layers";
-import { Cats, DeliveryTeaser, Gallery, ReserveTeaser, Story, Ticker, type CatRow } from "@/components/home/sections";
+import { MenuBoard, type BoardRow } from "@/components/home/board";
+import { Gallery } from "@/components/home/gallery";
+import { DeliveryTeaser, ReserveTeaser, Story, Ticker } from "@/components/home/sections";
 import { GoogleButton } from "@/components/reviews/google-button";
 import { ReviewWall } from "@/components/reviews/wall";
 import { Mascot } from "@/components/site/mascot";
@@ -15,13 +17,13 @@ import { getDict } from "@/lib/dict";
 import { week } from "@/lib/hours";
 import { isLocale, t as l10n } from "@/lib/i18n";
 import { byOrder, dailyPick, priceOf } from "@/lib/menu";
+import { categoryPhoto, GALLERY } from "@/lib/photos";
 import { publishedReviews, reviewStats, toPublic } from "@/lib/reviews";
 import { addDays, local, prettyPhone, telHref } from "@/lib/util";
 
 const INTERIOR = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/media/interior/0${n}.webp`);
-/** the 3D sequence is optional: without the rendered frames the scene is simply left out */
+/** the castle sequence is optional: without the rendered frames that scene is simply left out */
 const rendered = (file: string) => renders.files.some((f) => f.file === file);
-const HAS_SEQ = rendered("seq/pizza/047.webp");
 const HAS_CASTLE = rendered("seq/castle/035.webp");
 /** categories that get a big row on the home page; the rest are listed as chips under them */
 const BIG = 6;
@@ -52,8 +54,18 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const typical = (list: typeof items) => list.map((i) => priceOf(i)).sort((a, b) => a - b)[Math.floor(list.length / 2)];
   const top = Math.max(0, ...cats.map((x) => typical(x.list)));
   const main = cats.filter((x) => typical(x.list) * 2 >= top).slice(0, BIG);
-  const rows: CatRow[] = main.map(({ c, list }) => ({ id: c.id, name: l10n(c.name, locale), count: list.length, sample: list.find((i) => i.featured) ?? list[0] }));
+  const dayNo = Math.floor(Date.parse(`${now.date}T12:00:00Z`) / 86400000);
+  // the board shows a cut-out photo of the category, or the 3D picture of one of its dishes
+  const rows: BoardRow[] = main.map(({ c, list }) => ({ id: c.id, name: l10n(c.name, locale), count: list.length, price: Math.min(...list.map((i) => priceOf(i))), src: categoryPhoto(c.id, dayNo + 2)?.cut ?? (list.find((i) => i.featured) ?? list[0]).image }));
   const more = cats.filter((x) => !main.includes(x)).map(({ c }) => ({ id: c.id, name: l10n(c.name, locale) }));
+
+  // the first screen: one cut-out photo per main category; the pizza is a different one every day
+  const slides: HeroSlide[] = main
+    .flatMap(({ c, list }) => {
+      const photo = categoryPhoto(c.id, dayNo);
+      return photo ? [{ id: c.id, name: l10n(c.name, locale), price: Math.min(...list.map((i) => priceOf(i))), src: photo.cut, flat: photo.flat }] : [];
+    })
+    .slice(0, 4);
 
   const pizzas = items.filter((i) => i.categoryId === "pizza" && i.available).length;
   const stats = reviewStats(reviews);
@@ -61,15 +73,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   return (
     <>
-      <Hero pick={days[0]?.item ?? null} />
+      <Hero slides={slides} />
       <Ticker lastOrder={settings.delivery.lastOrderTime} />
       {days.length > 0 && <Daily days={days} />}
-      <Cats rows={rows} more={more} />
-      {HAS_SEQ && <Layers />}
+      <MenuBoard rows={rows} more={more} />
+      <Layers />
       <Story facts={[String(pizzas), "40", settings.delivery.lastOrderTime]} images={[INTERIOR[0], INTERIOR[3], INTERIOR[5]]} castle={HAS_CASTLE} />
       <ReserveTeaser initial={{ tables: floor.tables, state: floor.state, floor: floor.floor }} enabled={settings.reservations.enabled} />
-      <DeliveryTeaser zones={settings.delivery.zones} payments={settings.delivery.payments.length} />
-      <Gallery images={INTERIOR} />
+      <DeliveryTeaser zones={settings.delivery.zones} payments={settings.delivery.payments.length} restaurant={{ lat: c.lat, lng: c.lng }} />
+      <Gallery shots={[...GALLERY]} />
 
       <section data-theme="paper" className="section">
         <div className="wrap">

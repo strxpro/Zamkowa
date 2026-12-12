@@ -16,6 +16,7 @@ export type BookingSettings = {
 };
 
 export type SlotsResponse = { date: string; guests: number; closed: boolean; from: string | null; to: string | null; slots: { time: string; free: number }[] };
+export type DaysResponse = { guests: number; days: { date: string; closed: boolean; slots: number; free: number }[] };
 export type VisitResponse = { date: string; time: string; guests: number; state: Record<string, TableState>; suggested: string[]; joined: boolean; freeUntil: Record<string, string> };
 export type LiveResponse = { state: Record<string, TableState>; updatedAt: string };
 

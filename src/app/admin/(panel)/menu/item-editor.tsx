@@ -5,12 +5,13 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { common } from "@/lib/dict/common";
 import { allergenNames } from "@/lib/menu";
-import { itemTags, type ItemTag, type MenuCategory, type MenuItem } from "@/lib/types";
+import { itemTags, type DishArt, type ItemTag, type MenuCategory, type MenuItem } from "@/lib/types";
 import { translateFromPolish } from "../actions";
 import { ConfirmSheet, emptyL3, GroupLabel, L10nFields, MoneyInput, NoAiHint, parseZl, toL3, TranslateButton, withPl, zlText, type L3 } from "../form-kit";
 import { SidePanel } from "../side-panel";
 import { Toggle } from "../ui-client";
 import { deleteItem, saveItem, type ItemInput } from "./actions";
+import { PictureField } from "./picture";
 import { uploadImage } from "./upload";
 
 /** The form's own shape: prices as the owner types them ("24,90"), every text in three languages. */
@@ -27,7 +28,12 @@ export type Draft = {
   packaging: string;
   allergens: number[];
   tags: ItemTag[];
+  /** a real photograph (shown first on the site) */
+  photo: string;
+  /** a ready 3D picture */
   image: string;
+  /** what the 3D picture is put together from (pizza: sauce + toppings) */
+  art: DishArt | null;
   available: boolean;
   orderable: boolean;
   featured: boolean;
@@ -36,7 +42,7 @@ export type Draft = {
 let keys = 0;
 const newKey = () => `k${++keys}`;
 
-export const blankDraft = (categoryId: string): Draft => ({ id: null, categoryId, name: emptyL3(), description: emptyL3(), mode: "single", price: "", variants: [], size: "", packaging: "", allergens: [], tags: [], image: "", available: true, orderable: true, featured: false });
+export const blankDraft = (categoryId: string): Draft => ({ id: null, categoryId, name: emptyL3(), description: emptyL3(), mode: "single", price: "", variants: [], size: "", packaging: "", allergens: [], tags: [], photo: "", image: "", art: null, available: true, orderable: true, featured: false });
 
 export const draftOf = (item: MenuItem): Draft => ({
   id: item.id,
@@ -50,7 +56,10 @@ export const draftOf = (item: MenuItem): Draft => ({
   packaging: item.packaging ? zlText(item.packaging) : "",
   allergens: item.allergens ?? [],
   tags: item.tags ?? [],
-  image: item.image ?? "",
+  // a picture uploaded before photographs had their own field sits in `image`: treat it as the photograph
+  photo: item.photo ?? (item.image && !item.image.startsWith("/media/3d/") ? item.image : ""),
+  image: item.image?.startsWith("/media/3d/") ? item.image : "",
+  art: item.art ?? null,
   available: item.available,
   orderable: item.orderable,
   featured: Boolean(item.featured),
@@ -135,7 +144,7 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
     if (!picked) return;
     setBusy("upload");
     try {
-      set({ image: await uploadImage(picked, "dishes") });
+      set({ photo: await uploadImage(picked, "dishes") });
       toast("Zdjęcie dodane", { icon: "image" });
     } catch (e) {
       toast((e as Error).message, { tone: "bad" });
@@ -181,7 +190,9 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
       packaging: packaging ?? 0,
       allergens: d.allergens,
       tags: d.tags,
+      photo: d.photo,
       image: d.image,
+      art: d.art,
       available: d.available,
       orderable: d.orderable,
       featured: d.featured,
@@ -229,33 +240,8 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
     >
       {d && (
         <div ref={body} className="flex flex-col gap-7">
-          {/* photo */}
-          <section className="flex items-center gap-4">
-            <div className="relative size-28 shrink-0 overflow-hidden rounded-3xl bg-fg/6">
-              {busy === "upload" ? (
-                <div className="skeleton size-full !rounded-none" />
-              ) : d.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={d.image} alt="" className="size-full object-cover" />
-              ) : (
-                <span className="grid size-full place-items-center text-muted">
-                  <Icon name="image" size={34} />
-                </span>
-              )}
-            </div>
-            <div className="flex min-w-0 flex-col items-start gap-2">
-              <input ref={file} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => file.current?.click()} disabled={busy !== null}>
-                <Icon name="camera" size={18} /> {d.image ? "Zmień zdjęcie" : "Dodaj zdjęcie"}
-              </button>
-              {d.image && (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ image: "" })} disabled={busy !== null}>
-                  <Icon name="trash" size={16} /> Usuń zdjęcie
-                </button>
-              )}
-              <p className="text-sm text-muted">Z aparatu albo z galerii telefonu.</p>
-            </div>
-          </section>
+          {/* picture: a photograph and / or a 3D picture */}
+          <PictureField key={d.id ?? "new"} value={{ photo: d.photo, image: d.image, art: d.art }} onChange={set} pizza={d.art ? d.art.kind === "pizza" : d.categoryId === "pizza"} uploading={busy === "upload"} disabled={busy !== null} onUpload={(f) => void pickPhoto(f)} />
 
           {/* texts */}
           <section className="flex flex-col gap-4">

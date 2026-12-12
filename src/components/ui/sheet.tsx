@@ -49,7 +49,7 @@ export function Sheet({
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6" data-lenis-prevent>
-          <motion.button aria-label="Zamknij" className="absolute inset-0 cursor-default bg-ink/55 backdrop-blur-[3px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={onClose} />
+          <motion.button aria-label="Zamknij" className="absolute inset-0 cursor-default bg-ink/65" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"

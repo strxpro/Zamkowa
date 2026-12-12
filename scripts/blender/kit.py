@@ -924,14 +924,19 @@ def finish(png):
     return clean_alpha(grade(Image.open(png)))
 
 
-def to_webp(png, webp, quality=88, max_bytes=None, keep_png=False):
-    im = finish(png)
+def save_webp(im, webp, quality=88, max_bytes=None):
+    """Save a PIL RGBA image as WebP (lossless alpha); the quality drops in steps until it fits max_bytes."""
     q = quality
     while True:
         im.save(webp, "WEBP", quality=q, method=6, alpha_quality=100)
         if max_bytes is None or os.path.getsize(webp) <= max_bytes or q <= 60:
             break
         q -= 4
+    return webp
+
+
+def to_webp(png, webp, quality=88, max_bytes=None, keep_png=False):
+    save_webp(finish(png), webp, quality, max_bytes)
     if not keep_png:
         os.remove(png)
     return webp

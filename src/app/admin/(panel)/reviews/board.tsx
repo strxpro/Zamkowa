@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Dots, Segmented } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
+import { PhotoThumb } from "@/components/ui/photo-lightbox";
 import { Sheet } from "@/components/ui/sheet";
 import { Stars } from "@/components/ui/stars";
 import { useToast } from "@/components/ui/toast";
@@ -11,7 +12,7 @@ import type { Review, ReviewStatus } from "@/lib/types";
 import { clock, local, longDate, prettyPhone, telHref } from "@/lib/util";
 import { Badge, Callout, Empty } from "../ui";
 import { ActionButton } from "../ui-client";
-import { hideReview, publishReview, removeReview, saveReply, suggestReply } from "./actions";
+import { hideReview, publishReview, removePhoto, removeReview, saveReply, suggestReply } from "./actions";
 
 const SOURCE: Record<Review["source"], string> = { site: "ze strony", order: "po zamówieniu", tip: "po napiwku", qr: "z kodu QR" };
 const REPLY_MAX = 1500;
@@ -152,6 +153,18 @@ export function ReviewsBoard({ reviews }: { reviews: Review[] }) {
               </div>
 
               <p className={`mt-3 whitespace-pre-line break-words ${r.text ? "" : "italic text-muted"}`}>{r.text || "Bez komentarza — same gwiazdki."}</p>
+
+              {r.photo && (
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <PhotoThumb src={r.photo} label={`Zdjęcie od gościa: ${r.name || "Gość"}`} openLabel="Powiększ zdjęcie" closeLabel="Zamknij" className="h-28" />
+                  <div className="min-w-0 flex-1 basis-40">
+                    <p className="text-sm text-muted">{r.status === "published" ? "Zdjęcie od gościa — widać je na stronie przy tej opinii." : "Zdjęcie od gościa — na stronie pojawi się dopiero razem z opinią."}</p>
+                    <ActionButton action={() => removePhoto(r.id)} confirm="Na pewno usunąć zdjęcie?" className="btn btn-ghost btn-sm mt-2">
+                      <Icon name="trash" size={16} /> Usuń zdjęcie
+                    </ActionButton>
+                  </div>
+                </div>
+              )}
 
               {r.contact && (
                 <div className="mt-3">

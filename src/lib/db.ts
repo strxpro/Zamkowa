@@ -314,6 +314,33 @@ export async function storeUpload(file: File, folder = "misc"): Promise<string> 
   return `/uploads/${key}`;
 }
 
+/**
+ * "folder/name.ext" when `url` is an address `storeUpload` returns under the current backend
+ * ("/uploads/…" for the file store, the public Storage URL with Supabase); null for anything else.
+ */
+export function uploadKey(url: string): string | null {
+  const base = usingSupabase ? `${SUPABASE_URL}/storage/v1/object/public/media/` : "/uploads/";
+  if (!url.startsWith(base)) return null;
+  const key = url.slice(base.length);
+  return /^[a-z0-9_-][a-z0-9._-]*\/[a-z0-9_-][a-z0-9._-]*$/.test(key) ? key : null;
+}
+
+/** Deletes a file `storeUpload` stored. False when the URL is not one of ours or the file could not be removed. */
+export async function removeUpload(url: string): Promise<boolean> {
+  const key = uploadKey(url);
+  if (!key) return false;
+  try {
+    if (usingSupabase) {
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/media/${key}`, { method: "DELETE", headers: supabaseAuth() });
+      return res.ok;
+    }
+    await fs.unlink(path.join(UPLOAD_DIR, key));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /* ---------------------------------- key/value ---------------------------------- */
 // Small state that isn't content: pending bot confirmations, the last change for "undo", …
 // File store: .data/kv.json · Supabase: table `kv` (see supabase/schema.sql).

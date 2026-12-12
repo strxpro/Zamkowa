@@ -68,6 +68,9 @@ const paths = {
   download: "M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14",
   monitor: "M3 5h18v11H3V5Zm6 15h6m-3-4v4",
   lock: "M6 11h12v9H6v-9Zm2.5 0V8a3.5 3.5 0 0 1 7 0v3",
+  expand: "M14 4h6v6m0-6-6.5 6.5M10 20H4v-6m0 6 6.5-6.5",
+  shrink: "M20 10h-6V4m0 6 6.5-6.5M4 14h6v6m0-6-6.5 6.5",
+  rotate: "M19.5 12a7.5 7.5 0 1 1-2.6-5.7M19.5 4.5v4.2h-4.2",
 } as const;
 
 export type IconName = keyof typeof paths;

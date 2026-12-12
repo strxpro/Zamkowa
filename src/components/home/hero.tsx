@@ -1,117 +1,153 @@
 "use client";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { getImageProps } from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
-import { DishThumb } from "@/components/site/dish-art";
-import { Logo } from "@/components/site/logo";
 import { Icon } from "@/components/ui/icon";
-import { WallLight } from "./wall-light";
-import type { MenuItem } from "@/lib/types";
 
-const ease = [0.16, 1, 0.3, 1] as const;
+export type HeroSlide = {
+  /** category id: the slide's tab, and where its price tag leads in the menu */
+  id: string;
+  name: string;
+  /** lowest price in the category, grosze */
+  price: number;
+  /** a cut-out photo (transparent background) */
+  src: string;
+  /** shot from above (a pizza, a plate): it may turn; a burger or a glass only floats */
+  flat: boolean;
+};
+
+const img = (src: string, first: boolean) => getImageProps({ src, alt: "", width: 1100, height: 1100, sizes: "(max-width: 1023px) 88vw, 46vw", priority: first }).props;
 
 /**
- * First screen: the restaurant's own neon sign switching on over the brick wall (the wall is lit
- * live by the sign, see wall-light.tsx), two lines lettered on the bricks in sign-painter capitals,
- * one word in neon script, and today's recommended dish turning slowly as the page scrolls.
+ * First screen: two painted words and a real dish, cut out and sharp against the wall, which is
+ * out of focus behind it. The dish changes by itself (and by tab or swipe): one per main category.
+ * Everything that moves is a transform; the first dish is in the HTML, so it shows at once.
  */
-export function Hero({ pick }: { pick: MenuItem | null }) {
-  const { d, t, money, href } = useI18n();
+export function Hero({ slides }: { slides: HeroSlide[] }) {
+  const { d, money, href } = useI18n();
   const h = d.home.hero;
+  const reduce = useReducedMotion() ?? false;
   const ref = useRef<HTMLElement>(null);
-  const sign = useRef<SVGSVGElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const spin = useTransform(scrollYProgress, [0, 1], [0, 150]);
-  const lift = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
-  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const lines = [h.title1, h.title2, h.title3];
-  // the two painted lines fill the width of a phone whatever their length (the owner can retype them)
-  const longest = Math.max(h.title1.length, h.title2.length, 6);
-  // dishes drawn from above (pizza, pasta, salad) turn like a plate; a burger or a glass only floats
-  const flat = !pick?.art || ["pizza", "pasta", "salad", "hot"].includes(pick.art.kind);
+  const seen = useRef(true);
+  // only the dish that is in the HTML arrives with the CSS entrance; later ones roll in with motion
+  const live = useRef(false);
+  const [at, setAt] = useState({ i: 0, dir: 1 });
+  const [beat, setBeat] = useState(0);
+  const n = slides.length;
+  const slide = slides[at.i];
+  const go = (i: number, dir: number) => setAt({ i: (i + n) % n, dir });
+
+  useEffect(() => {
+    live.current = true;
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // the next dish comes by itself, but only while the hero is looked at
+  useEffect(() => {
+    if (n < 2 || reduce) return;
+    const id = setTimeout(() => {
+      if (seen.current && !document.hidden) setAt((a) => ({ i: (a.i + 1) % n, dir: 1 }));
+      else setBeat((b) => b + 1);
+    }, 5200);
+    return () => clearTimeout(id);
+  }, [at, beat, n, reduce]);
+
+  // fetch the other dishes once the page has settled, so a change never waits for the network
+  useEffect(() => {
+    const id = setTimeout(() => {
+      for (const s of slides.slice(1)) {
+        const p = img(s.src, false);
+        const pre = new Image();
+        if (p.sizes) pre.sizes = p.sizes;
+        if (p.srcSet) pre.srcset = p.srcSet;
+        pre.src = p.src;
+      }
+    }, 1600);
+    return () => clearTimeout(id);
+  }, [slides]);
+
+  const roll = reduce
+    ? { enter: { opacity: 0 }, show: { opacity: 1 }, leave: { opacity: 0 } }
+    : {
+        enter: (dir: number) => ({ x: `${dir * 64}%`, rotate: dir * 64, scale: 0.78, opacity: 0 }),
+        show: { x: "0%", rotate: 0, scale: 1, opacity: 1 },
+        leave: (dir: number) => ({ x: `${dir * -64}%`, rotate: dir * -64, scale: 0.78, opacity: 0 }),
+      };
 
   return (
-    <section ref={ref} data-theme="brick" className="wall-raw relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg [--wall-dim:0.7]">
-      {/* without WebGL: the glow of the sign as two soft pools of colour on the (darkened) wall */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-30" style={{ background: "radial-gradient(60% 34% at 50% 17%, rgb(255 70 84 / 0.28), transparent 70%), radial-gradient(44% 24% at 56% 10%, rgb(76 195 255 / 0.18), transparent 70%)" }} />
-      <WallLight sign={sign} className="-z-20" />
-      {/* the dark floor the pizza sits on */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ background: "linear-gradient(to bottom, rgb(12 6 7 / 0.28), transparent 22%, transparent 48%, rgb(12 6 7 / 0.9))" }} />
-
-      <motion.div style={reduce ? undefined : { y: lift, opacity: fade }} className="wrap relative z-10 flex flex-1 flex-col pb-10 pt-[calc(var(--header-h)+0.5rem)] lg:pt-[calc(var(--header-h)+1.5rem)]">
-        <Logo ref={sign} tone="neon" title="Zamkowa" className="mx-auto h-auto w-[min(60vw,18rem)] lg:mx-0 lg:w-[20rem]" />
-
-        <p className="eyebrow mt-7 text-center text-muted lg:mt-9 lg:text-left">{h.eyebrow}</p>
-        <h1 className="display sign mt-3 text-center [overflow-wrap:anywhere] text-[min(calc(200vw/var(--chars)),6.4rem)] sm:text-[min(calc(150vw/var(--chars)),7rem)] lg:text-left lg:text-[min(calc(84vw/var(--chars)),15svh,9.5rem)]" style={{ "--chars": longest } as React.CSSProperties}>
-          {lines.map((line, i) =>
-            i < 2 ? (
-              <span key={line} className="block overflow-hidden whitespace-nowrap pb-[0.06em] [text-shadow:0_0.035em_0_rgb(0_0_0/0.35)]">
-                <motion.span className="block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, ease, delay: 0.75 + i * 0.12 }}>
-                  {line}
-                </motion.span>
-              </span>
-            ) : (
-              <motion.span key={line} className="script neon-text-red -mt-[0.04em] block text-[max(0.5em,2.2rem)] lg:text-[0.46em]" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.85, 0.1, 0.9, 0.35, 1] }} transition={{ duration: 1.3, times: [0, 0.18, 0.26, 0.42, 0.5, 1], delay: 1.75 }}>
-                {line}
-              </motion.span>
-            ),
-          )}
+    <section ref={ref} data-theme="brick" className="hero-wall relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg">
+      <div className="wrap relative z-10 flex flex-1 flex-col pb-7 pt-[calc(var(--header-h)+1.6rem)] lg:grid lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-x-10 lg:pb-12 lg:pt-[calc(var(--header-h)+1rem)]">
+        <h1 className="display sign hero-rise text-center text-[clamp(2.7rem,13.4vw,4.6rem)] leading-[0.9] [text-shadow:0_0.04em_0_rgb(0_0_0/0.4)] lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left lg:text-[clamp(4.6rem,8.4vw,9.6rem)]">
+          <span className="block">{h.title1}</span>
+          <span className="block">{h.title2}</span>
         </h1>
 
-        <motion.div className="mx-auto mt-5 flex w-full max-w-md flex-col items-center gap-6 lg:mx-0 lg:mt-7 lg:max-w-xl lg:items-start" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 1.3 }}>
-          <p className="lead text-center text-muted lg:text-left">{h.lead}</p>
-          <div className="flex w-full flex-col gap-2.5 sm:flex-row">
-            <Link href={href("/zamow")} className="btn btn-lg btn-block sm:w-auto">
-              <Icon name="bag" size={20} />
-              {d.common.cta.order}
+        {slide && (
+          <motion.div
+            className="relative mx-auto mt-3 aspect-square w-[min(88vw,40svh,27rem)] touch-pan-y lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:w-[min(46vw,78svh,46rem)]"
+            drag={n > 1 ? "x" : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.16}
+            dragSnapToOrigin
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -48 || info.velocity.x < -380) go(at.i + 1, 1);
+              else if (info.offset.x > 48 || info.velocity.x > 380) go(at.i - 1, -1);
+            }}
+          >
+            <AnimatePresence initial={false} custom={at.dir}>
+              <motion.div key={slide.id} className="absolute inset-0" custom={at.dir} variants={roll} initial="enter" animate="show" exit="leave" transition={{ type: "spring", stiffness: 62, damping: 15, mass: 0.9 }}>
+                <div className={`absolute inset-0 ${live.current ? "" : "hero-in"}`}>
+                  {/* the dish's shadow on the wall: light falls from the upper left */}
+                  <div aria-hidden className={slide.flat ? "hero-shadow-round" : "hero-shadow-stand"} />
+                  <div className={`absolute inset-0 ${slide.flat ? "turn-slow" : "animate-float p-[7%]"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img {...img(slide.src, at.i === 0)} alt={slide.name} draggable={false} className="h-full w-full select-none object-contain" />
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* the price tag: a sticker that leads to this part of the menu */}
+            <Link href={`${href("/menu")}#${slide.id}`} className="hero-tag absolute left-0 top-[3%] grid h-[5.4rem] w-[5.4rem] -rotate-12 place-items-center rounded-full bg-accent text-center text-on-accent shadow-[4px_8px_18px_-4px_rgb(0_0_0/0.6)] active:scale-95 lg:left-[4%] lg:h-[7.4rem] lg:w-[7.4rem]">
+              <span className="leading-none">
+                <span className="block text-[0.7rem] font-semibold uppercase tracking-[0.14em] lg:text-[0.82rem]">{d.common.from}</span>
+                <span className="display tnum block text-[1.5rem] leading-[1.05] lg:text-[2.1rem]">{money(slide.price)}</span>
+              </span>
             </Link>
-            <Link href={href("/rezerwacja")} className="btn btn-lg btn-ghost btn-block sm:w-auto">
+          </motion.div>
+        )}
+
+        <div className="mt-auto flex flex-col gap-4 pt-4 lg:col-start-1 lg:row-start-2 lg:mt-0 lg:self-start lg:pt-9">
+          {n > 1 && (
+            <div className="flex justify-center gap-1.5 lg:justify-start" role="tablist" aria-label={d.home.cats.eyebrow}>
+              {slides.map((s, i) => (
+                <button key={s.id} type="button" role="tab" aria-selected={i === at.i} onClick={() => go(i, i >= at.i ? 1 : -1)} className={`relative min-h-11 whitespace-nowrap rounded-full px-[clamp(0.5rem,2.6vw,0.875rem)] text-[clamp(0.78rem,3.9vw,0.95rem)] font-semibold transition-colors duration-300 lg:px-5 lg:text-base ${i === at.i ? "text-on-accent" : "text-fg/75 hover:text-fg"}`}>
+                  {i === at.i && <motion.span layoutId="hero-tab" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <span className="relative">{s.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2.5 lg:flex">
+            <Link href={href("/zamow")} className="btn btn-lg !px-4">
+              <Icon name="bag" size={20} />
+              <span className="lg:hidden">{d.common.cta.orderShort}</span>
+              <span className="hidden lg:inline">{d.common.cta.order}</span>
+            </Link>
+            <Link href={href("/rezerwacja")} className="btn btn-lg btn-ghost !px-4">
               <Icon name="calendar" size={20} />
-              {d.common.cta.reserve}
+              <span className="lg:hidden">{d.common.cta.reserveShort}</span>
+              <span className="hidden lg:inline">{d.common.cta.reserve}</span>
             </Link>
           </div>
-          <p className="flex items-center gap-2 text-sm font-medium text-muted">
-            <Icon name="scooter" size={18} className="text-accent" />
-            {h.free}
-          </p>
-        </motion.div>
-      </motion.div>
-
-      {pick && (
-        <motion.div
-          className="pointer-events-none relative z-0 mx-auto -mb-[46vw] mt-2 aspect-square w-[92vw] max-w-[34rem] sm:-mb-[16rem] lg:absolute lg:-right-[9rem] lg:top-1/2 lg:mb-0 lg:mt-0 lg:w-[min(58vw,50rem)] lg:max-w-none lg:-translate-y-[42%]"
-          initial={{ opacity: 0, y: 120, rotate: -40 }}
-          animate={{ opacity: 1, y: 0, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 46, damping: 15, delay: 0.9 }}
-        >
-          <motion.div style={reduce || !flat ? undefined : { rotate: spin }} className="absolute inset-0 drop-shadow-[0_40px_60px_rgb(0_0_0/0.55)]">
-            <div className={`h-full w-full ${flat ? "turn-slow" : "animate-float p-[12%]"}`}>
-              <DishThumb item={pick} eager className="h-full w-full" />
-            </div>
-          </motion.div>
-
-          {/* round badge: "dziś polecamy" set on a circle, turning around the dish's name */}
-          <Link href={`${href("/menu")}#${pick.id}`} className="pointer-events-auto absolute left-[2%] top-[4%] grid h-[8.4rem] w-[8.4rem] place-items-center rounded-full bg-accent text-on-accent shadow-[0_14px_40px_-10px_rgb(0_0_0/0.6)] transition-transform duration-500 hover:scale-105 lg:left-[6%] lg:top-[13%] lg:h-[10.5rem] lg:w-[10.5rem]">
-            <svg viewBox="0 0 120 120" className="turn-badge absolute inset-0 h-full w-full" aria-hidden>
-              <defs>
-                <path id="hero-ring" d="M60 60m-47 0a47 47 0 1 1 94 0a47 47 0 1 1-94 0" />
-              </defs>
-              <text fontSize="10.5" fontWeight="700" letterSpacing="2.6" fill="currentColor" style={{ textTransform: "uppercase" }}>
-                <textPath href="#hero-ring">{`${h.ring} · ${h.ring} · ${h.ring} ·`.slice(0, 54)}</textPath>
-              </text>
-            </svg>
-            <span className="relative flex max-w-[5.6rem] flex-col items-center text-center leading-none lg:max-w-[7rem]">
-              <span className="display text-[1.05rem] leading-[1.02] lg:text-[1.35rem]">{t(pick.name)}</span>
-              <span className="tnum mt-1.5 text-[0.82rem] font-bold lg:text-[0.95rem]">
-                {pick.variants?.length ? `${d.common.from} ` : ""}
-                {money(pick.price)}
-              </span>
-            </span>
-          </Link>
-        </motion.div>
-      )}
+        </div>
+      </div>
     </section>
   );
 }

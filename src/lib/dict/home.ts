@@ -1,24 +1,13 @@
 /** Home page copy. Keys can be overridden one by one from the panel / Telegram (settings.texts → "home.hero.title1"). */
 const pl = {
   hero: {
-    eyebrow: "Skoczów · ul. Zamkowa 5",
     title1: "Prosto",
     title2: "z pieca.",
-    title3: "Smacznego!",
-    lead: "Pizza, makarony, burgery i sałatki. Zjesz u nas — przy cegle i neonie, obok Galerii Pledan — albo przywieziemy pod same drzwi.",
-    today: "Dziś polecamy",
-    ring: "dziś polecamy",
-    free: "Dowóz w Skoczowie gratis",
-    scroll: "Przewiń",
   },
   ticker: ["Dowóz w Skoczowie gratis", "Zamówienia do {time}", "30 pizz · ø 30 i ø 40 cm", "Płacisz kartą albo gotówką", "Kierowcę widzisz na mapie", "Stolik wybierasz online"],
   daily: {
     eyebrow: "Codziennie coś innego",
     title: "Co polecamy w tym tygodniu",
-    lead: "Każdego dnia stawiamy na inne danie. Zajrzyj jutro — będzie tu coś nowego.",
-    order: "Dodaj do zamówienia",
-    added: "Dodane do koszyka",
-    menu: "Zobacz w menu",
   },
   layers: {
     eyebrow: "Jak to się składa",
@@ -30,7 +19,6 @@ const pl = {
   cats: {
     eyebrow: "Karta",
     title: "Na co masz dziś ochotę?",
-    count: "{n} pozycji",
     all: "Całe menu",
   },
   story: {
@@ -54,9 +42,6 @@ const pl = {
     eyebrow: "Dostawa",
     title: "Widzisz, gdzie jest Twoja pizza",
     lead: "Zamawiasz online, płacisz kartą albo gotówką. Gdy kierowca ruszy, zobaczysz go na mapie razem z czasem dojazdu.",
-    steps: ["Zamawiasz", "Pieczemy", "Kierowca rusza", "Smacznego"],
-    eta: "ok. {min} min",
-    onTheWay: "Kierowca w drodze",
     zones: "Gdzie dowozimy",
     free: "gratis",
     min: "Zamówienia od {amount}",
@@ -64,31 +49,20 @@ const pl = {
     demo: "Zobacz, jak wygląda śledzenie",
     pay: "Karta albo gotówka",
   },
-  gallery: { eyebrow: "Wnętrze", title: "Cegła, dąb i neon" },
+  gallery: { eyebrow: "Galeria", title: "Z pieca i ze środka", note: "Zdjęcia dań są poglądowe.", close: "Zamknij", prev: "Poprzednie", next: "Następne" },
   reviews: { eyebrow: "Opinie", title: "Co mówią goście", write: "Zostaw swoją opinię", all: "Wszystkie opinie", empty: "Bądź pierwszą osobą, która nas oceni." },
   contact: { eyebrow: "Kontakt", title: "Wpadnij albo zadzwoń", today: "dziś", map: "Otwórz w mapach" },
 };
 
 const en: typeof pl = {
   hero: {
-    eyebrow: "Skoczów · ul. Zamkowa 5",
     title1: "Hot from",
     title2: "the oven.",
-    title3: "Enjoy!",
-    lead: "Pizza, pasta, burgers and salads. Eat in among the brick and neon, next to Galeria Pledan, or we'll bring it to your door.",
-    today: "Today's pick",
-    ring: "today's pick",
-    free: "Free delivery in Skoczów",
-    scroll: "Scroll",
   },
   ticker: ["Free delivery in Skoczów", "Orders until {time}", "30 pizzas · ø 30 and ø 40 cm", "Pay by card or cash", "Watch your driver on the map", "Pick your table online"],
   daily: {
     eyebrow: "Something different every day",
     title: "This week's picks",
-    lead: "Each day we back a different dish. Come back tomorrow — there will be a new one here.",
-    order: "Add to order",
-    added: "Added to your basket",
-    menu: "See it on the menu",
   },
   layers: {
     eyebrow: "How it comes together",
@@ -100,7 +74,6 @@ const en: typeof pl = {
   cats: {
     eyebrow: "The menu",
     title: "What are you in the mood for?",
-    count: "{n} dishes",
     all: "Full menu",
   },
   story: {
@@ -124,9 +97,6 @@ const en: typeof pl = {
     eyebrow: "Delivery",
     title: "See where your pizza is",
     lead: "Order online, pay by card or cash. Once the driver sets off you can follow them on the map, with a live arrival time.",
-    steps: ["You order", "We bake", "Driver sets off", "Enjoy"],
-    eta: "about {min} min",
-    onTheWay: "Driver on the way",
     zones: "Where we deliver",
     free: "free",
     min: "Orders from {amount}",
@@ -134,31 +104,20 @@ const en: typeof pl = {
     demo: "See what tracking looks like",
     pay: "Card or cash",
   },
-  gallery: { eyebrow: "Inside", title: "Brick, oak and neon" },
+  gallery: { eyebrow: "Gallery", title: "From the oven, from inside", note: "Food photos are for illustration.", close: "Close", prev: "Previous", next: "Next" },
   reviews: { eyebrow: "Reviews", title: "What guests say", write: "Leave your review", all: "All reviews", empty: "Be the first to rate us." },
   contact: { eyebrow: "Contact", title: "Drop in or give us a call", today: "today", map: "Open in maps" },
 };
 
 const it: typeof pl = {
   hero: {
-    eyebrow: "Skoczów · ul. Zamkowa 5",
     title1: "Appena",
     title2: "sfornata.",
-    title3: "Buon appetito!",
-    lead: "Pizza, pasta, hamburger e insalate. Da noi, tra mattoni e neon accanto alla Galeria Pledan, oppure direttamente a casa tua.",
-    today: "Oggi consigliamo",
-    ring: "oggi consigliamo",
-    free: "Consegna gratuita a Skoczów",
-    scroll: "Scorri",
   },
   ticker: ["Consegna gratuita a Skoczów", "Ordini fino alle {time}", "30 pizze · ø 30 e ø 40 cm", "Paghi con carta o contanti", "Segui il corriere sulla mappa", "Scegli il tavolo online"],
   daily: {
     eyebrow: "Ogni giorno qualcosa di diverso",
     title: "I consigli della settimana",
-    lead: "Ogni giorno puntiamo su un piatto diverso. Torna domani: ne troverai uno nuovo.",
-    order: "Aggiungi all'ordine",
-    added: "Aggiunto al carrello",
-    menu: "Vedi nel menu",
   },
   layers: {
     eyebrow: "Come nasce",
@@ -170,7 +129,6 @@ const it: typeof pl = {
   cats: {
     eyebrow: "Il menu",
     title: "Di cosa hai voglia oggi?",
-    count: "{n} proposte",
     all: "Menu completo",
   },
   story: {
@@ -194,9 +152,6 @@ const it: typeof pl = {
     eyebrow: "Consegna",
     title: "Vedi dov'è la tua pizza",
     lead: "Ordini online, paghi con carta o contanti. Quando il corriere parte lo segui sulla mappa, con l'orario di arrivo.",
-    steps: ["Ordini", "Inforniamo", "Il corriere parte", "Buon appetito"],
-    eta: "circa {min} min",
-    onTheWay: "Corriere in arrivo",
     zones: "Dove consegniamo",
     free: "gratis",
     min: "Ordini da {amount}",
@@ -204,7 +159,7 @@ const it: typeof pl = {
     demo: "Guarda com'è il tracciamento",
     pay: "Carta o contanti",
   },
-  gallery: { eyebrow: "Il locale", title: "Mattoni, rovere e neon" },
+  gallery: { eyebrow: "Galleria", title: "Dal forno e dal locale", note: "Le foto dei piatti sono indicative.", close: "Chiudi", prev: "Precedente", next: "Successiva" },
   reviews: { eyebrow: "Recensioni", title: "Cosa dicono gli ospiti", write: "Lascia la tua recensione", all: "Tutte le recensioni", empty: "Lascia tu la prima recensione." },
   contact: { eyebrow: "Contatti", title: "Passa a trovarci o chiamaci", today: "oggi", map: "Apri nelle mappe" },
 };

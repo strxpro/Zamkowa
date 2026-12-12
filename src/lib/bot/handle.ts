@@ -176,7 +176,7 @@ function reservationButtons(r: Reservation): Button[][] {
 
 function reviewCard(r: Review): string {
   const state = r.status === "published" ? "✅ Widoczna na stronie." : r.status === "hidden" ? "🙈 Ukryta — na stronie jej nie ma." : "⏳ Czeka na Twoją decyzję (na stronie jej nie widać).";
-  return `${r.rating <= 3 ? "⚠️" : "⭐"} <b>Opinia ${stars(r.rating)}</b> — ${esc(r.name || "anonim")}\n${esc(r.text || "(bez komentarza)")}${r.contact ? `\n📮 ${esc(r.contact)}` : ""}\n\n${state}${r.reply ? `\n💬 Twoja odpowiedź: „${esc(r.reply.text)}”` : ""}`;
+  return `${r.rating <= 3 ? "⚠️" : "⭐"} <b>Opinia ${stars(r.rating)}</b> — ${esc(r.name || "anonim")}\n${esc(r.text || "(bez komentarza)")}${r.contact ? `\n📮 ${esc(r.contact)}` : ""}${r.photo ? `\n📷 Ze zdjęciem: ${esc(r.photo.startsWith("/") ? `${SITE_URL}${r.photo}` : r.photo)}` : ""}\n\n${state}${r.reply ? `\n💬 Twoja odpowiedź: „${esc(r.reply.text)}”` : ""}`;
 }
 
 function reviewButtons(r: Review): Button[][] {

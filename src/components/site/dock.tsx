@@ -43,7 +43,7 @@ export function Dock({ phone }: { phone: string }) {
         <motion.nav
           aria-label="Zamkowa"
           data-theme="ink"
-          className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 flex items-stretch gap-1.5 rounded-[1.6rem] border border-line bg-bg/92 p-1.5 text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] backdrop-blur-xl md:hidden"
+          className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 flex items-stretch gap-1.5 rounded-[1.6rem] border border-line bg-bg p-1.5 text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] md:hidden"
           initial={{ y: 110, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 110, opacity: 0 }}

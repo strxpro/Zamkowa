@@ -287,11 +287,11 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
 
           <div className="mt-5 flex flex-wrap items-center gap-2" role="status">
             {paused ? (
-              <span className="chip chip-accent">{o.state.paused}</span>
+              <span className="chip chip-accent !whitespace-normal">{o.state.paused}</span>
             ) : win.asap ? (
               <>
                 <span className="chip">
-                  <span className="dot dot-live" /> {fill(o.state.open, { time: win.closes ?? "" })}
+                  <span className="dot text-ok" /> {fill(o.state.open, { time: win.closes ?? "" })}
                 </span>
                 <span className="chip">
                   <Icon name="clock" size={14} /> {fill(type === "delivery" ? o.state.etaDelivery : o.state.etaPickup, { min: typicalLead })}
@@ -302,12 +302,12 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
               <span className="chip chip-accent !whitespace-normal">{win.open ? fill(o.state.open, { time: win.closes ?? "" }) : fill(o.state.preorder, { time: win.nextOpen?.time ?? "" })}</span>
             ) : (
               <>
-                <span className="chip chip-accent">{win.reason === "too_late" ? o.state.tooLate : o.state.closed}</span>
+                <span className="chip chip-accent !whitespace-normal">{win.reason === "too_late" ? o.state.tooLate : o.state.closed}</span>
                 {win.nextOpen && <span className="chip !whitespace-normal">{fill(o.state.closedNext, { when: fill(d.common.open.opensAt, { day: dayWord(win.nextOpen.date), time: win.nextOpen.time }) })}</span>}
               </>
             )}
             {!paused && settings.delivery.delayMin > 0 && (win.asap || win.slots.length > 0) && (
-              <span className="chip chip-accent">
+              <span className="chip chip-accent !whitespace-normal">
                 <Icon name="fire" size={14} /> {fill(o.state.delay, { min: settings.delivery.delayMin })}
               </span>
             )}
@@ -387,11 +387,11 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                           <p className="mb-2 text-sm font-semibold text-muted">
                             {o.when.pick} · {o.when.today}
                           </p>
-                          <div className="no-scrollbar -mx-[var(--pad)] flex gap-2 overflow-x-auto px-[var(--pad)] pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="radiogroup" aria-label={o.when.pick}>
+                          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" role="radiogroup" aria-label={o.when.pick}>
                             {win.slots.map((s) => {
                               const on = s.time === when;
                               return (
-                                <button key={s.time} type="button" role="radio" aria-checked={on} onClick={() => setWhen(s.time)} className={`tnum relative min-h-12 shrink-0 rounded-full px-4 font-semibold transition-colors ${on ? "text-on-accent" : "bg-fg/7"}`}>
+                                <button key={s.time} type="button" role="radio" aria-checked={on} onClick={() => setWhen(s.time)} className={`tnum relative min-h-12 rounded-full px-2 font-semibold transition-colors ${on ? "text-on-accent" : "bg-fg/7"}`}>
                                   {on && <motion.span layoutId="slot" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                                   <span className="relative">{s.time}</span>
                                 </button>

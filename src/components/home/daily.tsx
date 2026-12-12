@@ -1,107 +1,95 @@
 "use client";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { DishZoom, type Zoomed } from "@/components/menu/dish-zoom";
 import { useCart } from "@/components/order/cart";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { fill } from "@/lib/fill";
 import type { MenuItem } from "@/lib/types";
 
 export type DayPick = { date: string; label: string; item: MenuItem };
 
-/** "Codziennie coś innego": the next seven days, each with its own recommended dish. */
+/**
+ * "Codziennie coś innego": the next seven days, each with its own recommended dish, as a grid of
+ * two columns (four on wide screens). Today's dish is the big card. Tapping a picture enlarges it.
+ */
 export function Daily({ days }: { days: DayPick[] }) {
   const { d, t, money, href } = useI18n();
   const cart = useCart();
   const toast = useToast();
-  const rail = useRef<HTMLDivElement>(null);
-  const step = (dir: 1 | -1) => rail.current?.scrollBy({ left: dir * Math.min(rail.current.clientWidth * 0.8, 520), behavior: "smooth" });
+  const [zoomed, setZoomed] = useState<Zoomed | null>(null);
+
+  const add = (item: MenuItem, variantId = item.variants?.[0]?.id, qty = 1) => {
+    cart.add(item.id, variantId, qty);
+    toast(fill(d.menu.added, { name: t(item.name) }), { icon: "check" });
+  };
 
   return (
-    <section data-theme="paper" className="section overflow-hidden">
-      <div className="wrap flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-2xl">
-          <p className="eyebrow text-accent" data-reveal>
-            {d.home.daily.eyebrow}
-          </p>
-          <h2 className="display display-morph t-1 mt-3" data-reveal>
-            {d.home.daily.title}
-          </h2>
-          <p className="lead mt-5 text-muted" data-reveal>
-            {d.home.daily.lead}
-          </p>
-        </div>
-        <div className="hidden gap-2 md:flex">
-          <button type="button" onClick={() => step(-1)} aria-label={d.common.cta.back} className="grid h-14 w-14 place-items-center rounded-full border border-line transition-colors hover:bg-fg hover:text-bg">
-            <Icon name="arrow" size={22} className="rotate-180" />
-          </button>
-          <button type="button" onClick={() => step(1)} aria-label={d.common.cta.next} className="grid h-14 w-14 place-items-center rounded-full border border-line transition-colors hover:bg-fg hover:text-bg">
-            <Icon name="arrow" size={22} />
-          </button>
-        </div>
-      </div>
+    <section data-theme="paper" className="section">
+      <div className="wrap">
+        <p className="eyebrow text-accent" data-reveal>
+          {d.home.daily.eyebrow}
+        </p>
+        <h2 className="display t-1 mt-3 max-w-[14ch]" data-reveal>
+          {d.home.daily.title}
+        </h2>
 
-      <div ref={rail} className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth scroll-px-[var(--pad)] px-[var(--pad)] pb-4 md:mt-14 md:gap-6 lg:scroll-px-[max(var(--pad),calc((100vw-82rem)/2+var(--pad)))] lg:px-[max(var(--pad),calc((100vw-82rem)/2+var(--pad)))]" data-lenis-prevent-touch>
-        {days.map(({ date, label, item }, i) => {
-          const today = i === 0;
-          return (
-            <motion.article
-              key={date}
-              data-theme={today ? "wine" : "cream"}
-              className={`card group relative mt-16 flex shrink-0 snap-start flex-col !rounded-[2rem] !bg-bg p-5 text-fg ${today ? "w-[82vw] max-w-[25rem]" : "w-[70vw] max-w-[20rem]"}`}
-              initial={{ opacity: 0, y: 50, rotate: 2.5 }}
-              whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-              viewport={{ once: true, margin: "0px -10% 0px 0px" }}
-              transition={{ type: "spring", stiffness: 90, damping: 16, delay: Math.min(i, 3) * 0.07 }}
-            >
-              {/* the dish stands out of the card and turns when the card is touched */}
-              <div className="relative mx-auto -mb-2 -mt-20 aspect-square w-[86%]">
-                <div className="absolute inset-0 transition-transform duration-[1.2s] ease-[var(--ease-expo)] group-hover:rotate-[24deg] group-hover:scale-105 group-active:rotate-[24deg]">
-                  <DishThumb item={item} className="h-full w-full drop-shadow-[10px_22px_18px_rgb(20_10_10/0.42)]" />
+        <ul className="mt-16 grid grid-cols-2 gap-x-3 gap-y-14 md:mt-20 md:gap-x-5 lg:grid-cols-4">
+          {days.map(({ date, label, item }, i) => {
+            const today = i === 0;
+            const can = item.orderable && item.available;
+            return (
+              <motion.li
+                key={date}
+                data-theme={today ? "wine" : "cream"}
+                className={`card relative flex !rounded-[1.6rem] !bg-bg text-fg ${today ? "col-span-2 flex-row items-center gap-3 p-4 lg:row-span-2 lg:flex-col lg:items-stretch lg:p-6" : "flex-col p-3.5 md:p-5"}`}
+                initial={{ opacity: 0, y: 36 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+                transition={{ type: "spring", stiffness: 120, damping: 20, delay: (i % 2) * 0.06 }}
+              >
+                {/* the dish stands out of its card; tap it to see it big */}
+                <button type="button" onClick={(e) => setZoomed({ item, from: e.currentTarget })} aria-label={`${d.menu.details}: ${t(item.name)}`} className={`relative shrink-0 transition-transform duration-500 ease-[var(--ease-expo)] active:scale-95 ${today ? "-my-8 -ml-1 aspect-square w-[44%] lg:mx-auto lg:-mt-14 lg:mb-0 lg:w-[80%]" : "mx-auto -mt-12 aspect-square w-[88%]"}`}>
+                  <DishThumb item={item} sizes={today ? "(max-width: 1023px) 46vw, 380px" : "(max-width: 1023px) 40vw, 240px"} className="h-full w-full drop-shadow-[7px_14px_12px_rgb(20_10_10/0.4)]" />
+                </button>
+
+                <div className={`flex min-w-0 flex-1 flex-col ${today ? "lg:mt-5" : "mt-3"}`}>
+                  <span className={`chip self-start ${today ? "chip-accent" : ""}`}>{label}</span>
+                  <h3 className={`display mt-2.5 [overflow-wrap:anywhere] ${today ? "text-[1.9rem] leading-[0.98] lg:text-[2.6rem]" : "text-[1.3rem] leading-[1.05] md:text-[1.6rem]"}`}>{t(item.name)}</h3>
+                  {today && <p className="mt-2 line-clamp-2 text-muted lg:line-clamp-3 lg:text-lg">{t(item.description)}</p>}
+                  <div className={`mt-auto flex items-center justify-between gap-2 ${today ? "pt-3 lg:pt-6" : "pt-3"}`}>
+                    <p className={`tnum display leading-none ${today ? "text-[1.7rem] lg:text-[2.2rem]" : "text-[1.25rem] md:text-[1.5rem]"}`}>
+                      {item.variants?.length ? <span className="mr-1 font-sans text-[0.8rem] font-medium text-muted">{d.common.from}</span> : null}
+                      {money(item.price)}
+                    </p>
+                    {can ? (
+                      <button type="button" onClick={() => add(item)} aria-label={`${d.common.cta.add}: ${t(item.name)}`} className={today ? "btn btn-sm" : "grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-transform active:scale-90"}>
+                        <Icon name="plus" size={18} />
+                        {today && d.common.cta.add}
+                      </button>
+                    ) : (
+                      <Link href={`${href("/menu")}#${item.id}`} aria-label={d.common.cta.more} className="grid size-11 shrink-0 place-items-center rounded-full border border-line">
+                        <Icon name="arrow" size={18} />
+                      </Link>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <span className={`chip ${today ? "chip-accent" : ""}`}>{label}</span>
-                {item.variants?.length ? <span className="truncate text-sm font-medium text-muted">{item.variants.map((v) => t(v.label)).join(" · ")}</span> : item.size ? <span className="text-sm font-medium text-muted">{item.size}</span> : null}
-              </div>
-
-              <h3 className="display t-3 mt-4">{t(item.name)}</h3>
-              <p className="mt-2 line-clamp-2 min-h-[2.9em] text-[0.98rem] leading-snug text-muted">{t(item.description)}</p>
-
-              <div className="mt-5 flex items-center justify-between gap-3">
-                <p className="tnum display text-[1.7rem]">
-                  {item.variants?.length ? <span className="mr-1 font-sans text-sm font-medium text-muted">{d.common.from}</span> : null}
-                  {money(item.price)}
-                </p>
-                {item.orderable && item.available ? (
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => {
-                      cart.add(item.id, item.variants?.[0]?.id);
-                      toast(d.home.daily.added);
-                    }}
-                  >
-                    <Icon name="plus" size={18} />
-                    {d.common.cta.add}
-                  </button>
-                ) : (
-                  <Link href={`${href("/menu")}#${item.id}`} className="btn btn-sm btn-ghost">
-                    {d.common.cta.more}
-                  </Link>
-                )}
-              </div>
-            </motion.article>
-          );
-        })}
-        <Link href={href("/menu")} data-theme="ink" className="card group mt-16 flex w-[60vw] max-w-[17rem] shrink-0 snap-start flex-col justify-between !rounded-[2rem] !bg-bg p-6 text-fg">
-          <Icon name="arrowUpRight" size={44} className="transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1" />
-          <span className="display t-2">{d.home.cats.all}</span>
-        </Link>
+              </motion.li>
+            );
+          })}
+          <li className="col-span-2 lg:col-span-2">
+            <Link href={href("/menu")} data-theme="ink" className="card group flex h-full min-h-24 items-center justify-between gap-4 !rounded-[1.6rem] !bg-bg p-5 text-fg md:p-7">
+              <span className="display t-2">{d.home.cats.all}</span>
+              <Icon name="arrowUpRight" size={40} className="shrink-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1" />
+            </Link>
+          </li>
+        </ul>
       </div>
+      <DishZoom zoomed={zoomed} onClose={() => setZoomed(null)} onAdd={add} />
     </section>
   );
 }

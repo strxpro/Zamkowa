@@ -1,14 +1,16 @@
 "use client";
 /**
- * The menu as an ordering list: sticky category chips, compact rows, sizes as buttons. A size
+ * The menu as an ordering list: one sticky category pill (it opens all categories as a grid),
+ * compact rows, sizes as buttons. A size
  * button and its quantity stepper are one pill that stretches when the first piece lands in the
  * basket, so adding feels like the button opening up, not like one control replacing another.
  */
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { CatBar, useActiveCat, type Cat } from "@/components/menu/cat-bar";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
+import { categoryPhoto } from "@/lib/photos";
 import type { MenuItem, MenuVariant } from "@/lib/types";
 import { useCart } from "./cart";
 
@@ -18,53 +20,16 @@ const anchor = (id: string) => `kat-${id}`;
 
 export function MenuList({ groups, locked }: { groups: MenuGroup[]; /** nothing can be ordered right now (paused) */ locked?: boolean }) {
   const { d } = useI18n();
-  const [active, setActive] = useState(groups[0]?.id ?? "");
-  const rail = useRef<HTMLDivElement>(null);
-  const jumping = useRef(0);
-
-  // the category on screen lights up its chip…
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (Date.now() < jumping.current) return;
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id.slice(4));
-      },
-      { rootMargin: "-22% 0px -68% 0px" },
-    );
-    for (const g of groups) {
-      const el = document.getElementById(anchor(g.id));
-      if (el) io.observe(el);
-    }
-    return () => io.disconnect();
-  }, [groups]);
-  // …and the chip keeps itself in view
-  useEffect(() => {
-    const box = rail.current;
-    const chip = box?.querySelector<HTMLElement>(`[data-chip="${active}"]`);
-    if (box && chip) box.scrollTo({ left: chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
-  }, [active]);
-
-  const jump = (id: string) => {
-    setActive(id);
-    jumping.current = Date.now() + 900;
-    document.getElementById(anchor(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const { active, jump } = useActiveCat(
+    groups.map((g) => g.id),
+    anchor,
+  );
+  // a category is pictured by its stock cut-out, else by one of its dishes
+  const cats: Cat[] = groups.map((g) => ({ id: g.id, name: g.name, count: g.items.length, src: categoryPhoto(g.id)?.cut ?? g.items.find((i) => i.image)?.image }));
 
   return (
     <div>
-      <nav aria-label={d.order.menu.title} className="sticky top-[var(--header-h)] z-30 -mx-[var(--pad)] bg-bg/90 shadow-[0_1px_0_var(--line)] backdrop-blur-xl lg:mx-0 lg:rounded-b-[var(--r-md)]">
-        <div ref={rail} className="no-scrollbar flex gap-1.5 overflow-x-auto px-[var(--pad)] py-2.5 lg:px-3">
-          {groups.map((g) => {
-            const on = g.id === active;
-            return (
-              <button key={g.id} type="button" data-chip={g.id} onClick={() => jump(g.id)} aria-current={on ? "true" : undefined} className={`relative min-h-11 shrink-0 rounded-full px-4 font-semibold transition-colors ${on ? "text-on-accent" : "text-fg/75 hover:text-fg"}`}>
-                {on && <motion.span layoutId="order-cat" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <span className="relative whitespace-nowrap">{g.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <CatBar cats={cats} active={active} onPick={jump} />
 
       {groups.map((g) => (
         <section key={g.id} id={anchor(g.id)} className="scroll-mt-[calc(var(--header-h)+4.25rem)] pt-9 first:pt-7" aria-labelledby={`${anchor(g.id)}-h`}>

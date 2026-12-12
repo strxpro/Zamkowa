@@ -3,6 +3,8 @@ import { byLabel } from "@/components/floor/logic";
 import { Icon } from "@/components/ui/icon";
 import { staffBoard } from "@/lib/availability";
 import { db } from "@/lib/db";
+import { holdsTable } from "@/lib/reservations";
+import { local } from "@/lib/util";
 import { Page } from "../ui";
 import { AutoRefresh } from "../ui-client";
 import { Editor } from "./editor";
@@ -49,10 +51,14 @@ async function LiveTab() {
 }
 
 async function EditorTab() {
-  const [tables, settings] = await Promise.all([db.list("tables"), db.settings()]);
+  const [tables, settings, reservations] = await Promise.all([db.list("tables"), db.settings(), db.list("reservations")]);
+  // tables with guests still to come cannot be removed (savePlan refuses too): the editor says so at once
+  const today = local().date;
+  const held = [...new Set(reservations.filter((r) => holdsTable(r) && r.date >= today).flatMap((r) => r.tableIds))];
   return (
     <Editor
       floor={settings.floor}
+      held={held}
       tables={[...tables].sort(byLabel).map((t) => ({ id: t.id, label: t.label, seats: t.seats, minSeats: t.minSeats, zoneId: t.zoneId, shape: t.shape, x: t.x, y: t.y, w: t.w, h: t.h, rotation: t.rotation, active: t.active }))}
     />
   );

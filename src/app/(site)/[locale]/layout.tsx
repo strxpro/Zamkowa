@@ -4,6 +4,7 @@ import "../../globals.css";
 import { I18nProvider } from "@/components/i18n";
 import { CartProvider } from "@/components/order/cart";
 import { AnalyticsBeacon } from "@/components/site/analytics-beacon";
+import { Buddy } from "@/components/site/buddy";
 import { Dock } from "@/components/site/dock";
 import { Footer } from "@/components/site/footer";
 import { Header, type OpenInfo } from "@/components/site/header";
@@ -94,6 +95,7 @@ export default async function SiteLayout({ children, params }: Props) {
               <main>{children}</main>
               <Footer settings={settings} d={d} locale={locale} />
               <Dock phone={c.phone} />
+              <Buddy />
               {notice && <Notice text={notice} tone={n.tone} />}
             </CartProvider>
           </ToastProvider>

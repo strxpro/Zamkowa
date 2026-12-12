@@ -2,11 +2,12 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { PhotoThumb } from "@/components/ui/photo-lightbox";
 import { Stars } from "@/components/ui/stars";
 import type { Review } from "@/lib/types";
 import { dayOf } from "./format";
 
-type WallReview = Pick<Review, "id" | "rating" | "name" | "text" | "reply" | "createdAt" | "demo">;
+type WallReview = Pick<Review, "id" | "rating" | "name" | "text" | "photo" | "reply" | "createdAt" | "demo">;
 
 /** Card colours repeat in this order, so a column of reviews reads like a stack of coloured notes. */
 const LOOKS = [
@@ -24,8 +25,9 @@ const PAGE = 9;
 
 /**
  * Published reviews as a wall of coloured cards that rise into place while you scroll. Short reviews
- * are set big, like a pull quote; the owner's reply sits under the review it answers. Sample rows
- * from the seed carry a small "przykład" tag. Review text is always rendered as plain text.
+ * are set big, like a pull quote; a guest's photo is a thumbnail that fills the screen when tapped;
+ * the owner's reply sits under the review it answers. Sample rows from the seed carry a small
+ * "przykład" tag (and never a photo). Review text is always rendered as plain text.
  * `limit` shows only the first few (home page); without it the wall pages itself with "show more".
  */
 export function ReviewWall({ reviews, limit }: { reviews: WallReview[]; limit?: number }) {
@@ -81,6 +83,12 @@ function Card({ review: r, index }: { review: WallReview; index: number }) {
       </div>
 
       {text && <p className={`relative mt-4 whitespace-pre-line break-words ${big ? "display t-3" : "text-[1.06rem] leading-relaxed"}`}>{text}</p>}
+
+      {r.photo && !r.demo && (
+        <div className="relative mt-4">
+          <PhotoThumb src={r.photo} label={d.reviews.photo.alt} openLabel={d.reviews.photo.open} closeLabel={d.reviews.photo.close} className="h-32 sm:h-36" />
+        </div>
+      )}
 
       <p className="relative mt-5 flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="text-base font-semibold">{NO_NAME.has(r.name.trim()) ? d.reviews.guest : r.name}</span>

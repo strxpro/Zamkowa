@@ -10,12 +10,13 @@ import { useToast } from "@/components/ui/toast";
 import type { Review } from "@/lib/types";
 import { api } from "@/lib/use-live";
 import { StarInput } from "@/components/ui/stars";
+import { PhotoField, useReviewPhoto } from "./photo-field";
 
 const TEXT_MAX = 1000;
 /** a person needs a moment to tap the stars and read the form; anything faster is a script */
 const MIN_MS = 3200;
 
-type Sent = { id: string; token: string; status: "pending" | "published"; google: boolean; text: string; hasContact: boolean };
+type Sent = { id: string; token: string; status: "pending" | "published"; google: boolean; /** a good review waiting only because of its photo */ held?: boolean; text: string; hasContact: boolean };
 
 const spring = { type: "spring" as const, stiffness: 300, damping: 30 };
 
@@ -68,6 +69,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
   const [sent, setSent] = useState<Sent | null>(null);
   const [googleOpen, setGoogleOpen] = useState(true);
   const [contactState, setContactState] = useState<"idle" | "sending" | "saved">("idle");
+  const photo = useReviewPhoto();
 
   const low = rating > 0 && rating < publishMin;
 
@@ -80,7 +82,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
     if (sent) wrap.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [sent, reduce]);
 
-  const mood: Mood = sent ? (sent.status === "published" ? "wave" : "idle") : rating === 0 ? "idle" : rating <= 2 ? "oops" : rating === 3 ? "shy" : rating === 4 ? "wave" : "happy";
+  const mood: Mood = sent ? (sent.status === "published" || sent.held ? "wave" : "idle") : rating === 0 ? "idle" : rating <= 2 ? "oops" : rating === 3 ? "shy" : rating === 4 ? "wave" : "happy";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -93,18 +95,23 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
     setSending(true);
     setError(null);
     const wait = MIN_MS - (Date.now() - opened.current);
-    if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+    // a picture still on its way is waited for; one that failed is simply left out (the review goes anyway)
+    const [photoUrl] = await Promise.all([photo.settled(), wait > 0 ? new Promise((done) => setTimeout(done, wait)) : null]);
     try {
-      const res = await api<{ id: string; token: string; status: "pending" | "published"; google: boolean }>("/api/reviews", {
+      const res = await api<{ id: string; token: string; status: "pending" | "published"; google: boolean; held?: boolean }>("/api/reviews", {
         rating,
         name,
         text,
         contact: low ? contact : "",
+        ...(photoUrl ? { photo: photoUrl } : {}),
         locale,
         source,
         website: trap,
         elapsed: Date.now() - opened.current,
       });
+      if (res.id) photo.keep();
+      // the guest pressed "send" while the picture was still uploading and the upload then failed
+      if (photo.picked && !photoUrl) toast(r.photo.sentWithout, { tone: "info", icon: "image" });
       setGoogleOpen(true);
       setSent({ ...res, text: text.trim(), hasContact: low && contact.trim().length >= 5 });
       router.refresh();
@@ -176,7 +183,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
 
       <motion.div
         layout
-        layoutDependency={`${rating > 0}|${low}|${error?.at ?? ""}|${sent?.status ?? ""}|${googleOpen}|${contactState}`}
+        layoutDependency={`${rating > 0}|${low}|${error?.at ?? ""}|${Boolean(photo.picked)}|${photo.error}|${sent?.status ?? ""}|${googleOpen}|${contactState}`}
         transition={spring}
         data-theme="paper"
         style={{ borderRadius: 32 }}
@@ -230,6 +237,8 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
                       </span>
                     </label>
 
+                    <PhotoField photo={photo} />
+
                     <label className="field">
                       <span>
                         {r.form.name}
@@ -276,7 +285,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
                 )}
               </AnimatePresence>
             </motion.div>
-          ) : sent.status === "pending" ? (
+          ) : sent.status === "pending" && !sent.held ? (
             <motion.div key="low" layout="position" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.12 }} className="text-center">
               <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.2 }} className="mx-auto grid size-16 place-items-center rounded-full bg-accent text-on-accent">
                 <Icon name="mail" size={28} />
@@ -313,15 +322,17 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
                 <CheckMark size={76} />
               </div>
               <h2 className="display t-2 mt-4">{r.high.title}</h2>
-              <p className="mt-2 text-muted">{r.high.text}</p>
+              <p className="mt-2 text-muted">{sent.held ? r.high.textPhoto : r.high.text}</p>
 
               <AnimatePresence initial={false}>{sent.google && googleOpen && googleStep}</AnimatePresence>
 
               <motion.div layout="position">
-                <a href="#opinie" className="btn btn-soft btn-block mt-5">
-                  {r.high.see}
-                  <Icon name="chevronDown" size={18} />
-                </a>
+                {!sent.held && (
+                  <a href="#opinie" className="btn btn-soft btn-block mt-5">
+                    {r.high.see}
+                    <Icon name="chevronDown" size={18} />
+                  </a>
+                )}
                 {(!sent.google || !googleOpen) && quietGoogle(r.high.google)}
               </motion.div>
             </motion.div>

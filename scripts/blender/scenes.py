@@ -11,6 +11,7 @@ from kit import fbm, hexc, smoothstep, srgb
 
 BOARD_R = 1.24
 BOARD_H = 0.085
+TOP_VIEW = 2.06 / 0.88  # ortho width of the top-down shots (shared with parts.py: the layers must register)
 
 
 def mat_walnut():
@@ -60,7 +61,7 @@ def pizza_top(slug):
     root, L = pizza.build_pizza(slug)
     kit.shadow_catcher()
     kit.lights("top")
-    kit.camera_top(2.06 / 0.88)
+    kit.camera_top(TOP_VIEW)
     return root
 
 

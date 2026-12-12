@@ -1,13 +1,13 @@
 "use client";
-import { motion, useAnimationFrame, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
-import { DishArt, DishThumb } from "@/components/site/dish-art";
+import { LiveMap } from "@/components/map";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
-import type { DeliveryZone, MenuItem, Settings, Table } from "@/lib/types";
+import type { DeliveryZone, Settings, Table } from "@/lib/types";
 import { useLive } from "@/lib/use-live";
 import { useFrames } from "./frames";
 
@@ -40,80 +40,6 @@ export function Ticker({ lastOrder }: { lastOrder: string }) {
 }
 
 /* ───────────────────────── menu categories ───────────────────────── */
-
-export type CatRow = { id: string; name: string; count: number; sample: MenuItem };
-
-/**
- * The menu as a column of very large words. With a mouse, the dish of the row under the pointer
- * floats beside it; on a phone every row carries its dish on the right.
- */
-export function Cats({ rows, more }: { rows: CatRow[]; more: { id: string; name: string }[] }) {
-  const { d, href } = useI18n();
-  const [hover, setHover] = useState<number | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const x = useSpring(useMotionValue(0), { stiffness: 150, damping: 18, mass: 0.6 });
-  const y = useSpring(useMotionValue(0), { stiffness: 150, damping: 18, mass: 0.6 });
-
-  return (
-    <section data-theme="wine" className="section overflow-hidden">
-      <div className="wrap">
-        <p className="eyebrow text-accent" data-reveal>
-          {d.home.cats.eyebrow}
-        </p>
-        <h2 className="display display-morph t-1 mt-3 max-w-[12ch]" data-reveal>
-          {d.home.cats.title}
-        </h2>
-
-        <div
-          ref={box}
-          className="relative mt-10 md:mt-16"
-          onPointerMove={(e) => {
-            if (e.pointerType !== "mouse" || !box.current) return;
-            const r = box.current.getBoundingClientRect();
-            x.set(e.clientX - r.left);
-            y.set(e.clientY - r.top);
-          }}
-          onPointerLeave={() => setHover(null)}
-        >
-          <ul>
-            {rows.map((row, i) => (
-              <motion.li key={row.id} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -8% 0px" }} transition={{ duration: 0.9, ease, delay: i * 0.05 }}>
-                <Link href={`${href("/menu")}#${row.id}`} onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)} className="group flex items-center gap-4 border-t border-line py-4 transition-[padding] duration-700 ease-[var(--ease-expo)] last:border-b md:py-6 md:hover:pl-6">
-                  <span className="tnum hidden w-10 text-sm font-semibold text-muted md:block">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="display flex-1 text-[clamp(2.5rem,11.5vw,7.2rem)] transition-[font-variation-settings,letter-spacing] duration-700 ease-[var(--ease-expo)] md:group-hover:[font-variation-settings:'wdth'_100,'opsz'_96]">{row.name}</span>
-                  <span className="hidden whitespace-nowrap text-sm font-medium text-muted sm:block">{fill(d.home.cats.count, { n: row.count })}</span>
-                  <span className="h-16 w-16 shrink-0 transition-transform duration-700 ease-[var(--ease-expo)] group-active:rotate-45 md:hidden">
-                    <DishThumb item={row.sample} sizes="64px" className="h-full w-full drop-shadow-[0_10px_14px_rgb(0_0_0/0.35)]" />
-                  </span>
-                  <Icon name="arrowUpRight" size={34} className="hidden shrink-0 opacity-40 transition-all duration-500 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:opacity-100 md:block" />
-                </Link>
-              </motion.li>
-            ))}
-          </ul>
-
-          {/* the dish that follows the pointer */}
-          <motion.div aria-hidden style={{ x, y }} className="pointer-events-none absolute left-0 top-0 z-10 hidden md:block">
-            <motion.div className="-ml-36 -mt-36 h-72 w-72 drop-shadow-[0_30px_40px_rgb(0_0_0/0.4)]" animate={{ scale: hover === null ? 0 : 1, rotate: hover === null ? -30 : (hover % 2 ? 8 : -8) }} transition={{ type: "spring", stiffness: 260, damping: 22 }}>
-              {hover !== null && <DishThumb key={rows[hover].id} item={rows[hover].sample} sizes="288px" className="h-full w-full" />}
-            </motion.div>
-          </motion.div>
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-center gap-2.5" data-reveal>
-          {more.map((m) => (
-            <Link key={m.id} href={`${href("/menu")}#${m.id}`} className="rounded-full border border-line px-4 py-2.5 text-[0.95rem] font-medium transition-colors hover:bg-fg hover:text-bg">
-              {m.name}
-            </Link>
-          ))}
-          <Link href={href("/menu")} className="btn ml-auto mt-3 w-full sm:mt-0 sm:w-auto">
-            {d.home.cats.all}
-            <Icon name="arrow" size={20} />
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /* ───────────────────────── story ───────────────────────── */
 
@@ -294,40 +220,20 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
 
 /* ───────────────────────── delivery teaser ───────────────────────── */
 
-const ROUTE = "M44 250C44 200 96 206 112 176S92 104 150 96s62 46 104 34 30-70 78-84";
-
-/** A phone-sized preview of live tracking: the scooter runs the route while the minutes count down. */
-export function DeliveryTeaser({ zones, payments }: { zones: DeliveryZone[]; payments: number }) {
+/** Where we deliver, on the real map (OpenStreetMap): the restaurant and the delivery rings around it. */
+export function DeliveryTeaser({ zones, payments, restaurant }: { zones: DeliveryZone[]; payments: number; restaurant: { lat: number; lng: number } }) {
   const { d, href, money } = useI18n();
   const t = d.home.delivery;
-  const reduce = useReducedMotion();
-  const [p, setP] = useState(0);
-  const [seen, setSeen] = useState(false);
-  const path = useRef<SVGPathElement>(null);
-  const [pos, setPos] = useState({ x: 44, y: 250 });
-
-  // one trip takes 9 s, then the scooter starts again
+  const box = useRef<HTMLDivElement>(null);
+  // the map (and Leaflet with it) is only fetched when the section comes near the screen
+  const [near, setNear] = useState(false);
   useEffect(() => {
-    if (!seen || reduce) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const v = ((now - t0) % 10500) / 9000;
-      setP(Math.min(1, v));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [seen, reduce]);
-  useEffect(() => {
-    const el = path.current;
+    const el = box.current;
     if (!el) return;
-    const at = el.getPointAtLength(el.getTotalLength() * p);
-    setPos({ x: at.x, y: at.y });
-  }, [p]);
-
-  const minutes = Math.max(1, Math.round(14 * (1 - p)));
-  const step = p >= 1 ? 3 : 2;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setNear(true), io.disconnect()), { rootMargin: "60% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const minOrder = zones.length ? Math.min(...zones.map((z) => z.minOrder)) : 0;
 
   return (
@@ -337,28 +243,11 @@ export function DeliveryTeaser({ zones, payments }: { zones: DeliveryZone[]; pay
           <p className="eyebrow text-accent" data-reveal>
             {t.eyebrow}
           </p>
-          <h2 className="display display-morph t-1 mt-3 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
+          <h2 className="display t-1 mt-3 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
             {t.title}
           </h2>
           <p className="lead mt-6 text-muted" data-reveal>
             {t.lead}
-          </p>
-
-          <h3 className="eyebrow mt-10 text-muted" data-reveal>
-            {t.zones}
-          </h3>
-          <ul className="mt-4 grid max-w-xl gap-x-8 sm:grid-cols-2" data-reveal>
-            {zones.map((z) => (
-              <li key={z.id} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
-                <span>{z.name}</span>
-                <span className={`tnum font-semibold ${z.fee === 0 ? "text-accent" : ""}`}>{z.fee === 0 ? t.free : money(z.fee)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm text-muted" data-reveal>
-            {minOrder > 0 && `${fill(t.min, { amount: money(minOrder) })} · `}
-            {payments > 1 && `${t.pay} · `}
-            {t.beyond}
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row" data-reveal>
@@ -373,53 +262,24 @@ export function DeliveryTeaser({ zones, payments }: { zones: DeliveryZone[]; pay
           </div>
         </div>
 
-        <motion.div className="relative mx-auto w-full max-w-[22rem]" initial={{ opacity: 0, y: 70, rotate: -3 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: "0px 0px -12% 0px" }} onViewportEnter={() => setSeen(true)} transition={{ type: "spring", stiffness: 70, damping: 15 }}>
-          <div data-theme="paper" className="overflow-hidden rounded-[2.6rem] border-[10px] border-ink bg-bg text-fg shadow-[0_50px_90px_-30px_rgb(0_0_0/0.8)]">
-            <div className="px-5 pb-3 pt-5">
-              <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-                <span className="dot dot-live" style={{ background: "var(--c-ok)", color: "var(--c-ok)" }} />
-                {p >= 1 ? t.steps[3] : t.onTheWay}
-              </p>
-              <p className="display tnum mt-1 text-[3.1rem] leading-none">{p >= 1 ? t.steps[3] : fill(t.eta, { min: minutes })}</p>
-            </div>
-            <svg viewBox="0 0 370 290" className="block w-full" aria-hidden>
-              <rect width="370" height="290" fill="var(--c-cream)" />
-              <g stroke="var(--c-paper)" strokeWidth="13" strokeLinecap="round" fill="none" opacity="0.9">
-                <path d="M-10 60h390M-10 150h390M-10 236h390M70-10v310M190-10v310M300-10v310" />
-              </g>
-              <path d="M0 196c60-30 120 30 190 4s120-40 180-10" stroke="var(--c-navy)" strokeWidth="16" fill="none" opacity="0.22" />
-              <path ref={path} d={ROUTE} fill="none" stroke="var(--c-ink)" strokeWidth="6" strokeLinecap="round" strokeDasharray="1 12" opacity="0.35" />
-              <path d={ROUTE} fill="none" stroke="var(--c-wine)" strokeWidth="6" strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - p} />
-              {/* the restaurant */}
-              <g transform="translate(44 250)">
-                <circle r="17" fill="var(--c-navy)" />
-                <path d="M-8 7V-3h3.5v3h3V-7h3v7h3v-3H8V7z" fill="var(--c-paper)" />
-              </g>
-              {/* the guest */}
-              <g transform="translate(332 46)">
-                <circle r="22" fill="var(--c-wine)" opacity="0.18">
-                  <animate attributeName="r" values="14;26;14" dur="2.4s" repeatCount="indefinite" />
-                </circle>
-                <circle r="11" fill="var(--c-wine)" stroke="var(--c-paper)" strokeWidth="4" />
-              </g>
-              {/* the scooter */}
-              <g transform={`translate(${Math.round(pos.x * 10) / 10} ${Math.round(pos.y * 10) / 10})`}>
-                <circle r="19" fill="var(--c-sand)" stroke="var(--c-paper)" strokeWidth="4" />
-                <g transform="translate(-10 -10) scale(0.84)" fill="none" stroke="var(--c-ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="6" cy="17" r="3" />
-                  <circle cx="19" cy="17" r="3" />
-                  <path d="M9 17h7l2-9h-3M6 14l2-5h6v8" />
-                </g>
-              </g>
-            </svg>
-            <ol className="grid grid-cols-4 gap-1.5 px-4 pb-5 pt-4">
-              {t.steps.map((label, i) => (
-                <li key={label} className="text-center">
-                  <span className={`block h-1.5 rounded-full transition-colors duration-500 ${i <= step ? "bg-accent" : "bg-fg/12"}`} />
-                  <span className={`mt-2 block text-[0.68rem] font-semibold leading-tight ${i <= step ? "" : "text-muted"}`}>{label}</span>
+        {/* the map hangs on the wall like the pictures do */}
+        <motion.div ref={box} className="frame mx-auto mt-8 w-full max-w-[30rem] [--frame:var(--c-oak)]" style={{ transformOrigin: "50% -1.8rem" }} initial={{ opacity: 0, rotate: -5 }} whileInView={{ opacity: 1, rotate: -1 }} viewport={{ once: true, margin: "0px 0px -12% 0px" }} transition={{ type: "spring", stiffness: 60, damping: 6, mass: 1.1 }}>
+          <div className="frame-pic aspect-[4/5] bg-cream sm:aspect-square">{near && <LiveMap center={restaurant} zoom={12} restaurant={restaurant} zones={zones.map((z) => ({ radiusKm: z.radiusKm }))} fitTo={["zones"]} still className="h-full w-full" />}</div>
+          <div data-theme="paper" className="bg-bg px-1 pb-1 pt-3 text-fg">
+            <h3 className="eyebrow text-muted">{t.zones}</h3>
+            <ul className="mt-1">
+              {zones.map((z) => (
+                <li key={z.id} className="flex items-baseline justify-between gap-4 border-b border-line py-2 last:border-0">
+                  <span>{z.name}</span>
+                  <span className={`tnum font-semibold ${z.fee === 0 ? "text-accent" : ""}`}>{z.fee === 0 ? t.free : money(z.fee)}</span>
                 </li>
               ))}
-            </ol>
+            </ul>
+            <p className="mt-2 text-muted">
+              {minOrder > 0 && `${fill(t.min, { amount: money(minOrder) })} · `}
+              {payments > 1 && `${t.pay} · `}
+              {t.beyond}
+            </p>
           </div>
         </motion.div>
       </div>
@@ -427,104 +287,3 @@ export function DeliveryTeaser({ zones, payments }: { zones: DeliveryZone[]; pay
   );
 }
 
-/* ───────────────────────── gallery ───────────────────────── */
-
-/** how each picture of the gallery wall hangs: shape, drop from the rail, tilt */
-const HANG = [
-  { ratio: "3 / 4", drop: "mt-0", tilt: -1.6 },
-  { ratio: "4 / 3", drop: "mt-16 md:mt-24", tilt: 1.2 },
-  { ratio: "1 / 1", drop: "mt-6 md:mt-8", tilt: -0.8 },
-  { ratio: "4 / 5", drop: "mt-12 md:mt-20", tilt: 1.8 },
-] as const;
-
-/**
- * The room as a gallery wall after dark: an alcove of raw brick with framed photos under picture
- * lights. The wall pans slowly back and forth on its own; drag it to look around.
- */
-export function Gallery({ images }: { images: string[] }) {
-  const { d } = useI18n();
-  const g = d.home.gallery;
-  const reduce = useReducedMotion() ?? false;
-  const alcove = useRef<HTMLDivElement>(null);
-  const wall = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const dir = useRef(-1);
-  const held = useRef(false);
-  const seen = useRef(false);
-  const wake = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => {
-    const el = alcove.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting));
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      clearTimeout(wake.current);
-    };
-  }, []);
-
-  useAnimationFrame((_, delta) => {
-    if (reduce || held.current || !seen.current || !alcove.current || !wall.current) return;
-    const min = alcove.current.clientWidth - wall.current.scrollWidth;
-    if (min >= 0) return;
-    let v = x.get() + dir.current * Math.min(delta, 50) * 0.026;
-    if (v <= min) {
-      v = min;
-      dir.current = 1;
-    } else if (v >= 0) {
-      v = 0;
-      dir.current = -1;
-    }
-    x.set(v);
-  });
-  const hold = () => {
-    held.current = true;
-    clearTimeout(wake.current);
-  };
-  const release = () => {
-    clearTimeout(wake.current);
-    wake.current = setTimeout(() => (held.current = false), 3500);
-  };
-
-  return (
-    <section data-theme="ink" className="section brick overflow-hidden">
-      <div className="wrap">
-        <p className="eyebrow text-accent" data-reveal>
-          {g.eyebrow}
-        </p>
-        <h2 className="display display-morph t-1 mt-3" data-reveal>
-          {g.title}
-        </h2>
-      </div>
-      <div ref={alcove} data-theme="brick" className="relative mt-8 overflow-hidden md:mt-12">
-        <motion.div ref={wall} drag={reduce ? false : "x"} dragConstraints={alcove} dragElastic={0.06} onDragStart={hold} onDragEnd={release} onPointerDown={hold} onPointerUp={release} onPointerCancel={release} style={{ x }} className="wall-raw flex w-max cursor-grab touch-pan-y items-start gap-10 px-8 pb-16 pt-20 [--frame:var(--c-ink)] [--wall-dim:0.64] active:cursor-grabbing md:gap-16 md:px-16">
-          {images.map((src, i) => {
-            const h = HANG[i % HANG.length];
-            return (
-              <div key={src} className={`picture-light relative shrink-0 ${h.drop}`}>
-                <div className="frame" style={{ rotate: `${h.tilt}deg` }}>
-                  <div className="frame-pic h-[54vw] max-h-[22rem]" style={{ aspectRatio: h.ratio }}>
-                    <Image src={src} alt="" fill sizes="(max-width: 768px) 70vw, 30rem" draggable={false} className="object-cover" />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </motion.div>
-        {/* the alcove is set back into the soot wall */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 shadow-[inset_0_26px_30px_-14px_rgb(0_0_0/0.85),inset_0_-22px_26px_-14px_rgb(0_0_0/0.7)]" />
-      </div>
-      <p className="wrap mt-6 text-sm text-muted">{d.home.story.caption}</p>
-    </section>
-  );
-}
-
-/** Small spinning dish used as a decoration next to headings. */
-export function SpinDish({ item, className = "" }: { item: Pick<MenuItem, "id" | "art" | "categoryId">; className?: string }) {
-  return (
-    <div className={`turn-slow ${className}`} aria-hidden>
-      <DishArt item={item} className="h-full w-full" />
-    </div>
-  );
-}

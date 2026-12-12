@@ -4,7 +4,8 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { byOrder } from "@/lib/menu";
 import type { MenuCategory, MenuItem } from "@/lib/types";
-import { PillSwitch, Thumb } from "../form-kit";
+import { DishThumb } from "@/components/site/dish-art";
+import { PillSwitch } from "../form-kit";
 import { SortButtons, SortGrip, SortList } from "../sortable";
 import { Badge, Card, Empty, Page } from "../ui";
 import { reorderItems, setItemFlag } from "./actions";
@@ -190,7 +191,7 @@ export function MenuManager(props: { categories: MenuCategory[]; items: MenuItem
                 {(item, controls) => (
                   <div className="flex items-center gap-2 rounded-2xl bg-bg py-1 pl-1 pr-2">
                     <SortGrip controls={controls} label={item.name.pl ?? ""} />
-                    <Thumb src={item.image} size={40} className="!rounded-xl" />
+                    <DishThumb item={item} size={40} className="shrink-0" />
                     <span className="min-w-0 flex-1 truncate font-semibold">{item.name.pl}</span>
                     <SortButtons controls={controls} label={item.name.pl ?? ""} />
                   </div>
@@ -201,7 +202,7 @@ export function MenuManager(props: { categories: MenuCategory[]; items: MenuItem
                 {list.map((item) => (
                   <li key={item.id} className="grid gap-2.5 border-b border-line py-3 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
                     <button type="button" onClick={() => setDraft(draftOf(item))} className="-m-1.5 flex min-w-0 items-center gap-3 rounded-2xl p-1.5 text-left transition hover:bg-fg/4 active:bg-fg/8">
-                      <Thumb src={item.image} size={56} className={item.available ? "" : "opacity-50 grayscale"} />
+                      <DishThumb item={item} size={56} className={`shrink-0 ${item.available ? "" : "opacity-50 grayscale"}`} />
                       <span className="min-w-0 flex-1">
                         <span className={`block truncate font-semibold ${item.available ? "" : "text-muted line-through decoration-1"}`}>{item.name.pl}</span>
                         <span className="tnum block truncate text-sm text-muted">

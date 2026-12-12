@@ -70,6 +70,14 @@ const pl = {
   from: "od",
   demo: "wersja demo",
   lost: { title: "Tu nic nie ma", lead: "Ta strona zniknęła jak zamek ze wzgórza. Ale pizza nadal jest.", home: "Wróć na start" },
+  buddy: {
+    label: "Rycerz Zamkowy: szybkie skróty",
+    hi: "Cześć! Na co masz ochotę?",
+    order: "Zamów jedzenie",
+    reserve: "Zarezerwuj stolik",
+    menu: "Zobacz menu",
+    hint: "Psst… możesz mnie złapać i przenieść, gdzie chcesz.",
+  },
 };
 
 const en: typeof pl = {
@@ -143,6 +151,14 @@ const en: typeof pl = {
   from: "from",
   demo: "demo version",
   lost: { title: "Nothing here", lead: "This page vanished like the castle on the hill. The pizza is still around, though.", home: "Back to the start" },
+  buddy: {
+    label: "The Zamkowa knight: quick shortcuts",
+    hi: "Hi there! What are you in the mood for?",
+    order: "Order food",
+    reserve: "Book a table",
+    menu: "See the menu",
+    hint: "Psst… pick me up and put me wherever you like.",
+  },
 };
 
 const it: typeof pl = {
@@ -216,6 +232,14 @@ const it: typeof pl = {
   from: "da",
   demo: "versione demo",
   lost: { title: "Qui non c'è niente", lead: "Questa pagina è sparita come il castello sulla collina. La pizza però c'è ancora.", home: "Torna all'inizio" },
+  buddy: {
+    label: "Il cavaliere di Zamkowa: scorciatoie",
+    hi: "Ciao! Di cosa hai voglia?",
+    order: "Ordina da mangiare",
+    reserve: "Prenota un tavolo",
+    menu: "Guarda il menu",
+    hint: "Psst… puoi prendermi e spostarmi dove vuoi.",
+  },
 };
 
 export const common = { pl, en, it };

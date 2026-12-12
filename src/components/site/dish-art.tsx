@@ -7,6 +7,8 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getImageProps } from "next/image";
+import { partSrc, pizzaStack } from "@/lib/parts";
+import { isCutout } from "@/lib/photos";
 import type { DishArt as Art, MenuItem } from "@/lib/types";
 
 type Rng = () => number;
@@ -515,25 +517,49 @@ export function DishArt({ item, size, className = "" }: { item: ArtItem; size?: 
 }
 
 /**
- * A dish picture that never shows a broken image: the photo when it loads, the vector drawing
- * otherwise. `fit="contain"` suits cut-out renders, `"cover"` suits real photos.
+ * A dish picture that never shows a broken image. In order: the real photograph (`view="auto"`),
+ * the 3D picture, a pizza stacked from 3D layers (see lib/parts.ts), the vector drawing. Cut-outs (3D renders, cut-out photos) are shown whole; an
+ * ordinary photograph is cropped to a round plate, so every dish sits on the page the same way.
  */
-export function DishThumb({ item, size, className = "", fit = "contain", eager = false, sizes }: { item: ArtItem & Pick<MenuItem, "image">; size?: number; className?: string; fit?: "contain" | "cover"; eager?: boolean; /** CSS width hint for the browser, e.g. "112px" for a thumbnail (default: about a third of the screen) */ sizes?: string }) {
-  const [failed, setFailed] = useState(false);
+export function DishThumb({ item, size, className = "", eager = false, sizes, view = "auto" }: { item: ArtItem & Pick<MenuItem, "image" | "photo">; size?: number; className?: string; eager?: boolean; /** CSS width hint for the browser, e.g. "112px" for a thumbnail (default: about a third of the screen) */ sizes?: string; /** "render" skips the photograph */ view?: "auto" | "render" }) {
+  const src = (view === "auto" && item.photo) || item.image;
+  const [failed, setFailed] = useState<string | null>(null);
   const ref = useRef<HTMLImageElement>(null);
   // an image that failed before React attached its handlers never fires onError again
   useEffect(() => {
     const img = ref.current;
-    if (img && img.complete && img.naturalWidth === 0) setFailed(true);
-  }, [item.image]);
+    if (img && src && img.complete && img.naturalWidth === 0) setFailed(src);
+  }, [src]);
   const box = size ? { width: size, height: size } : undefined;
-  if (!item.image || failed) return <DishArt item={item} size={size} className={className} />;
+  if (!src || failed === src) {
+    // no picture of its own: a pizza is stacked from the 3D layers of its sauce and toppings
+    const stack = pizzaStack(item.art);
+    return stack ? <PizzaStack files={stack} size={size} className={className} sizes={sizes} eager={eager} /> : <DishArt item={item} size={size} className={className} />;
+  }
   // our own files go through the image optimizer (a 900 px render is not sent to an 80 px thumbnail);
   // anything else (an absolute URL from external storage) is used as it is
-  const local = item.image.startsWith("/media/") || item.image.startsWith("/uploads/");
-  const opt = local ? getImageProps({ src: item.image, alt: "", width: 900, height: 900, sizes: sizes ?? (size ? `${size}px` : "(max-width: 768px) 60vw, 480px") }).props : null;
+  const local = src.startsWith("/media/") || src.startsWith("/uploads/");
+  const opt = local ? getImageProps({ src, alt: "", width: 900, height: 900, sizes: sizes ?? (size ? `${size}px` : "(max-width: 768px) 60vw, 480px") }).props : null;
+  const plate = !isCutout(src);
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img ref={ref} src={opt?.src ?? item.image} srcSet={opt?.srcSet} sizes={opt?.sizes} alt="" width={size} height={size} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(true)} style={{ ...box, objectFit: fit }} className={className} />
+    <img ref={ref} src={opt?.src ?? src} srcSet={opt?.srcSet} sizes={opt?.sizes} alt="" width={size} height={size} loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} onError={() => setFailed(src)} style={{ ...box, objectFit: plate ? "cover" : "contain", borderRadius: plate ? "50%" : undefined }} className={className} />
+  );
+}
+
+/**
+ * A pizza put together in the browser: the plain base and one transparent picture per topping, all
+ * rendered from the same camera, lying exactly on top of each other. `files` come from pizzaStack().
+ */
+export function PizzaStack({ files, size, className = "", sizes, eager = false }: { files: string[]; size?: number; className?: string; sizes?: string; eager?: boolean }) {
+  const hint = sizes ?? (size ? `${size}px` : "(max-width: 768px) 60vw, 480px");
+  return (
+    <span aria-hidden className={`relative block aspect-square ${className}`} style={size ? { width: size, height: size } : undefined}>
+      {files.map((file) => {
+        const { props } = getImageProps({ src: partSrc(file), alt: "", width: 900, height: 900, sizes: hint });
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img key={file} src={props.src} srcSet={props.srcSet} sizes={props.sizes} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-contain" />;
+      })}
+    </span>
   );
 }

@@ -15,7 +15,7 @@ export default async function ReviewsAdmin() {
   const { publishMinStars, googleMinStars } = settings.reviews;
 
   return (
-    <Page title="Opinie" subtitle={`Oceny od ${publishMinStars}★ trafiają na stronę od razu. Niższe czekają tutaj na Twoją decyzję.`}>
+    <Page title="Opinie" subtitle={`Oceny od ${publishMinStars}★ trafiają na stronę od razu. Niższe i te ze zdjęciem czekają tutaj na Twoją decyzję.`}>
       <AutoRefresh every={20000} />
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <Stat label="Do decyzji" value={pending} icon="bell" theme={pending ? "wine" : undefined} />

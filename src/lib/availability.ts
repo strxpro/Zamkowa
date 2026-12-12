@@ -154,12 +154,16 @@ function candidates(w: World, busy: Map<string, Busy[]>, guests: number, from: n
 export async function slotsFor(date: string, guests: number): Promise<{ time: string; free: number; tableIds: string[] }[]> {
   if (!isDate(date) || !Number.isFinite(guests) || guests < 1) return [];
   const w = await world();
-  const cfg = w.settings.reservations;
   const today = local().date;
-  if (date < today || date > addDays(today, cfg.maxDaysAhead)) return [];
+  if (date < today || date > addDays(today, w.settings.reservations.maxDaysAhead)) return [];
+  return slotsOn(w, busyMap(w), date, guests);
+}
+
+/** slotsFor() of one day inside a world that is already loaded. */
+function slotsOn(w: World, busy: Map<string, Busy[]>, date: string, guests: number): { time: string; free: number; tableIds: string[] }[] {
+  const cfg = w.settings.reservations;
   const win = bookableWindow(w.settings, date);
   if (win.closed) return [];
-  const busy = busyMap(w);
   const step = Math.max(5, cfg.slotMin);
   const out: { time: string; free: number; tableIds: string[] }[] = [];
   for (let m = win.open; m <= win.last; m += step) {
@@ -170,6 +174,24 @@ export async function slotsFor(date: string, guests: number): Promise<{ time: st
     out.push(c.singles.length ? { time, free: c.singles.length, tableIds: c.singles.map((t) => t.id) } : { time, free: c.joined ? 1 : 0, tableIds: c.joined?.map((t) => t.id) ?? [] });
   }
   return out;
+}
+
+/**
+ * The booking calendar: every day from today to the last bookable one with the number of start
+ * times that can still be booked (`slots`) and how many of them have room for the party (`free`).
+ * closed = the restaurant is shut; slots 0 on an open day = too late to book it online;
+ * free 0 = fully booked for a party of that size. One load of the data for the whole range.
+ */
+export async function daysFor(guests: number): Promise<{ date: string; closed: boolean; slots: number; free: number }[]> {
+  if (!Number.isFinite(guests) || guests < 1) return [];
+  const w = await world();
+  const busy = busyMap(w);
+  const today = local().date;
+  return Array.from({ length: Math.max(0, w.settings.reservations.maxDaysAhead) + 1 }, (_, i) => {
+    const date = addDays(today, i);
+    const slots = slotsOn(w, busy, date, guests);
+    return { date, closed: hoursOn(w.settings, date).closed, slots: slots.length, free: slots.filter((s) => s.free > 0).length };
+  });
 }
 
 /**

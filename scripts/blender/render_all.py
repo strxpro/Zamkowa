@@ -9,6 +9,8 @@ Examples:
     python render_all.py --list                  # list the jobs
     python render_all.py --manifest              # only refresh manifest.json
     python render_all.py --only brick            # the brick-wall background tile (public/media/brick, see brick.py)
+    python render_all.py --only parts            # the pizza in layers (bases, build-up, one layer per topping)
+    python render_all.py --only parts/top-salami # one layer
 """
 import argparse
 import json
@@ -32,8 +34,11 @@ ORIGINAL_14 = ["margherita", "capricciosa", "hawajska", "pepperoni", "zamkowa-1"
 def jobs():
     J = []
 
-    def add(key, setup, size=900, samples=24, max_kb=150, frames=None, pose=None):
-        J.append(dict(key=key, setup=setup, size=size, samples=samples, max_kb=max_kb, frames=frames, pose=pose))
+    def add(key, setup, size=900, samples=24, max_kb=150, frames=None, pose=None, file=None, render=None):
+        # file: path of the image when it is not the key; render(path, size, samples, max_bytes): replaces
+        # setup() + kit.render for jobs that need more than one render
+        J.append(dict(key=key, setup=setup, size=size, samples=samples, max_kb=max_kb, frames=frames, pose=pose,
+                      file=file or key, render=render))
 
     for slug in ORIGINAL_14:
         add("pizza/" + slug, lambda slug=slug: scenes.pizza_top(slug), 900, 20, 150)
@@ -61,6 +66,13 @@ def jobs():
         pass
     if castle is not None:
         add("seq/castle", castle.seq_setup, 720, 14, 60, frames=36, pose=castle.seq_pose)
+    try:
+        import parts
+        for name in parts.ORDER:
+            add("parts/" + name, None, parts.SIZE, parts.SAMPLES, parts.max_kb(name), file="parts/pizza/" + name,
+                render=lambda path, size, spp, mb, name=name: parts.render(name, path, size, spp, mb))
+    except ImportError:
+        pass
     return J
 
 
@@ -82,6 +94,11 @@ def write_manifest(out):
     with open(os.path.join(out, "manifest.json"), "w") as fh:
         json.dump(data, fh, indent=1)
     print("manifest: %d files, %.1f MB" % (len(files), data["total_bytes"] / 1e6))
+    try:
+        import parts
+        parts.write_manifest(out)
+    except ImportError:
+        pass
 
 
 def main():
@@ -147,11 +164,14 @@ def main():
                 kit.render(os.path.join(args.out, j["key"], "%03d.webp" % i), size, spp, max_bytes=mb)
             print("DONE %-24s %d frames  %.1fs" % (j["key"], len(todo), time.time() - t0), flush=True)
         else:
-            path = os.path.join(args.out, j["key"] + ".webp")
+            path = os.path.join(args.out, j["file"] + ".webp")
             if args.skip_existing and os.path.exists(path):
                 continue
-            j["setup"]()
-            kit.render(path, size, spp, max_bytes=mb)
+            if j["render"]:
+                j["render"](path, size, spp, mb)
+            else:
+                j["setup"]()
+                kit.render(path, size, spp, max_bytes=mb)
             print("DONE %-24s %.1fs  %d KB" % (j["key"], time.time() - t0, os.path.getsize(path) // 1024), flush=True)
     print("TOTAL %.1fs" % (time.time() - t_all), flush=True)
     write_manifest(args.out)

@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-12T18:31:28",
- "count": 132,
- "total_bytes": 7583864,
+ "generated": "2026-12-12T22:07:32",
+ "count": 140,
+ "total_bytes": 6632710,
  "files": [
   {
    "file": "beer.webp",
@@ -74,6 +74,342 @@
    "width": 900,
    "height": 900,
    "bytes": 52588
+  },
+  {
+   "file": "parts/pizza/base-oil.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 59114
+  },
+  {
+   "file": "parts/pizza/base-pesto.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 60610
+  },
+  {
+   "file": "parts/pizza/base-rose.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 59482
+  },
+  {
+   "file": "parts/pizza/base-tomato.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 63940
+  },
+  {
+   "file": "parts/pizza/base-white.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 58578
+  },
+  {
+   "file": "parts/pizza/layer-cheese-white.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 29620
+  },
+  {
+   "file": "parts/pizza/layer-cheese.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 29698
+  },
+  {
+   "file": "parts/pizza/layer-dough.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 49450
+  },
+  {
+   "file": "parts/pizza/layer-sauce-oil.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13406
+  },
+  {
+   "file": "parts/pizza/layer-sauce-pesto.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 23698
+  },
+  {
+   "file": "parts/pizza/layer-sauce-rose.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 16818
+  },
+  {
+   "file": "parts/pizza/layer-sauce-tomato.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 30866
+  },
+  {
+   "file": "parts/pizza/top-bacon.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 29278
+  },
+  {
+   "file": "parts/pizza/top-basil.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19022
+  },
+  {
+   "file": "parts/pizza/top-bluecheese.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 16820
+  },
+  {
+   "file": "parts/pizza/top-broccoli.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 29022
+  },
+  {
+   "file": "parts/pizza/top-burrata.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12914
+  },
+  {
+   "file": "parts/pizza/top-camembert.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19194
+  },
+  {
+   "file": "parts/pizza/top-cherry.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 23780
+  },
+  {
+   "file": "parts/pizza/top-chicken.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 20470
+  },
+  {
+   "file": "parts/pizza/top-chicken_spicy.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 23154
+  },
+  {
+   "file": "parts/pizza/top-chilli.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 23332
+  },
+  {
+   "file": "parts/pizza/top-chives.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 29408
+  },
+  {
+   "file": "parts/pizza/top-corn.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19516
+  },
+  {
+   "file": "parts/pizza/top-cranberry.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 21206
+  },
+  {
+   "file": "parts/pizza/top-egg.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 7050
+  },
+  {
+   "file": "parts/pizza/top-ham.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19382
+  },
+  {
+   "file": "parts/pizza/top-herb.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14484
+  },
+  {
+   "file": "parts/pizza/top-mascarpone.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 17142
+  },
+  {
+   "file": "parts/pizza/top-mozz_blob.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14908
+  },
+  {
+   "file": "parts/pizza/top-mozzarella.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 16296
+  },
+  {
+   "file": "parts/pizza/top-mushroom.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 27386
+  },
+  {
+   "file": "parts/pizza/top-olive.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 27806
+  },
+  {
+   "file": "parts/pizza/top-onion.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 20208
+  },
+  {
+   "file": "parts/pizza/top-onion_red.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 46594
+  },
+  {
+   "file": "parts/pizza/top-oregano.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14500
+  },
+  {
+   "file": "parts/pizza/top-oscypek.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 29092
+  },
+  {
+   "file": "parts/pizza/top-parma.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 37828
+  },
+  {
+   "file": "parts/pizza/top-parsley.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 21354
+  },
+  {
+   "file": "parts/pizza/top-pear.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 18554
+  },
+  {
+   "file": "parts/pizza/top-pepper.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 23980
+  },
+  {
+   "file": "parts/pizza/top-pepper_green.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15604
+  },
+  {
+   "file": "parts/pizza/top-pepper_red.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 17380
+  },
+  {
+   "file": "parts/pizza/top-pickle.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 22414
+  },
+  {
+   "file": "parts/pizza/top-pineapple.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 26952
+  },
+  {
+   "file": "parts/pizza/top-pistachio.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 32448
+  },
+  {
+   "file": "parts/pizza/top-porcini.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 29368
+  },
+  {
+   "file": "parts/pizza/top-rocket.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 40582
+  },
+  {
+   "file": "parts/pizza/top-salami.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 42472
+  },
+  {
+   "file": "parts/pizza/top-salami_spicy.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 47240
+  },
+  {
+   "file": "parts/pizza/top-sausage.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 28056
+  },
+  {
+   "file": "parts/pizza/top-shrimp.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 36618
+  },
+  {
+   "file": "parts/pizza/top-sundried.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19790
+  },
+  {
+   "file": "parts/pizza/top-tomato.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 21814
+  },
+  {
+   "file": "parts/pizza/top-tuna.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 18308
+  },
+  {
+   "file": "parts/pizza/top-yellow_pool.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 20562
   },
   {
    "file": "pasta-krewetki.webp",
@@ -500,294 +836,6 @@
    "width": 720,
    "height": 720,
    "bytes": 41816
-  },
-  {
-   "file": "seq/pizza/000.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59342
-  },
-  {
-   "file": "seq/pizza/001.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59312
-  },
-  {
-   "file": "seq/pizza/002.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59348
-  },
-  {
-   "file": "seq/pizza/003.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59262
-  },
-  {
-   "file": "seq/pizza/004.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59596
-  },
-  {
-   "file": "seq/pizza/005.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59518
-  },
-  {
-   "file": "seq/pizza/006.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59390
-  },
-  {
-   "file": "seq/pizza/007.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59694
-  },
-  {
-   "file": "seq/pizza/008.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60124
-  },
-  {
-   "file": "seq/pizza/009.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59966
-  },
-  {
-   "file": "seq/pizza/010.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60208
-  },
-  {
-   "file": "seq/pizza/011.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60220
-  },
-  {
-   "file": "seq/pizza/012.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60240
-  },
-  {
-   "file": "seq/pizza/013.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59962
-  },
-  {
-   "file": "seq/pizza/014.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59592
-  },
-  {
-   "file": "seq/pizza/015.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59970
-  },
-  {
-   "file": "seq/pizza/016.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60082
-  },
-  {
-   "file": "seq/pizza/017.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60508
-  },
-  {
-   "file": "seq/pizza/018.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60482
-  },
-  {
-   "file": "seq/pizza/019.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60516
-  },
-  {
-   "file": "seq/pizza/020.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60382
-  },
-  {
-   "file": "seq/pizza/021.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 60132
-  },
-  {
-   "file": "seq/pizza/022.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 59558
-  },
-  {
-   "file": "seq/pizza/023.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 58712
-  },
-  {
-   "file": "seq/pizza/024.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 58756
-  },
-  {
-   "file": "seq/pizza/025.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 57782
-  },
-  {
-   "file": "seq/pizza/026.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 57076
-  },
-  {
-   "file": "seq/pizza/027.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 56058
-  },
-  {
-   "file": "seq/pizza/028.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 54658
-  },
-  {
-   "file": "seq/pizza/029.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 53660
-  },
-  {
-   "file": "seq/pizza/030.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 52196
-  },
-  {
-   "file": "seq/pizza/031.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 50744
-  },
-  {
-   "file": "seq/pizza/032.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 49314
-  },
-  {
-   "file": "seq/pizza/033.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 47242
-  },
-  {
-   "file": "seq/pizza/034.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 45400
-  },
-  {
-   "file": "seq/pizza/035.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 43024
-  },
-  {
-   "file": "seq/pizza/036.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40830
-  },
-  {
-   "file": "seq/pizza/037.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 38980
-  },
-  {
-   "file": "seq/pizza/038.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 37550
-  },
-  {
-   "file": "seq/pizza/039.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36766
-  },
-  {
-   "file": "seq/pizza/040.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36492
-  },
-  {
-   "file": "seq/pizza/041.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36490
-  },
-  {
-   "file": "seq/pizza/042.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36730
-  },
-  {
-   "file": "seq/pizza/043.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36646
-  },
-  {
-   "file": "seq/pizza/044.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36782
-  },
-  {
-   "file": "seq/pizza/045.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36752
-  },
-  {
-   "file": "seq/pizza/046.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36856
-  },
-  {
-   "file": "seq/pizza/047.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 36822
   },
   {
    "file": "wine.webp",

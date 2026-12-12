@@ -52,6 +52,8 @@ export type LiveMapProps = {
   labels?: { restaurant?: string; customer?: string; driver?: string };
   zoomControl?: boolean;
   wheelZoom?: boolean;
+  /** a picture of the map: it cannot be dragged or zoomed, so a finger on it scrolls the page */
+  still?: boolean;
 };
 
 const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -103,7 +105,7 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("
 type Glide = { marker: L.Marker; from: LatLng; to: LatLng; cur: LatLng; start: number; ms: number; raf: number; heading: number };
 
 export default function LeafletMap(props: LiveMapProps) {
-  const { className = "", center, zoom = 14, restaurant, customer, driver, drivers, stops, route, trail, zones, activeZone, pick = false, fitTo, pad, follow = false, focusKey, glideMs = 1000, labels, zoomControl = false, wheelZoom = false } = props;
+  const { className = "", center, zoom = 14, restaurant, customer, driver, drivers, stops, route, trail, zones, activeZone, pick = false, fitTo, pad, follow = false, focusKey, glideMs = 1000, labels, zoomControl = false, wheelZoom = false, still = false } = props;
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const onPick = useRef(props.onPick);
@@ -123,7 +125,7 @@ export default function LeafletMap(props: LiveMapProps) {
   /* ── the map itself (once) ── */
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current, { center: [center.lat, center.lng], zoom, zoomControl: false, scrollWheelZoom: wheelZoom, zoomSnap: 0.25, attributionControl: true, worldCopyJump: false });
+    const m = L.map(el.current, { center: [center.lat, center.lng], zoom, zoomControl: false, scrollWheelZoom: wheelZoom && !still, dragging: !still, touchZoom: !still, doubleClickZoom: !still, boxZoom: !still, keyboard: !still, zoomSnap: 0.25, attributionControl: true, worldCopyJump: false });
     m.attributionControl.setPrefix(false);
     if (zoomControl) L.control.zoom({ position: "topright" }).addTo(m);
     new GridFallback({ zIndex: 1, tileSize: 256 }).addTo(m);

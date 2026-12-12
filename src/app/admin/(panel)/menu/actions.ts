@@ -10,8 +10,9 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { L10n } from "@/lib/i18n";
 import { byOrder } from "@/lib/menu";
+import { MAX_TOPPINGS, PIZZA_TOPPINGS } from "@/lib/parts";
 import { posQueue } from "@/lib/pos";
-import { accents, itemTags, type MenuCategory, type MenuItem, type MenuVariant } from "@/lib/types";
+import { accents, itemTags, type DishArt, type MenuCategory, type MenuItem, type MenuVariant } from "@/lib/types";
 import { money } from "@/lib/util";
 import { describeChange, plural, posItem, slugify, withRaisedPrices, type PriceRule } from "./logic";
 
@@ -22,6 +23,9 @@ type Fail = { error: string };
 const text = (max: number) => z.string().trim().max(max, "Jeden z tekstów jest za długi.");
 const l3 = (max: number) => z.object({ pl: text(max), en: text(max), it: text(max) });
 const grosze = z.number().int("Cena musi być podana co do grosza.").min(0, "Cena nie może być ujemna.").max(1_000_000, "Ta cena jest za wysoka.");
+
+const picture = z.string().max(600).regex(/^$|^\/(media|uploads)\/|^https:\/\//, "Nie rozpoznaję adresu zdjęcia.");
+const artKinds = ["pizza", "pasta", "burger", "pita", "salad", "kids", "fries", "cold", "hot", "beer", "wine", "spirit"] as const satisfies readonly DishArt["kind"][];
 
 const itemSchema = z.object({
   id: z.string().max(80).nullable(),
@@ -36,7 +40,18 @@ const itemSchema = z.object({
   packaging: grosze,
   allergens: z.array(z.number().int().min(1).max(14)).max(14),
   tags: z.array(z.enum(itemTags)).max(itemTags.length),
-  image: z.string().max(600).regex(/^$|^\/(media|uploads)\/|^https:\/\//, "Nie rozpoznaję adresu zdjęcia."),
+  /** a real photograph (upload) */
+  photo: picture,
+  /** a ready 3D picture */
+  image: picture,
+  /** what the 3D picture is put together from; only toppings that exist as rendered layers are kept */
+  art: z
+    .object({
+      kind: z.enum(artKinds),
+      base: z.enum(["tomato", "rose", "pesto", "oil", "white"]).optional(),
+      toppings: z.array(z.string().regex(/^[a-z_]{1,24}$/)).max(24).optional(),
+    })
+    .nullable(),
   available: z.boolean(),
   orderable: z.boolean(),
   featured: z.boolean(),
@@ -92,6 +107,13 @@ export async function setItemFlag(id: string, flag: "available" | "orderable", v
   return { item };
 }
 
+/** A pizza keeps only the toppings we have a rendered layer for (no doubles, at most MAX_TOPPINGS); other kinds carry no recipe. */
+function cleanArt(art: DishArt): DishArt {
+  if (art.kind !== "pizza") return { kind: art.kind };
+  const toppings = [...new Set(art.toppings ?? [])].filter((k) => PIZZA_TOPPINGS.includes(k)).slice(0, MAX_TOPPINGS);
+  return { kind: "pizza", base: art.base ?? "tomato", toppings };
+}
+
 export async function saveItem(raw: ItemInput): Promise<{ item: MenuItem } | Fail> {
   await requireAdmin();
   const parsed = itemSchema.safeParse(raw);
@@ -124,7 +146,9 @@ export async function saveItem(raw: ItemInput): Promise<{ item: MenuItem } | Fai
     size: input.size || undefined,
     allergens: input.allergens.length ? [...new Set(input.allergens)].sort((a, b) => a - b) : undefined,
     tags: input.tags.length ? itemTags.filter((t) => input.tags.includes(t)) : undefined,
+    photo: input.photo || undefined,
     image: input.image || undefined,
+    art: input.art ? cleanArt(input.art) : undefined,
     available: input.available,
     orderable: input.orderable,
     packaging: input.packaging || undefined,

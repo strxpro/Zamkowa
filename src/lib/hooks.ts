@@ -197,12 +197,15 @@ const publicRes = (r: Reservation) => ({ id: r.id, code: r.code, date: r.date, t
 
 /* ───────────────────────────── reviews ───────────────────────────── */
 
+/** A review picture as a full link: files of the local store are served by this site, Storage URLs are already absolute. */
+const photoLink = (url: string) => (url.startsWith("/") ? abs(url) : url);
+
 export async function reviewCreated(review: Review) {
   await safe("review tg", async () => {
     const stars = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
     const pending = review.status === "pending";
     await notifyAdmins(
-      `${review.rating <= 3 ? "⚠️" : "⭐"} <b>Opinia ${stars}</b> — ${tgEsc(review.name || "anonim")}\n${tgEsc(review.text || "(bez komentarza)")}${review.contact ? `\n📮 ${tgEsc(review.contact)}` : ""}\n\n${pending ? "Nie jest widoczna na stronie — czeka na Twoją decyzję." : "Jest już widoczna na stronie."}`,
+      `${review.rating <= 3 ? "⚠️" : "⭐"} <b>Opinia ${stars}</b> — ${tgEsc(review.name || "anonim")}\n${tgEsc(review.text || "(bez komentarza)")}${review.contact ? `\n📮 ${tgEsc(review.contact)}` : ""}${review.photo ? `\n📷 Ze zdjęciem: ${tgEsc(photoLink(review.photo))}` : ""}\n\n${pending ? "Nie jest widoczna na stronie — czeka na Twoją decyzję." : "Jest już widoczna na stronie."}`,
       [
         pending ? [{ text: "✅ Opublikuj", data: `v:${review.id}:pub` }, { text: "🙈 Zostaw ukrytą", data: `v:${review.id}:hide` }] : [{ text: "🙈 Ukryj", data: `v:${review.id}:hide` }],
         [{ text: "💬 Odpowiedz", data: `v:${review.id}:reply` }],

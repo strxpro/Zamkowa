@@ -11,6 +11,12 @@ import { useLive } from "@/lib/use-live";
 export function SmoothScroll() {
   const pathname = usePathname();
 
+  // an old or small phone: mark the page "lite", CSS then stops the decorative loops
+  useEffect(() => {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    if ((nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4)) document.documentElement.dataset.lite = "";
+  }, []);
+
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(pointer: coarse)").matches) return;
     const lenis = new Lenis({ lerp: 0.1, autoRaf: true, anchors: true, prevent: (node) => Boolean(node.closest("[role='dialog'], [data-lenis-prevent], .leaflet-container")) });

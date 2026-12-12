@@ -21,6 +21,10 @@ const pl = {
   toOrder: "Zamawiam",
   pieces: "{n} szt.",
   today: "dziś polecamy",
+  photo: "Zdjęcie",
+  render: "3D",
+  stock: "Zdjęcia i grafiki dań są poglądowe.",
+  categories: "Kategorie",
 };
 
 const en: typeof pl = {
@@ -45,6 +49,10 @@ const en: typeof pl = {
   toOrder: "Order now",
   pieces: "{n} pcs",
   today: "today's pick",
+  photo: "Photo",
+  render: "3D",
+  stock: "Photos and pictures of dishes are illustrative.",
+  categories: "Categories",
 };
 
 const it: typeof pl = {
@@ -69,6 +77,10 @@ const it: typeof pl = {
   toOrder: "Ordina",
   pieces: "{n} pz",
   today: "consigliato oggi",
+  photo: "Foto",
+  render: "3D",
+  stock: "Foto e immagini dei piatti sono puramente indicative.",
+  categories: "Categorie",
 };
 
 export const menu = { pl, en, it };

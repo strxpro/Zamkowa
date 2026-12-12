@@ -7,6 +7,8 @@ const Body = z.object({
   name: z.string().max(200).optional(),
   text: z.string().max(5000).optional(),
   contact: z.string().max(300).optional(),
+  /** address answered by POST /api/reviews/photo; anything else (also a non-string) is dropped by submitReview */
+  photo: z.unknown().optional(),
   locale: z.string().optional(),
   source: z.string().optional(),
   /** honeypot: a field no person can see */
@@ -26,6 +28,7 @@ export async function GET() {
  *   status "pending"   → it waits for the owner (the page says "it went straight to the owner")
  *   status "published" → it is on the site
  *   google true        → show the "also post it on Google" step
+ *   held true          → a good review with a photo: it shows up once the owner has seen the picture
  * Errors: 400 { error: "rating" | "text" }, 429 { error: "limit" }.
  */
 export async function POST(req: Request) {
@@ -39,7 +42,7 @@ export async function POST(req: Request) {
     return Response.json({ id: "", token: "", status: "pending", google: false });
   }
 
-  const out = await submitReview({ rating: b.rating, name: b.name, text: b.text, contact: b.contact, locale: isLocale(b.locale) ? b.locale : "pl", source: b.source }, visitorKey(req.headers));
+  const out = await submitReview({ rating: b.rating, name: b.name, text: b.text, contact: b.contact, photo: b.photo, locale: isLocale(b.locale) ? b.locale : "pl", source: b.source }, visitorKey(req.headers));
   if ("error" in out) return Response.json({ error: out.error }, { status: out.error === "limit" ? 429 : 400 });
-  return Response.json({ id: out.review.id, token: out.token, status: out.review.status, google: out.google });
+  return Response.json({ id: out.review.id, token: out.token, status: out.review.status, google: out.google, held: out.held });
 }

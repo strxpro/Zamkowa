@@ -10,7 +10,7 @@ import "server-only";
  * The Google link itself is offered to every guest, whatever the rating (see the reviews page).
  */
 import crypto from "node:crypto";
-import { db, kv } from "./db";
+import { db, kv, removeUpload, storeUpload, uploadKey } from "./db";
 import { reviewCreated } from "./hooks";
 import type { Locale } from "./i18n";
 import type { Review, ReviewStatus, Settings } from "./types";
@@ -21,6 +21,10 @@ export const REVIEW_MAX = 1000;
 export const REVIEWS_PER_DAY = 3;
 /** name stored when the guest leaves the field empty (the public wall shows it in the reader's language) */
 export const GUEST_NAME = "Gość";
+/** pictures one visitor (IP) may upload per restaurant day: one per review, with room to swap it a few times */
+export const PHOTOS_PER_DAY = 12;
+/** the browser shrinks a picture to a few hundred kB before sending; this is the ceiling for anything else */
+export const PHOTO_MAX_BYTES = 6 * 1024 * 1024;
 
 const sources: Review["source"][] = ["site", "order", "tip", "qr"];
 
@@ -53,14 +57,72 @@ export async function underLimit(key: string, max: number): Promise<boolean> {
   return true;
 }
 
+/* ───────────────────────── the picture a guest may attach ───────────────────────── */
+
+const PHOTO_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
+export type PhotoType = keyof typeof PHOTO_EXT;
+
+/** The real type of a picture, read from its first bytes (the file name and the declared type can lie). */
+export function sniffPhoto(b: Uint8Array): PhotoType | null {
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  if (b.length < 12) return null;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && ascii(1, 4) === "PNG" && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) return "image/png";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+/** "reviews/<time>-<18 hex>.jpg": the only shape `storeReviewPhoto` gives a file */
+const PHOTO_KEY = /^reviews\/[a-z0-9]+-[a-f0-9]{18}\.(?:jpg|png|webp)$/;
+/** Storage key of `url` when it is an address our own review upload produced, else null. */
+function photoKey(url: unknown): string | null {
+  if (typeof url !== "string" || url.length > 400) return null;
+  const key = uploadKey(url);
+  return key && PHOTO_KEY.test(key) ? key : null;
+}
+/** kv entry written at upload and removed once a review took the picture: a URL without it is not accepted */
+const photoTicket = (key: string) => `review:photo:${key}`;
+
+/**
+ * Stores a guest's picture (bytes already checked with `sniffPhoto`) under a random name nobody can
+ * guess and returns its public URL. The picture is not shown anywhere until a review carries it.
+ */
+export async function storeReviewPhoto(bytes: Uint8Array<ArrayBuffer>, type: PhotoType): Promise<string> {
+  const name = `${crypto.randomBytes(9).toString("hex")}.${PHOTO_EXT[type]}`;
+  const url = await storeUpload(new File([bytes], name, { type }), "reviews");
+  const key = photoKey(url);
+  if (!key) throw new Error(`Unexpected upload address: ${url}`);
+  await kv.set(photoTicket(key), Date.now());
+  return url;
+}
+
+/** The guest took the picture off the form before sending: delete the file. A picture a review already carries stays. */
+export async function discardReviewPhoto(url: unknown): Promise<boolean> {
+  const key = photoKey(url);
+  if (!key || !(await kv.get(photoTicket(key)))) return false;
+  await kv.del(photoTicket(key));
+  return removeUpload(url as string);
+}
+
+/** The owner removes the picture from a review (the text and the rating stay). */
+export async function removeReviewPhoto(id: string): Promise<Review | { error: string }> {
+  const photo = (await db.get("reviews", id))?.photo;
+  const r = await db.update("reviews", id, (doc) => {
+    delete doc.photo;
+  });
+  if (!r) return { error: "Nie ma takiej opinii." };
+  if (photo) await removeUpload(photo);
+  return r;
+}
+
 /** What happens to a rating under the current settings. */
 export function reviewPolicy(rating: number, s: Settings["reviews"]) {
   return { publish: rating >= s.publishMinStars, google: rating >= s.googleMinStars };
 }
 
-export type ReviewInput = { rating: unknown; name?: unknown; text?: unknown; contact?: unknown; locale: Locale; source?: unknown };
+export type ReviewInput = { rating: unknown; name?: unknown; text?: unknown; contact?: unknown; /** URL answered by POST /api/reviews/photo */ photo?: unknown; locale: Locale; source?: unknown };
 export type ReviewError = "rating" | "text" | "limit";
-export type SubmitResult = { review: Review; google: boolean; token: string } | { error: ReviewError };
+export type SubmitResult = { review: Review; google: boolean; token: string; /** a good rating that would be public at once, held back because it carries a photo the owner has not seen */ held: boolean } | { error: ReviewError };
 
 /**
  * A guest's review from the site. Validates, applies the publish rule, stores it and tells the owner
@@ -78,6 +140,11 @@ export async function submitReview(input: ReviewInput, visitor: string): Promise
 
   const now = new Date().toISOString();
   const contact = policy.publish ? "" : cleanText(input.contact, 120, true);
+  // only a picture our own upload stored and no other review has taken; anything else is dropped without a word
+  const photoAt = photoKey(input.photo);
+  const photo = photoAt && (await kv.get(photoTicket(photoAt)).catch(() => null)) ? (input.photo as string) : "";
+  // a guest's picture never goes public unseen: with a photo even a five-star review waits for the owner
+  const live = policy.publish && !photo;
   const review: Review = {
     id: uid(),
     rating: rating as Review["rating"],
@@ -86,16 +153,18 @@ export async function submitReview(input: ReviewInput, visitor: string): Promise
     locale: input.locale,
     source: sources.find((s) => s === input.source) ?? "site",
     ...(contact ? { contact } : {}),
-    status: policy.publish ? "published" : "pending",
+    ...(photo ? { photo } : {}),
+    status: live ? "published" : "pending",
     ...(policy.google ? { googlePrompted: true } : {}),
     createdAt: now,
-    ...(policy.publish ? { publishedAt: now } : {}),
+    ...(live ? { publishedAt: now } : {}),
   };
   await db.save("reviews", review);
+  if (photo && photoAt) await kv.del(photoTicket(photoAt)).catch(() => {});
   const token = secret(12);
   await kv.set(`review:edit:${review.id}`, token);
   await reviewCreated(review);
-  return { review, google: policy.google, token };
+  return { review, google: policy.google, token, held: policy.publish && !live };
 }
 
 /** The guest adds a phone / e-mail after sending a low rating (only with the token from submitReview). */
@@ -131,7 +200,9 @@ export async function replyToReview(id: string, text: string): Promise<Review | 
 }
 
 export async function deleteReview(id: string): Promise<void> {
+  const photo = (await db.get("reviews", id))?.photo;
   await db.remove("reviews", id);
+  if (photo) await removeUpload(photo);
   await kv.del(`review:edit:${id}`).catch(() => {});
 }
 
@@ -140,10 +211,10 @@ export async function publishedReviews(): Promise<Review[]> {
   return (await db.list("reviews")).filter((r) => r.status === "published").sort((a, b) => (b.publishedAt ?? b.createdAt).localeCompare(a.publishedAt ?? a.createdAt));
 }
 
-export type PublicReview = Pick<Review, "id" | "rating" | "name" | "text" | "reply" | "createdAt" | "demo">;
+export type PublicReview = Pick<Review, "id" | "rating" | "name" | "text" | "photo" | "reply" | "createdAt" | "demo">;
 
 /** Only the fields a public page needs (no contact, no source, no locale). */
-export const toPublic = (r: Review): PublicReview => ({ id: r.id, rating: r.rating, name: r.name, text: r.text, createdAt: r.createdAt, ...(r.reply ? { reply: r.reply } : {}), ...(r.demo ? { demo: true } : {}) });
+export const toPublic = (r: Review): PublicReview => ({ id: r.id, rating: r.rating, name: r.name, text: r.text, createdAt: r.createdAt, ...(r.photo ? { photo: r.photo } : {}), ...(r.reply ? { reply: r.reply } : {}), ...(r.demo ? { demo: true } : {}) });
 
 /** Average and count of the site's own published reviews. Sample rows from the seed are not guests: they never count. */
 export function reviewStats(list: Pick<Review, "rating" | "demo">[]): { count: number; average: number } {

@@ -73,27 +73,40 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   `.wall` gives the same to any other block; `.wall-raw` is the bare red brick (`--wall-dim` 0–1 darkens it
   so text stays readable); `.brick` is soot-black brick. App pages and the panel have no `site` class and stay flat.
   The light on every wall comes from the upper left: shadows of things that hang on it fall down and to the right.
-- Photos hang on the wall as framed pictures: `.frame` > `.frame-pic` (see `Hung` and `Gallery` in
-  `components/home/sections.tsx`); `.picture-light` adds a warm pool around one. No arched photo masks.
-- The hero wall is lit live (`components/home/wall-light.tsx`: WebGL, normal map, neon + a lamp that follows
-  the pointer); the CSS wall underneath is the fallback.
+- Photos hang on the wall as framed pictures: `.frame` > `.frame-pic` (see `Hung` in `components/home/sections.tsx`
+  and `components/home/gallery.tsx`). No arched photo masks. Things on a wall hang from a nail on cords:
+  `.chalkboard` (the menu board, texts in `.chalk*`), `.open-sign` (open / closed door plate in the header).
+- The first screen (`components/home/hero.tsx`) is `.hero-wall` (dark, out-of-focus brick) with one cut-out dish
+  photo and two buttons: no WebGL, no long text. The menu page lies on `.gingham` (red-and-white tablecloth) with
+  paper `.menu-card`s; `.dish-shadow` is the cheap shadow under a dish.
+- Nothing on a public page scrolls sideways. Long lists of choices wrap or open as a grid in a `Sheet`
+  (`components/menu/cat-bar.tsx`: one sticky pill that names the category on screen).
+- Dish pictures (`DishThumb` in `components/site/dish-art.tsx`), in this order: `photo` (a real photograph;
+  stock cut-outs live in `public/media/photo/`, sources in its README), `image` (a 3D render), a pizza stacked
+  in the browser from rendered layers (`lib/parts.ts`, `scripts/blender/parts.py` → `public/media/3d/parts/`,
+  built from `art.base` + `art.toppings`; the panel's dish editor has the builder), the vector drawing.
+  A picture grows into its details with `useMorph` (`components/ui/morph.tsx`, FLIP on transform only):
+  `DishZoom` for dishes, the gallery lightbox for photos.
 - Type (`lib/fonts.ts`): `.display` (Bricolage Grotesque, condensed) with sizes `.t-hero .t-1 .t-2 .t-3 .t-4`;
   on the public site `.t-hero` / `.t-1` (and `.sign` anywhere) are painted capitals. One accent word may be
   set in the logo's script: `<em>` inside `.display`, or `.script` (+ `.neon-text-red` on dark walls).
   `.lead`, `.eyebrow`, `.tnum`. Headings are big; body text never below 16px.
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
-  `.field` + `.input`, `.card`, `.chip` (+ `.chip-accent`), `.dot` / `.dot-live`, `.hairline`, `.glass`,
+  `.field` + `.input`, `.card`, `.chip` (+ `.chip-accent`), `.dot` / `.dot-live`, `.hairline`, `.glass` (no blur),
   `.skeleton`, `.battlement` (castle-wall edge), `.no-scrollbar`, `.safe-bottom`.
   Plain classes in globals.css are unlayered, so a Tailwind utility that fights one needs `!` (`lg:!text-[…]`).
-- The header is a plaster lintel with hanging merlons and the logo plate (`.lintel*`, `components/site/header.tsx`);
-  over the hero it is transparent.
+- The header is a plaster lintel with hanging merlons and the logo plate (`.lintel*`, `components/site/header.tsx`),
+  the same on every page.
 - Phone first: design at 390px wide, then widen. The main action of a screen is a full-width `.btn .btn-lg`
   within thumb reach; tap targets ≥ 44px; forms use the right `inputMode` / `autoComplete`.
 - Motion: `motion/react` for UI (springs, `layout`, `AnimatePresence`), GSAP only for scroll scenes.
   Animate `transform` and `opacity` only; respect `prefers-reduced-motion`. Easing tokens `--ease-expo`, `--ease-soft`.
+  It has to stay smooth on old phones: no `backdrop-filter`, no animated `filter` / `box-shadow`, loops run only
+  while on screen, and `html[data-lite]` (set for weak devices in `components/site/smooth.tsx`) stops decorative loops.
 - Icons: `<Icon name="…" />` (see `components/ui/icon.tsx` for the list; add a path there if one is missing).
-  No emoji in the public UI. The mascot (`<Mascot mood="idle|happy|shy|oops|wave|sleep" />`) marks empty,
-  success and error states.
+  No emoji in the public UI. The mascot (`<Mascot mood="idle|happy|shy|oops|wave|sleep|dizzy" />`) marks empty,
+  success and error states; `Buddy` (`components/site/buddy.tsx`) is the same knight walking with the guest on the
+  public site: tap him for shortcuts, drag or throw him, shake him and he gets dizzy.
 
 ## Live updates
 
