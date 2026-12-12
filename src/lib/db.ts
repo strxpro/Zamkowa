@@ -13,14 +13,22 @@
  */
 import fs from "node:fs/promises";
 import https from "node:https";
+import os from "node:os";
 import { revalidatePath } from "next/cache";
 import path from "node:path";
 import { collectionNames, type CollectionName, type Collections, type Database, type PageView, type Settings } from "./types";
 import { seedDatabase } from "./seed";
 
 // DB_FILE lets a read-only deployment (a Vercel preview without Supabase) ship its own snapshot
-// (the ignore comments keep the bundler from packing the whole project next to every server function)
-const DB_FILE = process.env.DB_FILE ? path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.DB_FILE) : path.join(/*turbopackIgnore: true*/ process.cwd(), ".data", "db.json");
+// (the ignore comments keep the bundler from packing the whole project next to every server function).
+// On a serverless host the project folder cannot be written: without Supabase the file store moves to
+// the instance's temp folder. That is enough to look around a preview, but the data lives only as long
+// as that instance does; a real site needs Supabase (SETUP.md).
+const DB_FILE = process.env.DB_FILE
+  ? path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.DB_FILE)
+  : process.env.VERCEL
+    ? path.join(os.tmpdir(), "zamkowa-data", "db.json")
+    : path.join(/*turbopackIgnore: true*/ process.cwd(), ".data", "db.json");
 const DATA_DIR = path.dirname(DB_FILE);
 
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");

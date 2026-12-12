@@ -36,7 +36,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: title, template: `%s · ${s.name} ${s.contact.city}` },
     description,
     alternates: { canonical: `/${locale}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },
-    openGraph: { type: "website", siteName: s.name, title, description, locale: localeTags[locale].replace("-", "_") },
+    openGraph: { type: "website", siteName: s.name, title, description, locale: localeTags[locale].replace("-", "_"), images: [{ url: "/opengraph-image.jpg", width: 1200, height: 630, alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image.jpg"] },
     formatDetection: { telephone: true, address: true },
   };
 }
