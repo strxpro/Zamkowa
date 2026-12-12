@@ -1,0 +1,8 @@
+.capture
+.data
+.env*
+!.env.example
+node_modules
+.next
+*.blend
+*.log

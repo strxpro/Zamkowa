@@ -1,0 +1,201 @@
+/* The map kit: Leaflet dressed in the site's colours. When the tile server cannot be reached the
+   map still reads well: a warm background with a faint grid that pans and zooms with the map. */
+.zk-map {
+  --map-bg: color-mix(in oklab, var(--c-cream) 42%, var(--c-paper));
+  --map-line: color-mix(in oklab, var(--c-ink) 10%, transparent);
+  --map-line-soft: color-mix(in oklab, var(--c-ink) 4.5%, transparent);
+  position: relative;
+  isolation: isolate; /* Leaflet's z-indexes stay inside the map */
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background-color: var(--map-bg);
+}
+.zk-map .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: var(--map-bg);
+  font-family: var(--font-sans);
+  border-radius: inherit;
+  outline-offset: -2px;
+}
+/* shown while the map code loads */
+.zk-map-loading {
+  background-image: linear-gradient(var(--map-line) 1px, transparent 1px), linear-gradient(90deg, var(--map-line) 1px, transparent 1px), linear-gradient(var(--map-line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--map-line-soft) 1px, transparent 1px);
+  background-size: 256px 256px, 256px 256px, 64px 64px, 64px 64px;
+}
+.zk-grid-tile {
+  box-sizing: border-box;
+  border-right: 1px solid var(--map-line);
+  border-bottom: 1px solid var(--map-line);
+  background-image: linear-gradient(var(--map-line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--map-line-soft) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* ── markers (inline-SVG divIcons) ── */
+.zk-pin {
+  background: none;
+  border: 0;
+}
+.zk-m {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 7px rgb(27 25 28 / 0.3));
+}
+.zk-m svg {
+  display: block;
+  overflow: visible;
+}
+.zk-m-rest {
+  color: var(--c-wine);
+}
+.zk-m-you {
+  color: var(--c-plum);
+}
+.zk-m-stop {
+  color: var(--c-plum);
+}
+.zk-m-stop[data-tone="wine"] {
+  color: var(--c-wine);
+}
+.zk-m-stop[data-tone="forest"] {
+  color: var(--c-forest);
+}
+.zk-m-stop[data-tone="saffron"] {
+  color: var(--c-warn);
+}
+.zk-m-you.is-pick {
+  cursor: grab;
+}
+.zk-m-you.is-pick::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 999px;
+  background: var(--c-plum);
+  opacity: 0.5;
+  animation: pulse-ring 1.8s var(--ease-soft) infinite;
+}
+.zk-m-driver {
+  display: grid;
+  place-items: center;
+}
+.zk-m-driver .zk-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  background: var(--c-saffron);
+  animation: pulse-ring 1.8s var(--ease-soft) infinite;
+}
+.zk-m-driver .zk-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--c-saffron);
+  color: var(--c-ink);
+  box-shadow: inset 0 0 0 3px var(--c-paper);
+}
+.zk-m-driver.is-dim .zk-dot {
+  background: var(--c-cream);
+  color: color-mix(in oklab, var(--c-ink) 55%, transparent);
+}
+.zk-m-driver.is-dim .zk-ring {
+  display: none;
+}
+.zk-arrow {
+  transition: transform 0.6s var(--ease-soft);
+}
+
+/* ── lines and rings ── */
+.zk-map path.zk-route-case {
+  stroke: var(--c-paper);
+  stroke-width: 11;
+  stroke-opacity: 0.95;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.zk-map path.zk-route {
+  stroke: var(--c-wine);
+  stroke-width: 6;
+  stroke-opacity: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.zk-map path.zk-trail {
+  stroke: color-mix(in oklab, var(--c-ink) 45%, transparent);
+  stroke-width: 4;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  fill: none;
+}
+.zk-map path.zk-zone {
+  stroke: color-mix(in oklab, var(--c-forest) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 7;
+  fill: var(--c-forest);
+  fill-opacity: 0.035;
+}
+.zk-map path.zk-zone-on {
+  stroke: var(--c-forest);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+  fill-opacity: 0.1;
+}
+.zk-map path.zk-zone-out {
+  stroke: color-mix(in oklab, var(--c-bad) 70%, transparent);
+  fill: var(--c-bad);
+  fill-opacity: 0.02;
+}
+
+/* ── labels, controls ── */
+.zk-map .leaflet-tooltip.zk-tip {
+  padding: 2px 9px 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-ink);
+  color: var(--c-paper);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 4px 10px -4px rgb(27 25 28 / 0.5);
+  white-space: nowrap;
+}
+.zk-map .leaflet-tooltip.zk-tip::before {
+  display: none;
+}
+.zk-map .leaflet-bar {
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 18px -10px rgb(27 25 28 / 0.55), 0 0 0 1px color-mix(in oklab, var(--c-ink) 12%, transparent);
+}
+.zk-map .leaflet-bar a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  background: var(--c-paper);
+  color: var(--c-ink);
+  border-bottom-color: color-mix(in oklab, var(--c-ink) 12%, transparent);
+  font-size: 20px;
+}
+.zk-map .leaflet-control-attribution {
+  padding: 1px 7px;
+  border-top-left-radius: 8px;
+  background: color-mix(in oklab, var(--c-paper) 78%, transparent);
+  color: color-mix(in oklab, var(--c-ink) 70%, transparent);
+  font-size: 10px;
+}
+.zk-map .leaflet-control-attribution a {
+  color: inherit;
+}

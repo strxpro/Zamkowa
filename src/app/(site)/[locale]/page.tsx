@@ -1,0 +1,174 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Daily, type DayPick } from "@/components/home/daily";
+import { Hero } from "@/components/home/hero";
+import { Layers } from "@/components/home/layers";
+import { Cats, DeliveryTeaser, Gallery, ReserveTeaser, Story, Ticker, type CatRow } from "@/components/home/sections";
+import { GoogleButton } from "@/components/reviews/google-button";
+import { ReviewWall } from "@/components/reviews/wall";
+import { Mascot } from "@/components/site/mascot";
+import { Icon } from "@/components/ui/icon";
+import { liveFloor } from "@/lib/availability";
+import { db } from "@/lib/db";
+import { getDict } from "@/lib/dict";
+import { week } from "@/lib/hours";
+import { isLocale, t as l10n } from "@/lib/i18n";
+import { byOrder, dailyPick, priceOf } from "@/lib/menu";
+import { publishedReviews, reviewStats, toPublic } from "@/lib/reviews";
+import { addDays, local, prettyPhone, telHref } from "@/lib/util";
+
+const INTERIOR = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/media/interior/0${n}.webp`);
+/** the 3D sequence is optional: without the rendered frames the scene is simply left out */
+const HAS_SEQ = existsSync(path.join(process.cwd(), "public/media/3d/seq/pizza/047.webp"));
+/** categories that get a big row on the home page; the rest are listed as chips under them */
+const BIG = 6;
+
+export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const [settings, items, categories, reviews, floor] = await Promise.all([db.settings(), db.list("items"), db.list("categories"), publishedReviews(), liveFloor()]);
+  const d = getDict(locale, settings.texts);
+  const now = local();
+
+  // a different dish for each of the next seven days; only today's can be the owner's own choice
+  const days: DayPick[] = [];
+  for (let i = 0; i < 7; i++) {
+    const item = dailyPick(items, i === 0 ? settings : { daily: { mode: "auto" } }, Date.now() + i * 86400000);
+    if (!item) break;
+    const date = addDays(now.date, i);
+    days.push({ date, item, label: i === 0 ? d.common.open.today : i === 1 ? d.common.open.tomorrow : d.common.days.long[(now.weekday + i) % 7] });
+  }
+
+  const cats = categories
+    .filter((c) => !c.hidden)
+    .sort(byOrder)
+    .map((c) => ({ c, list: items.filter((i) => i.categoryId === c.id && i.available).sort(byOrder) }))
+    .filter((x) => x.list.length > 0);
+  // dishes get a big row, sides and drinks become chips: a category counts as a dish category when
+  // its typical price is at least half of the dearest category's
+  const typical = (list: typeof items) => list.map((i) => priceOf(i)).sort((a, b) => a - b)[Math.floor(list.length / 2)];
+  const top = Math.max(0, ...cats.map((x) => typical(x.list)));
+  const main = cats.filter((x) => typical(x.list) * 2 >= top).slice(0, BIG);
+  const rows: CatRow[] = main.map(({ c, list }) => ({ id: c.id, name: l10n(c.name, locale), count: list.length, sample: list.find((i) => i.featured) ?? list[0] }));
+  const more = cats.filter((x) => !main.includes(x)).map(({ c }) => ({ id: c.id, name: l10n(c.name, locale) }));
+
+  const pizzas = items.filter((i) => i.categoryId === "pizza" && i.available).length;
+  const stats = reviewStats(reviews);
+  const c = settings.contact;
+
+  return (
+    <>
+      <Hero pick={days[0]?.item ?? null} />
+      <Ticker lastOrder={settings.delivery.lastOrderTime} />
+      {days.length > 0 && <Daily days={days} />}
+      <Cats rows={rows} more={more} />
+      {HAS_SEQ && <Layers />}
+      <Story facts={[String(pizzas), "40", settings.delivery.lastOrderTime]} images={[INTERIOR[0], INTERIOR[3], INTERIOR[5]]} />
+      <ReserveTeaser initial={{ tables: floor.tables, state: floor.state, floor: floor.floor }} enabled={settings.reservations.enabled} />
+      <DeliveryTeaser zones={settings.delivery.zones} payments={settings.delivery.payments.length} />
+      <Gallery images={INTERIOR} />
+
+      <section data-theme="paper" className="section">
+        <div className="wrap">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="eyebrow text-accent" data-reveal>
+                {d.home.reviews.eyebrow}
+              </p>
+              <h2 className="display display-morph t-1 mt-3" data-reveal>
+                {d.home.reviews.title}
+              </h2>
+            </div>
+            {c.googleReviewUrl && <GoogleButton url={c.googleReviewUrl} rating={c.googleRating} count={c.googleCount} className="self-start md:self-auto" />}
+          </div>
+          <div className="mt-10 md:mt-14">
+            {reviews.length > 0 ? (
+              <ReviewWall reviews={reviews.map(toPublic)} limit={6} />
+            ) : (
+              <div className="flex flex-col items-center gap-4 py-10 text-center">
+                <Mascot mood="wave" className="h-36 w-36" />
+                <p className="lead text-muted">{d.home.reviews.empty}</p>
+              </div>
+            )}
+          </div>
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <Link href={`/${locale}/opinie`} className="btn btn-lg">
+              <Icon name="star" size={20} />
+              {d.home.reviews.write}
+            </Link>
+            {stats.count > 6 && (
+              <Link href={`/${locale}/opinie#wszystkie`} className="btn btn-lg btn-ghost">
+                {d.home.reviews.all}
+                <Icon name="arrow" size={20} />
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="kontakt" data-theme="saffron" className="section scroll-mt-[var(--header-h)] !pb-32 md:!pb-40">
+        <div className="wrap grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+          <div>
+            <p className="eyebrow text-accent" data-reveal>
+              {d.home.contact.eyebrow}
+            </p>
+            <h2 className="display display-morph t-1 mt-3" data-reveal>
+              {d.home.contact.title}
+            </h2>
+            <address className="mt-10 not-italic" data-reveal>
+              <p className="display text-[clamp(2rem,7vw,3.6rem)] leading-[1.02]">
+                {c.street}
+                <br />
+                {c.postal} {c.city}
+              </p>
+              <p className="mt-3 text-lg text-muted">
+                {d.common.footer.nextTo} · {d.common.footer.parking}
+              </p>
+            </address>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row" data-reveal>
+              <a href={telHref(c.phone)} className="btn btn-lg">
+                <Icon name="phone" size={20} />
+                {prettyPhone(c.phone)}
+              </a>
+              <a href={c.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-lg btn-ghost">
+                <Icon name="navigation" size={20} />
+                {d.common.cta.route}
+              </a>
+            </div>
+            <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-lg" data-reveal>
+              {c.phone2 && (
+                <a href={telHref(c.phone2)} className="underline decoration-line underline-offset-4 hover:decoration-current">
+                  {prettyPhone(c.phone2)}
+                </a>
+              )}
+              <a href={`mailto:${c.email}`} className="underline decoration-line underline-offset-4 hover:decoration-current">
+                {c.email}
+              </a>
+            </p>
+          </div>
+
+          <div data-reveal>
+            <h3 className="eyebrow text-muted">{d.common.open.hours}</h3>
+            <ul className="mt-4">
+              {week(settings).map((h) => {
+                const today = h.day === now.weekday;
+                return (
+                  <li key={h.day} className={`flex items-baseline justify-between gap-4 border-b border-line py-3.5 ${today ? "text-accent" : ""}`}>
+                    <span className="flex items-center gap-3 text-lg capitalize">
+                      {d.common.days.long[h.day]}
+                      {today && <span className="chip chip-accent normal-case">{d.home.contact.today}</span>}
+                    </span>
+                    <span className="display tnum text-[1.7rem] leading-none">{h.closed ? d.common.open.closedDay : `${h.open}–${h.close}`}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-5 text-muted">{d.common.open.lastOrder.replace("{time}", settings.delivery.lastOrderTime)}</p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

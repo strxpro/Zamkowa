@@ -1,0 +1,102 @@
+import type { Metadata, Viewport } from "next";
+import { notFound } from "next/navigation";
+import "../../globals.css";
+import { I18nProvider } from "@/components/i18n";
+import { CartProvider } from "@/components/order/cart";
+import { Dock } from "@/components/site/dock";
+import { Footer } from "@/components/site/footer";
+import { Header, type OpenInfo } from "@/components/site/header";
+import { Notice } from "@/components/site/notice";
+import { LiveRefresh, SmoothScroll } from "@/components/site/smooth";
+import { ToastProvider } from "@/components/ui/toast";
+import { db } from "@/lib/db";
+import { getDict } from "@/lib/dict";
+import { fraunces, instrument } from "@/lib/fonts";
+import { openState, week } from "@/lib/hours";
+import { isLocale, locales, localeTags, t, type Locale } from "@/lib/i18n";
+import { SITE_URL } from "@/lib/site";
+import { addDays, local } from "@/lib/util";
+
+// what a guest sees depends on the clock (open / closed, today's pick) and on the live database
+export const dynamic = "force-dynamic";
+
+type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1b191c" };
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const s = await db.settings();
+  const title = `${s.name} — ${s.contact.city}`;
+  const description = t(s.tagline, locale);
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: title, template: `%s · ${s.name} ${s.contact.city}` },
+    description,
+    alternates: { canonical: `/${locale}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },
+    openGraph: { type: "website", siteName: s.name, title, description, locale: localeTags[locale].replace("-", "_") },
+    formatDetection: { telephone: true, address: true },
+  };
+}
+
+const schemaDay = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export default async function SiteLayout({ children, params }: Props) {
+  const { locale: raw } = await params;
+  if (!isLocale(raw)) notFound();
+  const locale: Locale = raw;
+  const settings = await db.settings();
+  const d = getDict(locale, settings.texts);
+
+  const state = openState(settings);
+  const today = local().date;
+  const next = state.nextOpen;
+  const info: OpenInfo = {
+    open: state.open,
+    until: state.until,
+    nextTime: next?.time,
+    nextDay: !next ? undefined : next.date === today ? d.common.open.today : next.date === addDays(today, 1) ? d.common.open.tomorrow : d.common.days.long[new Date(`${next.date}T12:00:00Z`).getUTCDay()],
+  };
+  const n = settings.notice;
+  const notice = n.active && (!n.until || n.until > new Date().toISOString()) ? t(n.text, locale) : "";
+
+  const c = settings.contact;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    name: `${settings.name} ${c.city}`,
+    url: `${SITE_URL}/${locale}`,
+    telephone: c.phone,
+    email: c.email,
+    servesCuisine: ["Pizza", "Italian", "Burgers"],
+    address: { "@type": "PostalAddress", streetAddress: c.street, postalCode: c.postal, addressLocality: c.city, addressCountry: "PL" },
+    geo: { "@type": "GeoCoordinates", latitude: c.lat, longitude: c.lng },
+    hasMenu: `${SITE_URL}/${locale}/menu`,
+    acceptsReservations: settings.reservations.enabled ? `${SITE_URL}/${locale}/rezerwacja` : false,
+    openingHoursSpecification: week(settings)
+      .filter((h) => !h.closed)
+      .map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: schemaDay[h.day], opens: h.open, closes: h.close })),
+  };
+
+  return (
+    <html lang={locale} className={`${fraunces.variable} ${instrument.variable}`}>
+      <body data-theme="paper" className="min-h-dvh">
+        <I18nProvider locale={locale} d={d}>
+          <ToastProvider>
+            <CartProvider>
+              <SmoothScroll />
+              <LiveRefresh />
+              <Header info={info} phone={c.phone} />
+              <main>{children}</main>
+              <Footer settings={settings} d={d} locale={locale} />
+              <Dock phone={c.phone} />
+              {notice && <Notice text={notice} tone={n.tone} />}
+            </CartProvider>
+          </ToastProvider>
+        </I18nProvider>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      </body>
+    </html>
+  );
+}

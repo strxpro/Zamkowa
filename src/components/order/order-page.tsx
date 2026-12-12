@@ -1,0 +1,689 @@
+"use client";
+/**
+ * The ordering screen: delivery / pickup, the menu, the basket, address, time, contact, payment —
+ * one flowing page. Every number shown here comes from computeQuote() (pricing.ts); the server
+ * runs the same function again on its own data before it saves anything.
+ */
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useI18n } from "@/components/i18n";
+import { Mascot } from "@/components/site/mascot";
+import { Dots, Segmented } from "@/components/ui/controls";
+import { Icon } from "@/components/ui/icon";
+import { Sheet } from "@/components/ui/sheet";
+import { useToast } from "@/components/ui/toast";
+import type { PaymentMethod } from "@/lib/types";
+import { addDays, local, prettyPhone, telHref } from "@/lib/util";
+import { AddressBlock, BAD, type Address } from "./address";
+import { BasketLines, Totals } from "./basket";
+import { useCart } from "./cart";
+import { DemoPaySheet } from "./demo-pay";
+import { MenuList, type MenuGroup } from "./menu-list";
+import { computeQuote, emailOk, orderErrorCodes, paymentIcon, phoneOk, type OrderErrorCode, type OrderSettings, type OrderType } from "./pricing";
+import { fill } from "./text";
+
+type Saved = { type?: OrderType; street?: string; city?: string; addrNote?: string; lat?: number | null; lng?: number | null; name?: string; phone?: string; email?: string; pay?: PaymentMethod };
+const STORE = "zk_checkout";
+const TIPS = [0, 500, 1000];
+const HARD_STOPS: OrderErrorCode[] = ["paused", "delivery_off", "pickup_off", "closed", "too_late"];
+
+export function OrderPage({ settings: base, groups, online, now: serverNow }: { settings: OrderSettings; groups: MenuGroup[]; online: "stripe" | "demo"; now: number }) {
+  const { d, t, money, href, locale } = useI18n();
+  const o = d.order;
+  const cart = useCart();
+  const toast = useToast();
+  const router = useRouter();
+
+  /* ── what the kitchen switched a moment ago (pause, delay) without waiting for a page refresh ── */
+  const [live, setLive] = useState<Pick<OrderSettings, "delivery" | "pickup"> | null>(null);
+  const settings = useMemo(() => (live ? { ...base, ...live } : base), [base, live]);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/orders/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "pickup", lines: [] }) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { delivery?: OrderSettings["delivery"]; pickup?: OrderSettings["pickup"] } | null) => {
+          if (alive && j?.delivery && j.pickup) setLive({ delivery: j.delivery, pickup: j.pickup });
+        })
+        .catch(() => {});
+    void load();
+    const id = setInterval(() => document.visibilityState === "visible" && void load(), 25000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  /* ── the clock (first paint uses the server's, so the HTML matches) ── */
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  /* ── the form ── */
+  const [type, setType] = useState<OrderType>(base.delivery.enabled || !base.pickup.enabled ? "delivery" : "pickup");
+  const [addr, setAddr] = useState<Address>({ street: "", city: base.contact.city, note: "", lat: null, lng: null });
+  const [when, setWhen] = useState("asap");
+  const [later, setLater] = useState(false);
+  const [who, setWho] = useState({ name: "", phone: "", email: "" });
+  const [pay, setPay] = useState<PaymentMethod | null>(null);
+  const [tip, setTip] = useState(0);
+  const [note, setNote] = useState("");
+  const [tried, setTried] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [fail, setFail] = useState<OrderErrorCode | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [demoPay, setDemoPay] = useState(false);
+  const [restored, setRestored] = useState(false);
+
+  // what the guest typed last time (never the basket: the cart keeps that itself)
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE) ?? "{}") as Saved;
+      if (s.type === "delivery" || s.type === "pickup") setType(s.type);
+      setAddr((a) => ({ street: s.street ?? a.street, city: s.city || a.city, note: s.addrNote ?? a.note, lat: typeof s.lat === "number" ? s.lat : null, lng: typeof s.lng === "number" ? s.lng : null }));
+      setWho((w) => ({ name: s.name ?? w.name, phone: s.phone ?? w.phone, email: s.email ?? w.email }));
+      if (s.pay) setPay(s.pay);
+    } catch {}
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    const s: Saved = { type, street: addr.street, city: addr.city, addrNote: addr.note, lat: addr.lat, lng: addr.lng, name: who.name, phone: who.phone, email: who.email, pay: pay ?? undefined };
+    localStorage.setItem(STORE, JSON.stringify(s));
+  }, [restored, type, addr, who, pay]);
+
+  /* ── numbers ── */
+  const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  const quote = useMemo(() => computeQuote({ type, lines: cart.lines, lat: addr.lat, lng: addr.lng, tip }, settings, items, now), [type, cart.lines, addr.lat, addr.lng, tip, settings, items, now]);
+  const win = quote.window;
+  const located = typeof addr.lat === "number" && typeof addr.lng === "number";
+  const methods = settings.delivery.payments;
+  const paused = settings.delivery.paused;
+  const zones = settings.delivery.zones;
+
+  // keep the choices valid when the day moves on (a slot passes, a payment method is switched off)
+  useEffect(() => {
+    const wantSlot = later || !win.asap;
+    if (wantSlot && win.slots.length) {
+      if (!win.slots.some((s) => s.time === when)) setWhen(win.slots[0].time);
+    } else if (when !== "asap") setWhen("asap");
+    if (later && !win.slots.length) setLater(false);
+  }, [win.asap, win.slots, later, when]);
+  useEffect(() => {
+    if (!methods.length) return;
+    if (!pay || !methods.includes(pay)) setPay(methods[0]);
+  }, [methods, pay]);
+  // one kind of order may be switched off: move to the one that works
+  useEffect(() => {
+    if (type === "delivery" && !settings.delivery.enabled && settings.pickup.enabled) setType("pickup");
+    if (type === "pickup" && !settings.pickup.enabled && settings.delivery.enabled) setType("delivery");
+  }, [type, settings.delivery.enabled, settings.pickup.enabled]);
+
+  const bad = {
+    street: type === "delivery" && addr.street.trim().length < 2,
+    city: type === "delivery" && addr.city.trim().length < 2,
+    pin: type === "delivery" && (!located || !quote.zone),
+    name: who.name.trim().length < 2,
+    phone: !phoneOk(who.phone),
+    email: who.email.trim() !== "" && !emailOk(who.email),
+  };
+  const show = (k: keyof typeof bad) => tried && bad[k];
+  const hardStop = quote.problems.find((p) => HARD_STOPS.includes(p));
+  const empty = quote.lines.length === 0;
+  const amount = money(quote.total);
+
+  /* ── sending ── */
+  const send = async () => {
+    setSending(true);
+    setFail(null);
+    let leaving = false;
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type,
+          lines: quote.lines.map((l) => ({ itemId: l.itemId, variantId: l.variantId, qty: l.qty, note: l.note })),
+          address: type === "delivery" ? { street: addr.street.trim(), city: addr.city.trim(), note: addr.note.trim() || undefined, lat: addr.lat, lng: addr.lng } : undefined,
+          when,
+          customer: { name: who.name.trim(), phone: who.phone.trim(), email: who.email.trim() || undefined },
+          payment: pay,
+          tip: type === "delivery" ? tip : 0,
+          note: note.trim() || undefined,
+          locale,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { token?: string; payUrl?: string; code?: string };
+      if (!res.ok || !json.token) {
+        const code = orderErrorCodes.find((c) => c === json.code) ?? "server";
+        setFail(code);
+        setDemoPay(false);
+        toast(o.errors[code], { tone: "bad" });
+        return;
+      }
+      leaving = true;
+      cart.clear();
+      if (json.payUrl) {
+        toast(o.pay.redirect, { tone: "info", icon: "card" });
+        window.location.assign(json.payUrl);
+      } else router.push(`/track/${json.token}`);
+    } catch {
+      setFail("server");
+      setDemoPay(false);
+      toast(o.errors.server, { tone: "bad" });
+    } finally {
+      // on success the button stays busy until the tracking page takes over
+      if (!leaving) setSending(false);
+    }
+  };
+
+  const submit = () => {
+    if (sending) return;
+    setTried(true);
+    setFail(null);
+    if (Object.values(bad).some(Boolean)) {
+      toast(o.cta.fix, { tone: "bad" });
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>('#kasa [aria-invalid="true"], #kasa [data-invalid="true"]');
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    const stop = quote.problems[0];
+    if (stop) {
+      setFail(stop);
+      toast(o.errors[stop], { tone: "bad" });
+      return;
+    }
+    if (pay === "online" && online === "demo") return setDemoPay(true);
+    void send();
+  };
+
+  /* ── the phone's basket bar steps aside while the order button is on screen ── */
+  const cta = useRef<HTMLDivElement>(null);
+  const [ctaSeen, setCtaSeen] = useState(false);
+  useEffect(() => {
+    const el = cta.current;
+    if (!el) return;
+    // on screen, or already scrolled past (no basket bar over the footer)
+    let raf = 0;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setCtaSeen(el.getBoundingClientRect().top < window.innerHeight - 4));
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  const toCheckout = () => {
+    setSheet(false);
+    setTimeout(() => document.getElementById("kasa")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  const toMenu = () => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  /* ── today's state, in words ── */
+  const dayWord = (date: string) => {
+    const today = local(now).date;
+    return date === today ? d.common.open.today : date === addDays(today, 1) ? d.common.open.tomorrow : d.common.days.long[new Date(`${date}T12:00:00Z`).getUTCDay()];
+  };
+  const typicalLead = win.leadMin + (type === "delivery" && !quote.zone ? (zones[0]?.etaMin ?? 0) : 0);
+  const call = (
+    <a href={telHref(settings.contact.phone)} className="btn btn-ink">
+      <Icon name="phone" size={18} /> {fill(o.state.call, { phone: prettyPhone(settings.contact.phone) })}
+    </a>
+  );
+
+  const basketCard = (
+    <>
+      <BasketLines quote={quote} items={byId} />
+      {!empty && (
+        <div className="mt-4">
+          <Totals quote={quote} type={type} located={located} />
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {/* ───────────── what, where to ───────────── */}
+      <section data-theme="wine" className="section page-top !pb-10 lg:!pb-14">
+        <div className="wrap">
+          <p className="eyebrow opacity-80">{o.hero.eyebrow}</p>
+          <h1 className="display t-1 mt-3">
+            <span className="block">{type === "delivery" ? o.hero.deliveryA : o.hero.pickupA}</span>
+            <span className="block overflow-hidden pb-[0.12em]">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={type} className="block text-accent" initial={{ y: "70%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-70%", opacity: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+                  {type === "delivery" ? o.hero.deliveryB : o.hero.pickupB}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+          </h1>
+          <p className="lead mt-4 max-w-xl opacity-90">{type === "delivery" ? o.hero.lead : o.hero.leadPickup}</p>
+
+          <Segmented
+            className="mt-7"
+            value={type}
+            onChange={setType}
+            options={[
+              { value: "delivery", label: <TypeLabel icon="scooter" text={o.type.delivery} />, disabled: !settings.delivery.enabled },
+              { value: "pickup", label: <TypeLabel icon="bag" text={o.type.pickup} />, disabled: !settings.pickup.enabled },
+            ]}
+          />
+
+          <div className="mt-5 flex flex-wrap items-center gap-2" role="status">
+            {paused ? (
+              <span className="chip chip-accent">{o.state.paused}</span>
+            ) : win.asap ? (
+              <>
+                <span className="chip">
+                  <span className="dot dot-live" /> {fill(o.state.open, { time: win.closes ?? "" })}
+                </span>
+                <span className="chip">
+                  <Icon name="clock" size={14} /> {fill(type === "delivery" ? o.state.etaDelivery : o.state.etaPickup, { min: typicalLead })}
+                </span>
+                {type === "delivery" && <span className="chip">{fill(d.common.open.lastOrder, { time: settings.delivery.lastOrderTime })}</span>}
+              </>
+            ) : win.slots.length ? (
+              <span className="chip chip-accent !whitespace-normal">{win.open ? fill(o.state.open, { time: win.closes ?? "" }) : fill(o.state.preorder, { time: win.nextOpen?.time ?? "" })}</span>
+            ) : (
+              <>
+                <span className="chip chip-accent">{win.reason === "too_late" ? o.state.tooLate : o.state.closed}</span>
+                {win.nextOpen && <span className="chip !whitespace-normal">{fill(o.state.closedNext, { when: fill(d.common.open.opensAt, { day: dayWord(win.nextOpen.date), time: win.nextOpen.time }) })}</span>}
+              </>
+            )}
+            {!paused && settings.delivery.delayMin > 0 && (win.asap || win.slots.length > 0) && (
+              <span className="chip chip-accent">
+                <Icon name="fire" size={14} /> {fill(o.state.delay, { min: settings.delivery.delayMin })}
+              </span>
+            )}
+          </div>
+          {!settings.delivery.enabled && settings.pickup.enabled && <p className="mt-3 font-semibold">{o.state.deliveryOff}</p>}
+          {!settings.pickup.enabled && settings.delivery.enabled && <p className="mt-3 font-semibold">{o.state.pickupOff}</p>}
+
+          {paused && (
+            <div data-theme="cream" className="mt-6 flex flex-col gap-4 rounded-[var(--r-lg)] bg-bg p-5 text-fg sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-20 shrink-0">
+                  <Mascot mood="sleep" />
+                </div>
+                <p className="lead">{t(settings.delivery.pauseNote) || o.state.pausedText}</p>
+              </div>
+              {call}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ───────────── menu + checkout (+ the basket column on wide screens) ───────────── */}
+      <section data-theme="paper" className="section !py-0">
+        <div className="wrap lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-12 xl:gap-16">
+          <div className="min-w-0">
+            <div id="menu" className="scroll-mt-[var(--header-h)]">
+              <h2 className="display t-2 pb-4 pt-10">{o.menu.title}</h2>
+              <MenuList groups={groups} locked={paused} />
+            </div>
+
+            <div id="kasa" data-theme="cream" className="-mx-[var(--pad)] mt-14 scroll-mt-[var(--header-h)] bg-bg px-[var(--pad)] pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] pt-4 text-fg lg:mx-0 lg:mb-16 lg:rounded-[var(--r-xl)] lg:px-10 lg:pb-10">
+              {/* where */}
+              <Step title={type === "delivery" ? o.address.title : o.address.pickupTitle}>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {type === "delivery" ? (
+                    <motion.div key="delivery" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }}>
+                      <AddressBlock value={addr} onChange={setAddr} settings={settings} quote={quote} errors={{ street: show("street"), city: show("city"), pin: show("pin") }} onPickup={settings.pickup.enabled ? () => setType("pickup") : undefined} />
+                    </motion.div>
+                  ) : (
+                    <motion.div key="pickup" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }} className="card flex flex-wrap items-center justify-between gap-4 p-5">
+                      <div className="flex min-w-0 items-center gap-4">
+                        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+                          <Icon name="bag" size={24} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-lg font-bold leading-tight">
+                            {settings.name}, {settings.contact.street}
+                          </p>
+                          <p className="text-muted">
+                            {settings.contact.postal} {settings.contact.city} · {o.address.pickupText}
+                          </p>
+                        </div>
+                      </div>
+                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${settings.contact.lat},${settings.contact.lng}`} target="_blank" rel="noreferrer" className="btn btn-soft btn-sm">
+                        <Icon name="navigation" size={16} /> {o.address.directions}
+                      </a>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Step>
+
+              {/* when */}
+              <Step title={o.when.title}>
+                {win.asap || win.slots.length ? (
+                  <>
+                    <Segmented
+                      value={later || !win.asap ? "later" : "asap"}
+                      onChange={(v) => setLater(v === "later")}
+                      options={[
+                        { value: "asap", label: o.when.asap, disabled: !win.asap },
+                        { value: "later", label: o.when.later, disabled: !win.slots.length },
+                      ]}
+                    />
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {later || !win.asap ? (
+                        <motion.div key="slots" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4">
+                          <p className="mb-2 text-sm font-semibold text-muted">
+                            {o.when.pick} · {o.when.today}
+                          </p>
+                          <div className="no-scrollbar -mx-[var(--pad)] flex gap-2 overflow-x-auto px-[var(--pad)] pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="radiogroup" aria-label={o.when.pick}>
+                            {win.slots.map((s) => {
+                              const on = s.time === when;
+                              return (
+                                <button key={s.time} type="button" role="radio" aria-checked={on} onClick={() => setWhen(s.time)} className={`tnum relative min-h-12 shrink-0 rounded-full px-4 font-semibold transition-colors ${on ? "text-on-accent" : "bg-fg/7"}`}>
+                                  {on && <motion.span layoutId="slot" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                                  <span className="relative">{s.time}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      ) : (
+                        <motion.p key="asap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex items-center gap-2 text-lg">
+                          <Icon name="clock" size={20} className="text-accent" />
+                          <span>
+                            {o.when.asap} — <b className="tnum">{fill(o.when.asapHint, { min: typicalLead })}</b>
+                          </span>
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </>
+                ) : (
+                  <p className="rounded-2xl bg-fg/6 px-4 py-3 font-semibold">{win.reason === "too_late" ? o.when.none : o.state.closed}</p>
+                )}
+              </Step>
+
+              {/* who */}
+              <Step title={o.contact.title}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="field">
+                    <span>{d.common.form.name}</span>
+                    <input className={`input ${show("name") ? BAD : ""}`} value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} placeholder={o.contact.namePh} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" maxLength={60} aria-invalid={show("name") || undefined} />
+                    {show("name") && <small className="text-sm font-semibold text-bad">{o.contact.nameShort}</small>}
+                  </label>
+                  <label className="field">
+                    <span>{d.common.form.phone}</span>
+                    <input className={`input ${show("phone") ? BAD : ""}`} value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} type="tel" inputMode="tel" autoComplete="tel" placeholder="600 700 800" enterKeyHint="next" maxLength={24} aria-invalid={show("phone") || undefined} />
+                    {show("phone") ? <small className="text-sm font-semibold text-bad">{d.common.form.badPhone}</small> : <small className="text-sm text-muted">{o.contact.phoneHint}</small>}
+                  </label>
+                  <label className="field sm:col-span-2">
+                    <span>
+                      {d.common.form.email} · {d.common.form.optional}
+                    </span>
+                    <input className={`input ${show("email") ? BAD : ""}`} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="ty@example.com" enterKeyHint="next" maxLength={120} aria-invalid={show("email") || undefined} />
+                    {show("email") ? <small className="text-sm font-semibold text-bad">{d.common.form.badEmail}</small> : <small className="text-sm text-muted">{o.contact.emailHint}</small>}
+                  </label>
+                </div>
+              </Step>
+
+              {/* how to pay */}
+              <Step title={o.pay.title}>
+                <div className="flex flex-col gap-2" role="radiogroup" aria-label={o.pay.title}>
+                  {methods.map((m) => {
+                    const on = pay === m;
+                    const title = m === "cash" ? o.pay.cash : m === "card_on_delivery" ? o.pay.card : o.pay.online;
+                    const hint = m === "cash" ? (type === "delivery" ? o.pay.cashDelivery : o.pay.cashPickup) : m === "card_on_delivery" ? (type === "delivery" ? o.pay.cardDelivery : o.pay.cardPickup) : o.pay.onlineHint;
+                    return (
+                      <button key={m} type="button" role="radio" aria-checked={on} onClick={() => setPay(m)} className={`relative flex min-h-[4.25rem] items-center gap-3.5 rounded-[var(--r-md)] px-4 py-3 text-left transition-colors ${on ? "text-on-accent" : "bg-card shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>
+                        {on && <motion.span layoutId="pay" className="absolute inset-0 rounded-[var(--r-md)] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                        <span className={`relative grid size-11 shrink-0 place-items-center rounded-full ${on ? "bg-on-accent/15" : "bg-fg/7"}`}>
+                          <Icon name={paymentIcon[m]} size={21} />
+                        </span>
+                        <span className="relative min-w-0 flex-1">
+                          <span className="block text-[1.05rem] font-bold leading-tight">{title}</span>
+                          <span className={`block text-sm ${on ? "opacity-85" : "text-muted"}`}>{hint}</span>
+                          {m === "online" && online === "demo" && <span className={`mt-0.5 block text-sm font-semibold ${on ? "" : "text-accent"}`}>{o.pay.onlineDemo}</span>}
+                        </span>
+                        <span className={`relative grid size-6 shrink-0 place-items-center rounded-full ${on ? "bg-on-accent text-accent" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Step>
+
+              {/* tip */}
+              {type === "delivery" && (
+                <Step title={o.tip.title} hint={o.tip.hint}>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={o.tip.title}>
+                    {TIPS.map((v) => {
+                      const on = tip === v;
+                      return (
+                        <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setTip(v)} className={`tnum relative min-h-12 rounded-full px-5 font-semibold transition-colors ${on ? "text-on-accent" : "bg-fg/7"}`}>
+                          {on && <motion.span layoutId="tip" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                          <span className="relative">{v ? money(v) : o.tip.none}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Step>
+              )}
+
+              {/* note */}
+              <Step title={o.note.label}>
+                <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={o.note.ph} maxLength={400} rows={2} aria-label={o.note.label} />
+              </Step>
+
+              {/* the bill and the button */}
+              <div className="border-t border-line pt-7">
+                <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
+                  <h3 className="display t-3">{o.summary.title}</h3>
+                  {!empty && (
+                    <button type="button" onClick={() => setSheet(true)} className="btn btn-soft btn-sm">
+                      <Icon name="edit" size={15} /> {o.summary.edit}
+                    </button>
+                  )}
+                </div>
+                {empty && quote.gone.length === 0 ? (
+                  <div className="flex items-center gap-4 rounded-[var(--r-md)] bg-fg/6 p-4">
+                    <div className="w-20 shrink-0">
+                      <Mascot mood="shy" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="display t-4">{o.basket.emptyTitle}</p>
+                      <p className="text-muted">{o.basket.emptyText}</p>
+                      <button type="button" onClick={toMenu} className="btn btn-sm mt-3">
+                        {d.common.cta.menu}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <ul className="mb-4 lg:hidden">
+                      {quote.lines.map((l) => {
+                        const item = byId.get(l.itemId);
+                        const label = item?.variants?.find((v) => v.id === l.variantId);
+                        return (
+                          <li key={l.key} className="flex items-baseline gap-2.5 py-1">
+                            <span className="tnum shrink-0 font-bold">{l.qty}×</span>
+                            <span className="min-w-0 flex-1">
+                              {item ? t(item.name) : l.name}
+                              {(label || item?.size) && <span className="text-muted"> · {label ? t(label.label) : item?.size}</span>}
+                            </span>
+                            <span className="tnum shrink-0 text-muted">{money(l.unitPrice * l.qty)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {quote.gone.length > 0 && (
+                      <p className="mb-4 flex items-start gap-2 rounded-2xl bg-bad/12 px-3.5 py-2.5 text-sm font-semibold text-bad lg:hidden">
+                        <Icon name="alert" size={17} className="mt-0.5 shrink-0" /> {o.errors[quote.gone[0].reason]}
+                      </p>
+                    )}
+                    <Totals quote={quote} type={type} located={located} />
+                  </>
+                )}
+
+                <div ref={cta} className="mt-6">
+                  <AnimatePresence initial={false}>
+                    {fail && !hardStop && (
+                      <motion.p key={fail} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-3 flex items-start gap-2.5 rounded-2xl bg-bad/12 px-4 py-3 font-semibold text-bad" role="alert">
+                        <Icon name="alert" size={19} className="mt-0.5 shrink-0" /> {o.errors[fail]}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                  {hardStop ? (
+                    <div className="flex flex-col gap-3 rounded-[var(--r-md)] bg-fg/6 p-4" role="status">
+                      <p className="text-lg font-semibold">{o.errors[hardStop]}</p>
+                      <div>{call}</div>
+                    </div>
+                  ) : (
+                    !(empty && quote.gone.length === 0) && (
+                      <>
+                        <button type="button" onClick={submit} disabled={sending} className="btn btn-lg btn-block !min-h-[4.25rem] !text-[1.15rem]">
+                          {sending ? (
+                            <>
+                              <Dots /> <span className="sr-only">{o.cta.sending}</span>
+                            </>
+                          ) : (
+                            fill(pay === "online" ? o.cta.pay : o.cta.order, { amount })
+                          )}
+                        </button>
+                        <p className="mt-3 text-center text-sm text-muted">
+                          <Rich
+                            text={o.consent}
+                            parts={{
+                              terms: (
+                                <Link href={href("/regulamin")} className="font-semibold underline underline-offset-2">
+                                  {d.common.form.terms}
+                                </Link>
+                              ),
+                              privacy: (
+                                <Link href={href("/prywatnosc")} className="font-semibold underline underline-offset-2">
+                                  {d.common.form.privacy}
+                                </Link>
+                              ),
+                            }}
+                          />
+                        </p>
+                      </>
+                    )
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* wide screens: the basket rides along on the right */}
+          <aside className="hidden lg:block" aria-label={o.basket.title}>
+            <div className="sticky top-[calc(var(--header-h)+1.5rem)] my-10">
+              <div className="card flex max-h-[calc(100dvh-var(--header-h)-3rem)] flex-col p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="display t-3">{o.basket.title}</h2>
+                  {cart.count > 0 && <span className="chip chip-accent tnum">{fill(o.basket.pieces, { n: cart.count })}</span>}
+                </div>
+                <div className="no-scrollbar -mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1" data-lenis-prevent>
+                  {basketCard}
+                </div>
+                {!empty && !ctaSeen && (
+                  <button type="button" onClick={toCheckout} className="btn btn-block mt-5">
+                    {o.basket.toCheckout} <Icon name="arrow" size={18} />
+                  </button>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* phones: the basket bar */}
+      <AnimatePresence>
+        {cart.ready && cart.count > 0 && !ctaSeen && !sheet && (
+          <motion.div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 lg:hidden" initial={{ y: 110, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 110, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}>
+            <button type="button" data-theme="ink" onClick={() => setSheet(true)} className="flex min-h-16 w-full items-center gap-3 rounded-[1.6rem] bg-bg pl-3 pr-5 text-left text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] active:scale-[0.985]">
+              <span className="tnum grid size-11 shrink-0 place-items-center rounded-full bg-accent text-lg font-bold text-on-accent">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span key={cart.count} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}>
+                    {cart.count}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              <span className="flex-1 text-[1.05rem] font-bold">{o.basket.bar}</span>
+              <span className="tnum text-[1.05rem] font-bold">{amount}</span>
+              <Icon name="chevron" size={18} className="-rotate-90 opacity-70" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Sheet
+        open={sheet}
+        onClose={() => setSheet(false)}
+        title={o.basket.title}
+        footer={
+          !empty ? (
+            <button type="button" onClick={toCheckout} className="btn btn-lg btn-block">
+              {o.basket.toCheckout} · {amount}
+            </button>
+          ) : undefined
+        }
+      >
+        {basketCard}
+        {cart.count > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              cart.clear();
+              setSheet(false);
+            }}
+            className="btn btn-ghost btn-sm mt-5"
+          >
+            <Icon name="trash" size={15} /> {o.basket.clear}
+          </button>
+        )}
+      </Sheet>
+
+      <DemoPaySheet open={demoPay} onClose={() => setDemoPay(false)} amount={amount} busy={sending} onPay={() => void send()} />
+    </>
+  );
+}
+
+function TypeLabel({ icon, text }: { icon: "scooter" | "bag"; text: string }) {
+  return (
+    <>
+      <Icon name={icon} size={18} /> {text}
+    </>
+  );
+}
+
+function Step({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-line py-7 first:border-0">
+      <h3 className="display t-3">{title}</h3>
+      {hint && <p className="mt-1 text-muted">{hint}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+/** "… akceptujesz {terms} i {privacy}." with real links in place of the markers */
+function Rich({ text, parts }: { text: string; parts: Record<string, ReactNode> }) {
+  return (
+    <>
+      {text.split(/(\{\w+\})/).map((chunk, i) => {
+        const key = /^\{(\w+)\}$/.exec(chunk)?.[1];
+        return <Fragment key={i}>{key && parts[key] ? parts[key] : chunk}</Fragment>;
+      })}
+    </>
+  );
+}

@@ -1,0 +1,12 @@
+node_modules
+.next
+.data
+.capture
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.claude
+.vercel
+*.log
+__pycache__/
+*.pyc
