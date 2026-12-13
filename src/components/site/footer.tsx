@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { LangSwitch } from "./header";
 import { Logo } from "./logo";
 
-/** The castle wall at the end of every page: battlements on top, the knight on guard. */
+/** The castle wall at the end of every page: battlements on top. */
 export function Footer({ settings, d, locale }: { settings: Settings; d: Dict; locale: Locale }) {
   const c = settings.contact;
   const f = d.common.footer;

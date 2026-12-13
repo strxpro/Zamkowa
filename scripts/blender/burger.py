@@ -409,6 +409,7 @@ def build(slug):
         elif layer == "sauce_cranberry":
             z = sauce(z, root, rs, C(0.50, 0.03, 0.08), C(0.66, 0.06, 0.12), seed=27, drips=7, length=0.30, R=0.9)
         bpy.context.view_layer.update()
+        kit.mark(layer)  # what this step made is one part of the burger (layers.py takes it apart)
     return root
 
 

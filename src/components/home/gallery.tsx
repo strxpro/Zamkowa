@@ -50,10 +50,7 @@ export function Gallery({ shots }: { shots: Shot[] }) {
   return (
     <section data-theme="ink" className="section brick overflow-hidden">
       <div className="wrap [--frame:var(--c-oak)]">
-        <p className="eyebrow text-accent" data-reveal>
-          {d.home.gallery.eyebrow}
-        </p>
-        <h2 className="display t-1 mt-3" data-reveal>
+        <h2 className="display t-1" data-reveal>
           <Accent>{d.home.gallery.title}</Accent>
         </h2>
 

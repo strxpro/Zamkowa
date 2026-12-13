@@ -47,7 +47,6 @@ export const planWords = {
 
 const pl = {
   meta: { title: "Rezerwacja stolika", description: "Wybierz dzień, godzinę i swój stolik na planie sali. Dostępność widzisz na żywo." },
-  eyebrow: "Rezerwacja online",
   stepOf: "Krok {n} z 3",
   forms: { guests: ["osoba", "osoby", "osób"], seats: planWords.pl.seats },
   and: "i",
@@ -198,7 +197,6 @@ const pl = {
 
 const en: typeof pl = {
   meta: { title: "Book a table", description: "Pick a day, a time and your own table on the floor plan. Availability is live." },
-  eyebrow: "Online booking",
   stepOf: "Step {n} of 3",
   forms: { guests: ["guest", "guests", "guests"], seats: planWords.en.seats },
   and: "and",
@@ -348,7 +346,6 @@ const en: typeof pl = {
 
 const it: typeof pl = {
   meta: { title: "Prenota un tavolo", description: "Scegli il giorno, l'ora e il tuo tavolo sulla pianta della sala. La disponibilità è in tempo reale." },
-  eyebrow: "Prenotazione online",
   stepOf: "Passo {n} di 3",
   forms: { guests: ["persona", "persone", "persone"], seats: planWords.it.seats },
   and: "e",

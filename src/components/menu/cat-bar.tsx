@@ -69,11 +69,8 @@ export function CatBar({ cats, active, onPick, className = "" }: { cats: Cat[]; 
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
             <Icon name="grid" size={18} />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[0.72rem] font-semibold uppercase leading-none tracking-[0.14em] text-muted">{d.menu.categories}</span>
-            <span key={now.id} className="cat-now mt-1 block truncate text-[1.08rem] font-semibold leading-none">
-              {now.name}
-            </span>
+          <span key={now.id} className="cat-now block min-w-0 flex-1 truncate text-[1.15rem] font-semibold leading-tight">
+            {now.name}
           </span>
           <span className="tnum rounded-full bg-fg/12 px-2.5 py-1 text-sm font-semibold">{now.count}</span>
           <Icon name="chevronDown" size={18} className="shrink-0 opacity-70" />

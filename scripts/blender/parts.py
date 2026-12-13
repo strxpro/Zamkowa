@@ -333,7 +333,13 @@ def write_manifest(out):
     steps = ("dough", "cheese", "sauce")  # the build-up layers: the two every pizza has first, then the sauces
     layers = sorted(keys("layer-"), key=lambda k: (steps.index(k.split("-")[0]) if k.split("-")[0] in steps else 9, k))
     data = dict(size=size, pizza=dict(bases=keys("base-"), layers=layers, toppings=keys("top-")))
+    try:
+        import layers as dish_layers  # the other dishes in layers (layers.py), one entry per folder
+        data["dishes"] = dish_layers.manifest(root)
+    except ImportError:
+        data["dishes"] = {}
     with open(os.path.join(root, "manifest.json"), "w") as fh:
         json.dump(data, fh, indent=1)
         fh.write("\n")
-    print("parts manifest: %d bases, %d layers, %d toppings" % tuple(len(v) for v in data["pizza"].values()))
+    print("parts manifest: %d bases, %d layers, %d toppings, %d dishes in layers" %
+          (tuple(len(v) for v in data["pizza"].values()) + (len(data["dishes"]),)))

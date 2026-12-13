@@ -1,0 +1,1 @@
+{"view": "side", "size": 900, "box": [0.3178, 0.2911, 0.6822, 0.5233], "layers": [{"file": "glass", "name": "wineGlass", "level": 0, "box": [0.3056, 0.0633, 0.6944, 0.8367]}, {"file": "wine", "name": "wine", "level": 1, "box": [0.3167, 0.2911, 0.6833, 0.5233]}, {"file": "glass-front", "name": null, "level": 0, "box": [0.3589, 0.3, 0.4167, 0.4978]}]}

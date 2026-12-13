@@ -11,7 +11,7 @@ import { longDate, prettyPhone, telHref } from "@/lib/util";
 import type { Booked } from "./shared";
 
 /**
- * The result screen: the check draws itself, the knight jumps, the booking code comes in big.
+ * The result screen: the check draws itself, the booking code comes in big.
  * Wording depends on whether the booking is already confirmed (autoConfirm) or waits for the owner.
  */
 export function Done({ booked, phone, onAgain }: { booked: Booked; phone: string; onAgain: () => void }) {

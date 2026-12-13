@@ -102,7 +102,7 @@ function Card({ review: r, index, roomy = false }: { review: WallReview; index: 
       </p>
 
       {r.reply?.text && (
-        <div className="relative mt-5 rounded-[1.25rem] bg-fg/8 p-4">
+        <div className="relative mt-5 rounded-lg bg-fg/8 p-4">
           <p className="eyebrow flex items-center gap-2 text-muted">
             <span className="dot text-accent" />
             {d.reviews.list.reply}

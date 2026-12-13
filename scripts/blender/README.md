@@ -16,16 +16,18 @@ python -m venv venv && ./venv/bin/pip install bpy numpy pillow
 
 ```bash
 python scripts/blender/render_all.py --list                    # lista zadań z rozmiarem i próbkami
-python scripts/blender/render_all.py                           # wszystko (ok. 55 min na 4 rdzeniach, w tym warstwy 20)
+python scripts/blender/render_all.py                           # wszystko (ok. 80 min na 4 rdzeniach, w tym warstwy pizzy 20 i części dań 26)
 python scripts/blender/render_all.py --only pizza/prosciutto   # jeden obrazek
 python scripts/blender/render_all.py --only pizza              # wszystkie pizze z góry
-python scripts/blender/render_all.py --only burger,castle      # kilka grup naraz
+python scripts/blender/render_all.py --only burger,salad       # kilka grup naraz
 python scripts/blender/render_all.py --only seq/pizza --frames 0,24,47   # wybrane klatki sekwencji
 python scripts/blender/render_all.py --only hero-pizza --samples 96 --size 2000
 python scripts/blender/render_all.py --manifest                # tylko odśwież manifest.json
 python scripts/blender/render_all.py --only brick              # ceglana ściana na tła (public/media/brick)
 python scripts/blender/render_all.py --only parts              # pizza w warstwach (spody, etapy, dodatki)
 python scripts/blender/render_all.py --only parts/top-salami   # jedna warstwa
+python scripts/blender/render_all.py --only layers             # burgery i dania w częściach (do rozkładania w karcie dania)
+python scripts/blender/render_all.py --only layers/burger      # pięć burgerów; layers/salad: jedno danie
 ```
 
 Przydatne opcje: `--skip <klucze>`, `--skip-existing` (pomija gotowe pliki), `--out <katalog>`
@@ -40,8 +42,8 @@ Przydatne opcje: `--skip <klucze>`, `--skip-existing` (pomija gotowe pliki), `--
 | `scenes.py` | pizza z góry, hero na desce, sekwencja „exploded view” |
 | `parts.py` | pizza w warstwach do składania w przeglądarce: spody, etapy (ciasto, sos, ser), osobno każdy dodatek |
 | `burger.py` | pięć burgerów (`RECIPES`) |
-| `castle.py` | zamek i jego obrót 360° |
 | `stills.py` | makarony, sałatka, pita, zestaw dla dzieci, frytki, napoje |
+| `layers.py` | burgery i dania z `stills.py` rozłożone na części: bułka, mięso, ser…, talerz, makaron, sos…, szklanka, napój |
 | `brick.py` | bezszwowy kafel ceglanej ściany 1040 × 1050 px: `red`, `relief`, `normal`, `height` |
 | `render_all.py` | lista zadań, render całości lub wybranych kluczy, `manifest.json` |
 
@@ -90,6 +92,43 @@ w `pizza.py` „pepper”), `pepper_red`, `salami_spicy`, `yellow_pool`.
 Nowy dodatek: generator w `TOPPINGS` w `pizza.py`, wpis w `TOPS` w `parts.py` (generator, liczba sztuk, opcje),
 potem `render_all.py --only parts/top-<klucz>`. Manifest odświeża się sam.
 
+## Dania w częściach (`layers.py`)
+
+W karcie dania stuknięcie w burgera, makaron czy napój rozkłada go na części i składa z powrotem (`DishApart`
+w `src/components/site/explode.tsx`). Części leżą w `public/media/3d/parts/<klucz>/`, gdzie `<klucz>` to ścieżka
+całego renderu bez rozszerzenia: `burger/wolowy`, `salad`, `beer`. Strona znajduje je po adresie obrazka dania
+(`dishLayers()` w `src/lib/parts.ts`), więc w danych dania nic się nie zmienia: obrazek wybrany w panelu
+przynosi swoje części ze sobą.
+
+| Plik | Co na nim jest |
+| --- | --- |
+| `<część>.webp` | jedna część, cała (także to, co w daniu zasłaniają inne), bez cienia na stole |
+| `<część>-front.webp` | tylko dla naczynia, które coś trzyma (miska, szklanka, rożek, pita): jego przednia ścianka, rysowana na końcu, żeby zawartość wychodziła ze środka |
+| `shadow.webp` | sam cień całego dania na stole |
+| `layers.json` | kolejność rysowania, nazwy, poziomy i ramki części; `render_all.py` zbiera to do `parts/manifest.json` pod kluczem `dishes` |
+
+Scena, kamera, światło i obróbka są te same co w całym renderze (`burger.scene`, `stills.scene`), więc każdy plik
+jest z nim zgodny piksel w piksel. Budujące funkcje mówią tylko, które obiekty należą do której części:
+`kit.mark("<nazwa>")` po każdym kroku. Opis dania to wpis w `DISHES` w `layers.py`: widok (`side`: z boku,
+`plate`: z góry) i lista części w kolejności rysowania, każda z nazwą pliku, kluczem nazwy na stronie
+(`d.menu.apart.parts` w `src/lib/dict/menu.ts`; `None` = bez podpisu) i znacznikami `kit.mark`. `level` mówi, jak
+wysoko część odlatuje (0 zostaje na stole; domyślnie o jeden wyżej niż poprzednia), `front=True` oznacza naczynie,
+`cut=True` część, z której zostaje tylko to, co widać zza niższych (lód w szklance).
+
+Część jest oświetlona tak, jak wygląda po rozłożeniu: pozostałe są niewidoczne dla kamery, ale stoją wokół niej
+rozsunięte (`LIFT` na poziom) i rzucają miękkie cienie. Dlatego stos części jest jaśniejszy niż cały render
+(w złożonym daniu części zasłaniają sobie światło), a strona w spoczynku pokazuje cały render i podmienia go
+na części w chwili startu (100 ms, pod dociśnięciem). Obrazek kontrolny całego dania z tego samego przebiegu:
+`LAYERS_WHOLE=1 python scripts/blender/render_all.py --only layers/<klucz> --out <katalog roboczy>` zapisuje
+dodatkowo `whole.webp` (strona go nie używa).
+
+Nazwy części opisują to, co widać na obrazku. Obrazki, które stoją w karcie za kilka dań naraz (`pasta-penne`,
+`pasta-spaghetti`, `salad`, `pita`, `coffee`, `beer`, `wine`), mają nazwy ogólne, prawdziwe dla każdego z nich
+(„sos”, „dodatki”, „napój”), nie nazwy konkretnych składników.
+
+Nowe danie w częściach: `kit.mark(...)` w funkcji, która je buduje, wpis w `DISHES`, nazwy w trzech językach
+w `d.menu.apart.parts`, potem `render_all.py --only layers/<klucz>`. Manifest odświeża się sam.
+
 ## Ustawienia renderu
 
 Cycles (CPU), AgX „Medium High Contrast”, odszumianie OpenImageDenoise, próbkowanie adaptacyjne.
@@ -97,6 +136,9 @@ Pizze 900 px / 20 próbek, hero 1600 px / 48, klatki sekwencji 720 px / 14, burg
 (napoje 40), zamek 1400 px / 32. Po renderze: lekkie podbicie nasycenia i kontrastu, porządki w kanale alfa
 (miękki cień, który nigdy nie jest ucięty przez kadr), WebP jakość 88, alfa bezstratna.
 Warstwy pizzy (`parts.py`): 900 px / 20 próbek jak pizze, WebP jakość 86 (dodatki do 48 KB, cały zestaw ok. 1,6 MB).
+Części dań (`layers.py`): 900 px, próbki jak w całym renderze dania (24, napoje 40), WebP jakość 86, alfa bezstratna;
+część 4–90 KB, cień 3–27 KB, danie 60–160 KB, wszystkie szesnaście ok. 1,7 MB. Jedno danie renderuje się
+75–150 s (cały render do ramki i cienia, potem po jednym renderze na część), komplet ok. 26 min.
 
 ## Ceglana ściana (tła strony)
 

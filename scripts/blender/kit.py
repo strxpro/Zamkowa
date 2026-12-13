@@ -87,6 +87,8 @@ def reset(samples=64, look="AgX - Medium High Contrast", exposure=0.0):
     global SHADOW_FADE, ALPHA_DENOISE
     SHADOW_FADE = 0.0
     ALPHA_DENOISE = 0
+    PARTS.clear()
+    _MARKED.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -159,6 +161,21 @@ def empty(name, parent=None, loc=(0, 0, 0)):
     e = bpy.data.objects.new(name, None)
     e.location = loc
     return link(e, parent)
+
+
+PARTS = {}       # part key -> its objects, in the order the scene was built (see mark)
+_MARKED = set()  # names of the objects that already belong to a part
+
+
+def mark(key):
+    """Everything put into the scene since the last mark() is the part `key` (calls may share a key).
+
+    The whole renders do not care; layers.py reads PARTS to render a dish part by part."""
+    new = [o for o in bpy.context.scene.collection.objects
+           if o.type in {"MESH", "CURVE", "META"} and o.name != "Catcher" and o.name not in _MARKED]
+    _MARKED.update(o.name for o in new)
+    PARTS.setdefault(key, []).extend(new)
+    return new
 
 
 def look_at(obj, target):
@@ -884,10 +901,13 @@ SHADOW_FADE = 0.0   # >0: fade the catcher shadow with distance from the object 
 ALPHA_DENOISE = 0   # odd kernel size >0: median-filter the alpha channel (see-through materials render grainy)
 
 
-def clean_alpha(im, thr=0.03, edge=0.05, step=2):
+def clean_alpha(im, thr=0.03, edge=0.05, step=2, near=None):
     """Tidy the alpha channel: drop the barely visible shadow haze, fade the shadow out
     near the frame edges (so it never looks cut off) and lightly quantise the
-    semi-transparent values (much smaller file, no visible banding)."""
+    semi-transparent values (much smaller file, no visible banding).
+
+    near: alpha (0..1 array) of the picture whose objects the shadow belongs to, for a picture that
+    holds the shadow alone (layers.py); by default the picture's own alpha says where the object is."""
     from PIL import Image
     im = im.convert("RGBA")
     if ALPHA_DENOISE:
@@ -906,7 +926,7 @@ def clean_alpha(im, thr=0.03, edge=0.05, step=2):
     f = f * f * (3 - 2 * f)
     if SHADOW_FADE > 0:
         from PIL import ImageFilter
-        mask = Image.fromarray(((al > 0.9) * 255).astype(np.uint8))
+        mask = Image.fromarray((((al if near is None else near) > 0.9) * 255).astype(np.uint8))
         prox = np.asarray(mask.filter(ImageFilter.GaussianBlur(SHADOW_FADE * wd))).astype(np.float32) / 255.0
         pf = np.clip((prox - 0.02) / 0.33, 0, 1)
         f = f * pf * pf * (3 - 2 * pf)

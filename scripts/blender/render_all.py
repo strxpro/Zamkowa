@@ -11,6 +11,8 @@ Examples:
     python render_all.py --only brick            # the brick-wall background tile (public/media/brick, see brick.py)
     python render_all.py --only parts            # the pizza in layers (bases, build-up, one layer per topping)
     python render_all.py --only parts/top-salami # one layer
+    python render_all.py --only layers           # every other dish in layers (burgers, pasta, salad, drinks …)
+    python render_all.py --only layers/burger    # the five burgers; layers/salad: one dish
 """
 import argparse
 import json
@@ -54,23 +56,24 @@ def jobs():
     except ImportError:
         pass
     try:
-        import castle
-        add("castle", castle.scene, 1400, 32, 300)
-    except ImportError:
-        castle = None
-    try:
         import stills
         for name in stills.ORDER:
             add(name, lambda name=name: stills.scene(name), 900, stills.SAMPLES.get(name, 24), 150)
     except ImportError:
         pass
-    if castle is not None:
-        add("seq/castle", castle.seq_setup, 720, 14, 60, frames=36, pose=castle.seq_pose)
     try:
         import parts
         for name in parts.ORDER:
             add("parts/" + name, None, parts.SIZE, parts.SAMPLES, parts.max_kb(name), file="parts/pizza/" + name,
                 render=lambda path, size, spp, mb, name=name: parts.render(name, path, size, spp, mb))
+    except ImportError:
+        pass
+    try:
+        import layers
+        for dish in layers.ORDER:
+            # one job writes every file of the dish (its parts, its shadow, the whole it rests as)
+            add("layers/" + dish, None, layers.SIZE, layers.samples(dish), 150, file="parts/%s/shadow" % dish,
+                render=lambda path, size, spp, mb, dish=dish: layers.render(dish, os.path.dirname(path), size, spp))
     except ImportError:
         pass
     return J

@@ -2,10 +2,12 @@
  * The pizza taken apart into 3D layers (scripts/blender/parts.py → public/media/3d/parts/): a plain
  * base per sauce and one picture per topping, all pixel-registered, so stacking them in the browser
  * reads as one render. A pizza the owner makes up in the panel gets its picture this way.
+ * Every other dish with a 3D picture has its own set of parts (scripts/blender/layers.py → parts/<dish>/),
+ * found from the address of its picture: see dishLayers.
  * Safe to import in client components.
  */
 import manifest from "../../public/media/3d/parts/manifest.json";
-import type { DishArt } from "./types";
+import type { DishArt, MenuItem } from "./types";
 
 export const PIZZA_BASES: readonly string[] = manifest.pizza.bases;
 export const PIZZA_TOPPINGS: readonly string[] = manifest.pizza.toppings;
@@ -106,3 +108,43 @@ export const TOPPING_NAMES: Record<string, string> = {
   tuna: "tuńczyk",
   yellow_pool: "żółty ser",
 };
+
+/* ───────────────────────── every other dish in parts ───────────────────────── */
+
+/** left, top, right, bottom of something in the square picture, as fractions of its side */
+export type PartBox = readonly [number, number, number, number];
+/** One part of a dish: its picture, the key of its name in d.menu.apart.parts (null: it has none), how many steps it rises when the dish comes apart (0 stays on the table), where it is in the picture. */
+export type DishLayer = { src: string; name: string | null; level: number; box: PartBox };
+/**
+ * A dish taken apart. `whole` is the dish's own picture, the one render the lists show: it is what
+ * rests on screen. `layers` are in drawing order, bottom-up: laid on `shadow` (the dish's shadow on
+ * the table, alone) they give the dish again, lit as it is when its parts float, so with softer
+ * shadows than in `whole`. `view` says how it was shot: from the side (a burger, a glass) or from
+ * above (a plate, a bowl); `box` is where the dish stands in the picture, without its shadow.
+ */
+export type DishParts = { key: string; view: "side" | "plate"; box: PartBox; whole: string; shadow: string; layers: DishLayer[] };
+
+type RawDish = { view: string; box: number[]; layers: { file: string; name: string | null; level: number; box: number[] }[] };
+const DISHES: Record<string, RawDish | undefined> = manifest.dishes;
+const box4 = (b: number[]): PartBox => [b[0] ?? 0, b[1] ?? 0, b[2] ?? 1, b[3] ?? 1];
+
+/**
+ * The parts of a dish that is not a pizza, found from its 3D picture (`/media/3d/burger/wolowy.webp` →
+ * `parts/burger/wolowy/`); null when the picture has not been rendered in parts. Nothing is stored
+ * with the dish: a picture chosen in the panel brings its parts along.
+ */
+export function dishLayers(item: Pick<MenuItem, "image"> | null | undefined): DishParts | null {
+  const image = item?.image ?? "";
+  const m = /^\/media\/3d\/(.+)\.webp$/.exec(image);
+  const raw = m ? DISHES[m[1]] : undefined;
+  if (!m || !raw || raw.layers.length < 2) return null;
+  const at = (file: string) => `/media/3d/parts/${m[1]}/${file}.webp`;
+  return {
+    key: m[1],
+    view: raw.view === "plate" ? "plate" : "side",
+    box: box4(raw.box),
+    whole: image,
+    shadow: at("shadow"),
+    layers: raw.layers.map((l) => ({ src: at(l.file), name: l.name, level: l.level, box: box4(l.box) })),
+  };
+}

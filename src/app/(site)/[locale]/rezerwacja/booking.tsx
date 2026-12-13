@@ -104,8 +104,7 @@ export function Booking({ settings, tables }: { settings: BookingSettings; table
           <div className="w-36">
             <Mark mood="wave" />
           </div>
-          <p className="eyebrow mt-6 text-muted">{r.eyebrow}</p>
-          <h1 className="display t-1 mt-3">{r.off.title}</h1>
+          <h1 className="display t-1 mt-6">{r.off.title}</h1>
           <p className="lead mt-5 max-w-xl text-muted">{r.off.text}</p>
           <a href={telHref(settings.phone)} className="btn btn-lg mt-8">
             <Icon name="phone" size={22} /> {prettyPhone(settings.phone)}
@@ -129,9 +128,7 @@ export function Booking({ settings, tables }: { settings: BookingSettings; table
         <div className="mx-auto max-w-3xl">
           {step < 4 && (
             <div className="flex items-center justify-between gap-4">
-              <p className="eyebrow text-muted">
-                {r.eyebrow} · {fill(r.stepOf, { n: step })}
-              </p>
+              <p className="eyebrow text-muted">{fill(r.stepOf, { n: step })}</p>
               <div className="flex items-center gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}>
                 {[1, 2, 3].map((n) => (
                   <motion.span key={n} layout={!still} transition={{ type: "spring", stiffness: 420, damping: 32 }} className={`h-1.5 rounded-full ${n <= step ? "bg-accent" : "bg-fg/20"}`} style={{ width: n === step ? 30 : 10 }} />

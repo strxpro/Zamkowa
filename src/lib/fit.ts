@@ -17,8 +17,8 @@ const ITALIC = [
 const WORD_SPACING = 0.07;
 const AT = new Map([...KEYS].map((ch, i) => [ch, i]));
 
-/** accents do not change an advance: ą is as wide as a */
-const bare = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L");
+/** accents do not change an advance: ą is as wide as a; a no-break space is a space */
+const bare = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").replace(/\u00a0/g, " ");
 
 /** `tracking` is the letter-spacing the line is set with, in em (the italic accent has its own) */
 export function lineEm(text: string, italic = false, tracking = italic ? -0.03 : -0.05): number {

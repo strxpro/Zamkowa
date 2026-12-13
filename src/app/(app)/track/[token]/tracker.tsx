@@ -28,7 +28,7 @@ function phaseOf(v: TrackView): Phase {
   return v.status;
 }
 
-/** colour of the screen, the knight's mood and how far the rail is filled (index of the reached step) */
+/** colour of the screen, the mark's mood and how far the rail is filled (index of the reached step) */
 const look: Record<Phase, { theme: string; mood: Mood; step: number }> = {
   new: { theme: "cream", mood: "idle", step: -1 },
   unpaid: { theme: "cream", mood: "shy", step: -1 },
@@ -236,7 +236,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
             ) : null}
           </motion.div>
 
-          {/* map while the driver is on the way; the knight keeps you company otherwise */}
+          {/* map while the driver is on the way; the mark stands in otherwise */}
           <AnimatePresence mode="popLayout" initial={false}>
             {showMap ? (
               <motion.div key="map" layout className="relative mt-7 h-[46dvh] min-h-[300px] overflow-hidden rounded-[var(--r-lg)] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.6)] lg:h-auto lg:min-h-[340px] lg:flex-1" initial={{ opacity: 0, scale: 0.94, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 160, damping: 22 }}>
@@ -398,7 +398,7 @@ function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Three wisps of steam over the knight's pizza while the kitchen works. */
+/** Three wisps of steam over the mark while the kitchen works. */
 function Steam() {
   return (
     <svg viewBox="0 0 60 40" className="absolute left-[4%] top-[26%] w-[27%] text-fg/45" aria-hidden="true">

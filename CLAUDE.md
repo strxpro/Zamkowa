@@ -67,8 +67,10 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
 - A page is a stack of `<section data-theme="…" className="section">`. Themes: `paper` (white-washed, default),
   `cream`, `sand`, `wine` (the logo red), `brick` (raw brick), `oxblood`, `navy` (the logo navy), `ink` (soot).
   The older names `saffron`, `tomato`, `forest`, `plum` still work as aliases of `sand`, `brick`, `oxblood`, `navy`.
-  A theme only re-points `--bg --fg --muted --line --card --accent --on-accent --accent-2`;
-  use the Tailwind names `bg-bg text-fg text-muted border-line bg-card bg-accent text-on-accent text-accent`.
+  A theme only re-points `--bg --fg --muted --line --card --accent --on-accent --accent-2` and `--accent-text`
+  (the accent as a colour of text: a tint where the logo red would be too dark or too pale for small type;
+  `.text-accent` uses it); use the Tailwind names
+  `bg-bg text-fg text-muted border-line bg-card bg-accent text-on-accent text-accent`.
   Never hard-code a hex colour in a component.
 - Walls: inside `<body class="site">` (the public site) every `.section` is painted brick in its theme colour.
   `.wall` gives the same to any other block; `.wall-raw` is the bare red brick (`--wall-dim` 0–1 darkens it
@@ -77,6 +79,13 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
 - Four rules decide a layout here: if it looks boring, change the layout (stack, overlap, let a picture run off the
   edge); if it does not stand out, exaggerate the scale; if it feels plain, add a detail that belongs to this place
   (bricks, merlons, nails and cords, chalk); if there is no focal point, give one thing contrast and keep the rest quiet.
+- Plain, not decorated. No label above a headline: the headline says it. `.eyebrow` only names data (hours, zones,
+  "Krok 1 z 3", the footer columns). No filler badges, no lead that repeats its headline, no label on a control whose
+  icon already says it. Each section has one exaggerated thing and keeps the rest quiet: the dish of the first screen,
+  the pizza of `components/home/layers.tsx` (half as wide again as a phone and cut by the screen edge; every layer
+  flies in fast, hangs in slow motion, slams down), the two sentences of the story, the phone number of the contact
+  block (as wide as its column: `.fit-box` > `.fit-line` with `--fit` from `lineEm()`). A rounded box inside a rounded
+  box has radius = outer radius − the gap between them. Feedback happens where the finger is, not in a corner.
 - Photos hang on the wall as framed pictures: `.frame` > `.frame-pic` (see `Hung` in `components/home/sections.tsx`
   and `components/home/gallery.tsx`). No arched photo masks. Things on a wall hang from a nail on cords:
   `.chalkboard` (the menu board, texts in `.chalk*`). The gallery has one big picture under `.picture-light` (the
@@ -98,15 +107,22 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   A picture grows into its details with `useMorph` (`components/ui/morph.tsx`, FLIP on transform only):
   `DishZoom` for dishes, the gallery lightbox for photos. Lists (menu, order page, home) show 3D renders only, so
   every tile has the same quality; stock photographs are for the first screen and the gallery.
-  In `DishZoom` a tap on a pizza pulls it apart layer by layer and puts it back (`PizzaApart` in
-  `components/site/explode.tsx`, layers from `pizzaLayers(art)` in `lib/parts.ts`, names in `d.menu.apart`);
-  any other 3D dish hops (`DishHop`).
+  In `DishZoom` every 3D dish comes apart and goes back together: once by itself when the sheet has opened, then on
+  each tap (`PizzaApart` and `DishApart` in `components/site/explode.tsx`; parts from `pizzaLayers(art)` and
+  `dishLayers(item)` in `lib/parts.ts`, rendered one by one by `scripts/blender/layers.py` into
+  `public/media/3d/parts/<dish>/`; names in `d.menu.apart`). The motion is a speed ramp: the dish is pressed, the parts
+  burst out fast, drift in slow motion while their names stand beside them, drop fast and land with a hop; a tap at
+  any moment turns it around. With reduced motion a tap cross-fades to the exploded view. `DishHop` is the fallback
+  when a part file is missing.
 - Type (`lib/fonts.ts`): `.display` is Fraunces, a soft serif, in sentence case (never all capitals), sizes
-  `.t-hero .t-1 .t-2 .t-3 .t-4`. A headline has one accent: its italic. Write it as `*words*` in the dict and
-  print it with `<Accent>{text}</Accent>` (`components/ui/accent.tsx`; `plain(text)` for labels), or use `<em>`
-  inside `.display`. `.display` is unlayered: to change its line-height or tracking use `!leading-[…]`.
+  `.t-hero .t-1 .t-2 .t-3 .t-4`. Headlines are roman. Italic stays in three places only: the second line of the
+  first screen, the ticker band and the current link of the phone menu (`<Accent>`, `components/ui/accent.tsx`, still
+  prints `*words*` in italic when the owner types them into a text; `plain(text)` strips them).
+  A one-letter word never ends a line ("w", "z", "i"): `tie()` in `lib/fill.ts` binds it to the next word;
+  `getDict` does it for the dictionary and `useI18n().t` for names from the database.
+  `.display` is unlayered: to change its line-height or tracking use `!leading-[…]`.
   `.t-hero .t-1 .t-2` always use the face's display cut (`opsz` 144); `.type-outline` draws letters as outlines only
-  (the quiet neighbours of one filled number). A section label (`.eyebrow.text-accent`) starts with two bricks.
+  (the quiet neighbours of one filled number or word). `.eyebrow.text-accent` starts with two bricks.
   Text is Instrument Sans. `.lead`, `.eyebrow` (spaced capitals), `.tnum`. Headings are big; body text never below 16px.
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
   `.field` + `.input`, `.card`, `.chip` (+ `.chip-accent`), `.dot` / `.dot-live`, `.hairline`, `.glass` (no blur),
@@ -136,6 +152,24 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
 
 No websockets: client components poll with `useLive(url, ms)` (`lib/use-live.ts`); `api(url, body)` posts JSON.
 Public pages re-render after menu / table changes because `db` calls `revalidatePath` for public collections.
+
+## Basket
+
+- The saved basket (`components/order/cart.tsx`, `useCart()`) holds ids, sizes and quantities only. What a guest
+  sees is a `CartView` (`components/order/cart-view.ts`): today's names, prices and pictures, the lines that are gone,
+  the sums and the suggestions. `POST /api/cart` builds it with `computeQuote()`, the function that prices an order;
+  the ordering page builds the same view from its own quote (`useLocalCart`).
+- One add button for the whole site: `AddButton` (`components/order/add-button.tsx`; looks `price`, `round`, `word`,
+  `cta`, `stepper`) with `onAdd` from `useAddToCart()`. The tapped button itself says "Dodano" and keeps the number of
+  pieces; there is no toast for an add.
+- The basket is one tap away on every public page: the dock on a phone and the header button on a wide screen turn
+  into "Koszyk" with the count once something is in it (`useCartUi().show()`), and open `CartSheet`
+  (`components/order/cart-sheet.tsx`, mounted once in the site layout): lines with − / + (the last piece leaves
+  through a bin), a note per line, the sums, "Może coś jeszcze?" and the way to the till (`/zamow#kasa`).
+  The ordering and booking pages have their own bottom bars, so the dock stays off them.
+- Suggestions follow one pure rule (`components/order/suggest.ts`): at most four things that can be ordered now and
+  are not in the basket, never alcohol: a cold drink when there is none, extras for a pizza, a side, then cheap
+  add-ons. The server and the ordering page run the same rule.
 
 ## Working rules
 

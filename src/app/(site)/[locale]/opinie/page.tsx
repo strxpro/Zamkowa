@@ -20,22 +20,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: d.reviews.meta.title, description: d.reviews.meta.description };
 }
 
-/** The last word of a headline goes italic — the display face's own flourish. */
-function Headline({ text }: { text: string }) {
-  const i = text.lastIndexOf(" ");
-  if (i < 0) return <em>{text}</em>;
-  return (
-    <>
-      {text.slice(0, i)} <em>{text.slice(i + 1)}</em>
-    </>
-  );
-}
-
-/**
- * /pl/opinie · /en/opinie · /it/opinie — rate the visit, read what others wrote, find us on Google.
- * `?z=<order code>` comes from the "rate your order" e-mail; `?s=tip` from the tip page's thank-you
- * screen and `?s=qr` from a printed code. They only label where the review came from.
- */
 export default async function Page({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ z?: string; s?: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -54,10 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <section id="ocen" data-theme="plum" className="section page-top overflow-hidden">
         <div className="wrap grid gap-y-8 lg:grid-cols-[1.05fr_1fr] lg:items-end lg:gap-x-16">
           <div>
-            <p className="eyebrow text-accent">{r.eyebrow}</p>
-            <h1 className="display t-hero mt-4">
-              <Headline text={orderCode ? r.titleOrder : r.title} />
-            </h1>
+            <h1 className="display t-hero">{orderCode ? r.titleOrder : r.title}</h1>
             <p className="lead mt-6 max-w-xl text-muted">{orderCode ? fill(r.leadOrder, { code: orderCode }) : r.lead}</p>
           </div>
           <div className="lg:pt-36">
@@ -70,10 +51,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="wrap">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
             <div className="max-w-3xl">
-              <p className="eyebrow text-accent">{r.list.eyebrow}</p>
-              <h2 className="display t-1 mt-4">
-                <Headline text={r.list.title} />
-              </h2>
+              <h2 className="display t-1">{r.list.title}</h2>
             </div>
             <div className="shrink-0 lg:pb-2 lg:text-right">
               {stats.count > 0 ? (
@@ -120,10 +98,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <section data-theme="saffron" className="section">
         <div className="wrap grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-16">
           <div>
-            <p className="eyebrow">{r.google.blockEyebrow}</p>
-            <h2 className="display t-2 mt-4">
-              <Headline text={r.google.blockTitle} />
-            </h2>
+            <h2 className="display t-2">{r.google.blockTitle}</h2>
             <p className="lead mt-5 max-w-xl">{r.google.blockText}</p>
           </div>
           <div className="lg:justify-self-end">

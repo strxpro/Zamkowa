@@ -36,8 +36,7 @@ export function MenuBoard({ rows, more }: { rows: BoardRow[]; more: { id: string
     <section data-theme="brick" className="section wall-raw overflow-hidden [--wall-dim:0.5]">
       <div className="wrap">
         <motion.div className="chalkboard mx-auto mt-6 max-w-[46rem]" style={{ transformOrigin: "50% -2rem" }} variants={board} initial={reduce ? "on" : "off"} whileInView="on" viewport={{ once: true, margin: "0px 0px -18% 0px" }}>
-          <p className="chalk-soft text-center text-[0.8rem] font-semibold uppercase tracking-[0.3em]">{c.eyebrow}</p>
-          <h2 className="script chalk mt-1 -rotate-2 text-center text-[clamp(2rem,8.6vw,3.4rem)] leading-[1.1]">{c.title}</h2>
+          <h2 className="script chalk -rotate-2 text-center text-[clamp(2rem,8.6vw,3.4rem)] leading-[1.1]">{c.title}</h2>
           <svg viewBox="0 0 300 14" className="chalk mx-auto mt-3 w-[min(70%,18rem)]" fill="none" aria-hidden>
             <motion.path variants={draw} d="M4 8c22-7 38 6 60 0s38-7 60-1 38 6 60 0 38-6 60 0 34 5 52-1" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
           </svg>

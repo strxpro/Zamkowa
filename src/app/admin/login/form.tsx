@@ -4,7 +4,7 @@ import { Mark } from "@/components/ui/mark";
 import { Dots } from "@/components/ui/controls";
 import { login } from "../actions";
 
-/** The knight covers his eyes while the password is being typed. */
+/** The mark looks away while the password is being typed. */
 export function LoginForm({ demo }: { demo: boolean }) {
   const [state, action, pending] = useActionState(login, undefined);
   const [typing, setTyping] = useState(false);

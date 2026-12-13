@@ -5,11 +5,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { DishZoom, type Zoomed } from "@/components/menu/dish-zoom";
-import { useCart } from "@/components/order/cart";
+import { AddButton } from "@/components/order/add-button";
+import { useAddToCart } from "@/components/order/cart-ui";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
-import { useToast } from "@/components/ui/toast";
-import { fill } from "@/lib/fill";
 import type { MenuItem } from "@/lib/types";
 
 export type DayPick = { date: string; label: string; item: MenuItem };
@@ -20,22 +19,16 @@ export type DayPick = { date: string; label: string; item: MenuItem };
  */
 export function Daily({ days }: { days: DayPick[] }) {
   const { d, t, money, href } = useI18n();
-  const cart = useCart();
-  const toast = useToast();
+  const addToCart = useAddToCart();
   const [zoomed, setZoomed] = useState<Zoomed | null>(null);
 
-  const add = (item: MenuItem, variantId = item.variants?.[0]?.id, qty = 1) => {
-    cart.add(item.id, variantId, qty);
-    toast(fill(d.menu.added, { name: t(item.name) }), { icon: "check" });
-  };
+  // no toast: the button that was tapped says "Dodano" itself (components/order/add-button.tsx)
+  const add = (item: MenuItem, variantId = item.variants?.[0]?.id, qty = 1) => addToCart(item, variantId, qty);
 
   return (
     <section data-theme="paper" className="section">
       <div className="wrap">
-        <p className="eyebrow text-accent" data-reveal>
-          {d.home.daily.eyebrow}
-        </p>
-        <h2 className="display t-1 mt-3 max-w-[14ch]" data-reveal>
+        <h2 className="display t-1 max-w-[14ch]" data-reveal>
           <Accent>{d.home.daily.title}</Accent>
         </h2>
 
@@ -68,10 +61,7 @@ export function Daily({ days }: { days: DayPick[] }) {
                       {money(item.price)}
                     </p>
                     {can ? (
-                      <button type="button" onClick={() => add(item)} aria-label={`${d.common.cta.add}: ${t(item.name)}`} className={today ? "btn btn-sm" : "grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-transform active:scale-90"}>
-                        <Icon name="plus" size={18} />
-                        {today && d.common.cta.add}
-                      </button>
+                      <AddButton look={today ? "word" : "round"} itemId={item.id} variantId={item.variants?.[0]?.id} name={t(item.name)} onAdd={() => add(item)} />
                     ) : (
                       <Link href={`${href("/menu")}#${item.id}`} aria-label={d.common.cta.more} className="grid size-11 shrink-0 place-items-center rounded-full border border-line">
                         <Icon name="arrow" size={18} />

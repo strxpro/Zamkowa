@@ -2,7 +2,6 @@
 const pl = {
   meta: { title: "Zamów online — dostawa i odbiór", description: "Pizza, makarony i burgery z Zamkowej prosto do Ciebie. Zamów online, zapłać kartą albo gotówką i śledź kierowcę na mapie." },
   hero: {
-    eyebrow: "Zamówienie online",
     deliveryA: "Ty wybierasz,",
     deliveryB: "my dowozimy.",
     pickupA: "Ty wybierasz,",
@@ -32,6 +31,8 @@ const pl = {
     packaging: "+ {price} opakowanie",
     inBasket: "w koszyku",
     onlyHere: "Niektóre napoje podajemy tylko na miejscu — nie ma ich na tej liście.",
+    /** what an add button says for a second after a tap */
+    done: "Dodano",
   },
   basket: {
     title: "Koszyk",
@@ -55,7 +56,13 @@ const pl = {
     minOrder: "Brakuje {amount} do minimalnego zamówienia ({min})",
     freeFrom: "Jeszcze {amount} i dostawa będzie gratis",
     pieces: "{n} szt.",
+    /** the short note link on a basket line, and the names of the − / + buttons */
+    note: "Uwagi",
+    less: "Mniej",
+    more: "Więcej",
+    loadFail: "Nie udało się wczytać koszyka.",
   },
+  suggest: { title: "Może coś jeszcze?" },
   address: {
     title: "Dokąd jedziemy?",
     street: "Ulica i numer domu",
@@ -158,7 +165,6 @@ const pl = {
 const en: typeof pl = {
   meta: { title: "Order online — delivery and pickup", description: "Pizza, pasta and burgers from Zamkowa straight to your door. Order online, pay by card or cash and follow your driver on the map." },
   hero: {
-    eyebrow: "Online ordering",
     deliveryA: "You choose,",
     deliveryB: "we deliver.",
     pickupA: "You choose,",
@@ -188,6 +194,7 @@ const en: typeof pl = {
     packaging: "+ {price} packaging",
     inBasket: "in basket",
     onlyHere: "Some drinks are served in the restaurant only, so you won't find them here.",
+    done: "Added",
   },
   basket: {
     title: "Basket",
@@ -211,7 +218,12 @@ const en: typeof pl = {
     minOrder: "{amount} short of the minimum order ({min})",
     freeFrom: "Add {amount} more and delivery is free",
     pieces: "{n} pcs",
+    note: "Note",
+    less: "Fewer",
+    more: "More",
+    loadFail: "We couldn't load your basket.",
   },
+  suggest: { title: "Anything else?" },
   address: {
     title: "Where to?",
     street: "Street and house number",
@@ -313,7 +325,6 @@ const en: typeof pl = {
 const it: typeof pl = {
   meta: { title: "Ordina online — consegna e ritiro", description: "Pizza, pasta e hamburger di Zamkowa direttamente a casa tua. Ordina online, paga con carta o in contanti e segui il corriere sulla mappa." },
   hero: {
-    eyebrow: "Ordine online",
     deliveryA: "Tu scegli,",
     deliveryB: "noi consegniamo.",
     pickupA: "Tu scegli,",
@@ -343,6 +354,7 @@ const it: typeof pl = {
     packaging: "+ {price} confezione",
     inBasket: "nel carrello",
     onlyHere: "Alcune bevande le serviamo solo al tavolo: qui non le trovi.",
+    done: "Aggiunto",
   },
   basket: {
     title: "Carrello",
@@ -366,7 +378,12 @@ const it: typeof pl = {
     minOrder: "Mancano {amount} all'ordine minimo ({min})",
     freeFrom: "Ancora {amount} e la consegna è gratis",
     pieces: "{n} pz",
+    note: "Nota",
+    less: "Meno",
+    more: "Di più",
+    loadFail: "Non siamo riusciti a caricare il carrello.",
   },
+  suggest: { title: "Qualcos'altro?" },
   address: {
     title: "Dove ti portiamo l'ordine?",
     street: "Via e numero civico",

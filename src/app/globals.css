@@ -43,6 +43,7 @@
 }
 
 /* --wall-veil: how much of the flat colour is laid back over the brick relief (more = calmer) */
+/* --accent-text: the accent as a colour of text; where the logo red is too dark or too pale for small type it is a tint of it */
 [data-theme="paper"], :root {
   --bg: var(--c-paper);
   --fg: #1d1516;
@@ -50,6 +51,7 @@
   --line: rgb(29 21 22 / 0.14);
   --card: #fffaf3;
   --accent: var(--c-wine);
+  --accent-text: var(--accent);
   --on-accent: #fff6ec;
   --accent-2: var(--c-navy);
   --wall-veil: 58%;
@@ -62,6 +64,7 @@
   --line: rgb(29 21 22 / 0.16);
   --card: #f7eddf;
   --accent: var(--c-wine);
+  --accent-text: var(--accent);
   --on-accent: #fff6ec;
   --accent-2: var(--c-navy);
   --wall-veil: 52%;
@@ -74,6 +77,7 @@
   --line: rgb(42 18 16 / 0.2);
   --card: #f9dfc2;
   --accent: var(--c-wine);
+  --accent-text: #a8121c;
   --on-accent: #fff6ec;
   --accent-2: var(--c-navy);
   --wall-veil: 50%;
@@ -82,10 +86,11 @@
 [data-theme="wine"] {
   --bg: #b8141f;
   --fg: #fff4ea;
-  --muted: #ffd2c8;
+  --muted: #ffe6df;
   --line: rgb(255 244 234 / 0.26);
   --card: #cc2632;
   --accent: #fff1e2;
+  --accent-text: var(--accent);
   --on-accent: #8f0f17;
   --accent-2: var(--c-sand);
   --wall-veil: 34%;
@@ -94,10 +99,11 @@
 [data-theme="brick"], [data-theme="tomato"] {
   --bg: var(--c-brick);
   --fg: #fff4ea;
-  --muted: #f5ccbf;
+  --muted: #f9d6ca;
   --line: rgb(255 244 234 / 0.24);
   --card: #a8382c;
   --accent: #fff1e2;
+  --accent-text: var(--accent);
   --on-accent: #7a1a13;
   --accent-2: var(--c-sand);
   --wall-veil: 26%;
@@ -110,6 +116,7 @@
   --line: rgb(253 238 226 / 0.18);
   --card: #611219;
   --accent: #ffe6cd;
+  --accent-text: var(--accent);
   --on-accent: #5a0c12;
   --accent-2: #ff8f7f;
   --wall-veil: 22%;
@@ -122,6 +129,7 @@
   --line: rgb(244 242 255 / 0.2);
   --card: #372d8a;
   --accent: #e2323c;
+  --accent-text: #ff8f8f;
   --on-accent: #fff6ec;
   --accent-2: var(--c-sand);
   --wall-veil: 26%;
@@ -134,10 +142,16 @@
   --line: rgb(247 239 228 / 0.16);
   --card: #272022;
   --accent: #e2323c;
+  --accent-text: #ff6b70;
   --on-accent: #fff6ec;
   --accent-2: var(--c-sand);
   --wall-veil: 18%;
   --wall-glow: 0.1;
+}
+
+/* red text keeps a readable contrast on every wall (the utility itself stays for backgrounds and borders) */
+.text-accent {
+  color: var(--accent-text);
 }
 
 @theme inline {
@@ -275,8 +289,8 @@ textarea {
 }
 
 /* ───────────────────────── typography ─────────────────────────
-   Headlines are a soft serif in sentence case, tight and large; the one accent word of a headline
-   is its italic (<em>). Small labels (.eyebrow) are the sans in spaced capitals. */
+   Headlines are a soft serif in sentence case, tight and large, and roman: italic (<em>, .display-italic)
+   is kept for the few places that ask for it. Small labels (.eyebrow) are the sans in spaced capitals. */
 .display {
   font-family: var(--font-display);
   font-weight: 560;
@@ -347,6 +361,34 @@ textarea {
 }
 .menu-h {
   font-size: min(clamp(3rem, 1.6rem + 6.2vw, 6.6rem), calc((100cqw - 6.6rem) / var(--fit, 4)));
+}
+/* one line as wide as its box: the box is the container, --fit is the line's width in em (lineEm() in lib/fit.ts) */
+.fit-box {
+  container-type: inline-size;
+}
+.fit-line {
+  font-size: clamp(1.9rem, 9.4vw, var(--fit-max, 5.6rem));
+  font-variation-settings: "opsz" 144;
+  word-spacing: 0.07em;
+  white-space: nowrap;
+}
+@supports (width: 1cqw) {
+  .fit-line {
+    font-size: min(var(--fit-max, 5.6rem), calc(100cqw / var(--fit, 8)));
+  }
+}
+
+/* a name set as big as its widest word allows in its box (--fit in em), never bigger than --fit-max */
+.fit-word {
+  font-size: clamp(1.25rem, 7vw, var(--fit-max, 2.9rem));
+  font-variation-settings: "opsz" 144;
+  letter-spacing: -0.04em;
+  word-spacing: 0.07em;
+}
+@supports (width: 1cqw) {
+  .fit-word {
+    font-size: max(1.25rem, min(var(--fit-max, 2.9rem), calc(100cqw / var(--fit, 6))));
+  }
 }
 /* letters drawn in outline only: the quiet neighbours of a filled word or number */
 .type-outline {

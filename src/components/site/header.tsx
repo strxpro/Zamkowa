@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { useCart } from "@/components/order/cart";
+import { useCartActions } from "@/components/order/cart-ui";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
 import { localeNames, locales, type Locale } from "@/lib/i18n";
@@ -67,6 +68,7 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
   const { d, href } = useI18n();
   const pathname = usePathname();
   const cart = useCart();
+  const basket = useCartActions();
   const [menu, setMenu] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   useEffect(() => setMenu(false), [pathname]);
@@ -139,11 +141,19 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
             </div>
             <div className="hidden md:block">
               {/* between 1024 and 1280 the links, the languages and a worded button do not fit beside the logo */}
-              <Link href={href("/zamow")} aria-label={d.common.cta.order} className="btn btn-sm lg:max-xl:!px-3">
-                <Icon name="bag" size={18} />
-                <span className="lg:max-xl:hidden">{d.common.cta.orderShort}</span>
-                {cart.count > 0 && <span className="tnum -mr-1 grid h-5 min-w-5 place-items-center rounded-full bg-on-accent px-1 text-[0.7rem] font-bold text-accent">{cart.count}</span>}
-              </Link>
+              {cart.ready && cart.count > 0 ? (
+                // with something in it the button is the basket: it opens the sheet (components/order/cart-sheet.tsx)
+                <button type="button" onClick={basket.show} aria-haspopup="dialog" aria-label={`${d.order.basket.title}: ${fill(d.order.basket.pieces, { n: cart.count })}`} className="btn btn-sm lg:max-xl:!px-3">
+                  <Icon name="bag" size={18} />
+                  <span className="lg:max-xl:hidden">{d.order.basket.bar}</span>
+                  <span className="tnum -mr-1 grid h-5 min-w-5 place-items-center rounded-full bg-on-accent px-1 text-[0.7rem] font-bold text-accent">{cart.count}</span>
+                </button>
+              ) : (
+                <Link href={href("/zamow")} aria-label={d.common.cta.order} className="btn btn-sm lg:max-xl:!px-3">
+                  <Icon name="bag" size={18} />
+                  <span className="lg:max-xl:hidden">{d.common.cta.orderShort}</span>
+                </Link>
+              )}
             </div>
             <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls="site-nav" aria-label={menu ? d.common.cta.close : d.common.nav.menu} className={`menu-btn relative z-[60] lg:hidden ${menu ? "is-open" : ""}`}>
               <span aria-hidden className="menu-btn-word">

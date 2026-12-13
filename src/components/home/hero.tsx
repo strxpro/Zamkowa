@@ -4,6 +4,7 @@ import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { useCart } from "@/components/order/cart";
 import { Icon } from "@/components/ui/icon";
 import { lineEm } from "@/lib/fit";
 
@@ -28,6 +29,8 @@ const img = (src: string, first: boolean) => getImageProps({ src, alt: "", width
  */
 export function Hero({ slides }: { slides: HeroSlide[] }) {
   const { d, money, href } = useI18n();
+  const cart = useCart();
+  const docked = cart.ready && cart.count > 0;
   const h = d.home.hero;
   const reduce = useReducedMotion() ?? false;
   const ref = useRef<HTMLElement>(null);
@@ -139,7 +142,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
 
         <div className="relative z-[3] flex flex-col gap-4 pt-4 lg:pt-[calc(var(--hero-fs)*0.2+1.25rem)]">
           {n > 1 && (
-            <div className="flex justify-center gap-1.5 lg:justify-start" role="tablist" aria-label={d.home.cats.eyebrow}>
+            <div className="flex justify-center gap-1.5 lg:justify-start" role="tablist" aria-label={d.common.nav.menu}>
               {slides.map((s, i) => (
                 <button key={s.id} type="button" role="tab" aria-selected={i === at.i} onClick={() => go(i, i >= at.i ? 1 : -1)} className={`relative min-h-11 whitespace-nowrap rounded-full px-[clamp(0.5rem,2.6vw,0.875rem)] text-[clamp(0.78rem,3.9vw,0.95rem)] font-semibold transition-colors duration-300 lg:px-5 lg:text-base ${i === at.i ? "text-on-accent" : "text-fg/75 hover:text-fg"}`}>
                   {i === at.i && <motion.span layoutId="hero-tab" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
@@ -148,7 +151,8 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
               ))}
             </div>
           )}
-          <div className="grid grid-cols-2 gap-2.5 lg:flex">
+          {/* with something in the basket the dock lies exactly here on a phone, with the same actions */}
+          <div className={`grid grid-cols-2 gap-2.5 lg:flex ${docked ? "max-md:invisible" : ""}`}>
             <Link href={href("/zamow")} className="btn btn-lg !px-4">
               <Icon name="bag" size={20} />
               <span className="lg:hidden">{d.common.cta.orderShort}</span>

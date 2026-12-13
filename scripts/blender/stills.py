@@ -269,6 +269,7 @@ def fries_cone(parent, rs, x=0.0, y=0.0, s=1.0, n=26, yaw=0.0):
     cone = kit.new_mesh_obj("cone", np.array(verts), faces, mats=mat_paper(), colors=np.array(cols), parent=root)
     kit.solidify(cone, 0.02, offset=-1.0)
     kit.subsurf(cone, 2)
+    kit.mark("cone")
     # fries: a tight bundle fanning out of the opening
     k = 0
     while k < n:
@@ -283,6 +284,7 @@ def fries_cone(parent, rs, x=0.0, y=0.0, s=1.0, n=26, yaw=0.0):
         o.rotation_euler = (Euler((0, 0, a)).to_quaternion() @ Euler((0, lean + rs.uniform(-0.06, 0.06), 0)).to_quaternion() @
                             Euler((0, 0, rs.uniform(0, 1.5))).to_quaternion()).to_euler()
         k += 1
+    kit.mark("fries")
     return root
 
 
@@ -327,6 +329,7 @@ def scene_kids():
     rs = np.random.RandomState(8)
     root = kit.empty("Kids")
     plate(root, R=1.45)
+    kit.mark("plate")
     bpy.context.view_layer.update()
     fries_cone(root, rs, x=-0.46, y=0.40, s=0.84, n=26, yaw=0.3).location.z = 0.035
     for i, (x, y, yaw, tz) in enumerate([(0.42, 0.42, 0.4, 0.0), (0.16, -0.20, 1.9, 0.0), (0.74, -0.06, 2.8, 0.0),
@@ -335,7 +338,9 @@ def scene_kids():
         o.parent = root
         o.location = (x, y, 0.045 + tz)
         o.rotation_euler = (0.0, 0.22 if tz else 0.0, yaw)
+    kit.mark("nuggets")
     dip_cup(root, -0.62, -0.60, 0.04, C(0.80, 0.06, 0.04))
+    kit.mark("dip")
     frame(elev=26, target_z=0.4)
 
 
@@ -425,6 +430,7 @@ def scene_salad():
     rs = np.random.RandomState(12)
     root = kit.empty("Salad")
     bowl(root, R=1.25, H=0.70, foot=0.42, thick=0.06)
+    kit.mark("bowl")
     # green mound that fills the bowl up to the rim
     ol = wobble(40, 1.13, amp=0.02, seed=3)
     mound = slab("mound", ol, 0.05, tm("leaf"), rings=6, power=0.9, base=C(0.20, 0.42, 0.10),
@@ -441,17 +447,23 @@ def scene_salad():
                             @ Euler((0, 0, rs.uniform(0, 6.28))).to_quaternion()).to_euler()
     scatter_on(root, rs, leaves, 22, 0.74, 1.0, sink=0.02, tilt=20, mind=0.20, follow=0.3)
     scatter_on(root, rs, leaves, 10, 0.60, 0.9, sink=0.02, tilt=26, mind=0.25, follow=0.5)
+    kit.mark("leaves")
     placed = []
     cuc = tpl("pickle")
     scatter_on(root, rs, cuc, 9, 0.88, 2.6, sink=0.0, tilt=24, mind=0.34, placed=placed)
+    kit.mark("cucumber")
     wedges = _templates([tomato_wedge(rs, 30 + i) for i in range(2)])
     scatter_on(root, rs, wedges, 8, 0.86, 1.0, sink=0.02, tilt=30, mind=0.34, placed=placed)
+    kit.mark("tomato")
     feta = _templates([feta_cube(rs, 1)])
     scatter_on(root, rs, feta, 10, 0.80, 1.0, sink=0.02, tilt=30, mind=0.26, placed=placed)
+    kit.mark("feta")
     onion = tpl("onion_red")
     scatter_on(root, rs, onion, 7, 0.80, 2.4, sink=0.0, tilt=28, mind=0.30, placed=placed, lift=0.01)
+    kit.mark("onion")
     olives = _templates([whole_olive(rs, 50), whole_olive(rs, 51)])
     scatter_on(root, rs, olives, 9, 0.84, 1.0, sink=0.02, tilt=40, mind=0.22, placed=placed)
+    kit.mark("olives")
     frame(elev=30, target_z=0.5)
 
 
@@ -463,21 +475,26 @@ def scene_pasta_krewetki():
     rs = np.random.RandomState(21)
     root = kit.empty("Pasta")
     bowl(root, R=1.30, H=0.42, foot=0.45, thick=0.055, flare=0.06)
+    kit.mark("bowl")
     # creamy sauce pool
     ol = wobble(40, 1.0, amp=0.02, seed=2)
     pool = slab("sauce", ol, 0.03, tm("soft"), rings=4, base=C(1.0, 0.93, 0.74),
                 zfun=lambda v, t: 0.13 + 0.03 * t ** 2)
     pool.parent = root
+    kit.mark("sauce")
     for (cx, cy, R, n) in ((-0.36, 0.20, 0.52, 13), (0.42, 0.14, 0.50, 12), (0.02, -0.40, 0.50, 12)):
         nest(root, rs, cx, cy, 0.17, R, strands=n, r=0.052, squash=0.30, height=0.28, turns=2.3, twist=0.045)
+    kit.mark("pasta")
     bpy.context.view_layer.update()
     shrimp = tpl("shrimp")
     scatter_on(root, rs, shrimp, 8, 0.80, 2.7, sink=0.02, tilt=14, mind=0.42, follow=0.7)
+    kit.mark("shrimp")
     chilli = _templates([slab("chilli", wobble(6, 0.014, amp=0.3, seed=60 + i), 0.005, tm("veg"), rings=1, sub=1,
                               base=C(0.80, 0.07, 0.04)) for i in range(3)])
     scatter_on(root, rs, chilli, 40, 0.92, 1.0, tilt=30, lift=0.004)
     parsley = tpl("parsley")
     scatter_on(root, rs, parsley, 60, 0.92, 2.2, tilt=30, lift=0.004)
+    kit.mark("herbs")
     frame(elev=33, target_z=0.3)
 
 
@@ -486,10 +503,12 @@ def scene_pasta_spaghetti():
     rs = np.random.RandomState(31)
     root = kit.empty("Pasta")
     bowl(root, R=1.30, H=0.46, foot=0.45, thick=0.055, flare=0.05)
+    kit.mark("bowl")
     colr = C(1.0, 0.79, 0.32)
     for k in range(4):
         nest(root, rs, rs.uniform(-0.12, 0.12), rs.uniform(-0.12, 0.12), 0.14 + 0.05 * k, 0.92 - 0.10 * k, strands=13,
              r=0.027, squash=1.0, height=0.20, turns=2.6, colr=colr)
+    kit.mark("pasta")
     bpy.context.view_layer.update()
     # bolognese: a smooth mound of sauce with a few tongues running down the nest
     mb = bpy.data.metaballs.new("SauceMB")
@@ -529,6 +548,7 @@ def scene_pasta_spaghetti():
     meat = _templates([colored("meat", *kit.blob(0.05, (1.2, 1, 0.8), noise=0.4, freq=2.2, seed=70 + i, nu=8, nv=6),
                                tm("crumb"), C(0.50, 0.25, 0.13), sub=1) for i in range(3)])
     scatter_on(root, rs, meat, 30, 0.44, 1.0, tilt=40, sink=0.02, mind=0.07)
+    kit.mark("sauce")
     parm = _templates([slab("parm", wobble(6, 0.020, amp=0.3, seed=80 + i), 0.008, tm("white"), rings=1, sub=1,
                             base=C(1.0, 0.96, 0.80)) for i in range(3)])
     scatter_on(root, rs, parm, 110, 0.62, 1.0, tilt=30, lift=0.004)
@@ -536,6 +556,7 @@ def scene_pasta_spaghetti():
     for (x, y, yaw, sc) in ((0.06, -0.10, 0.5, 2.0), (-0.12, 0.02, 2.5, 1.6)):
         z, nrm = height(x, y)
         kit.instance(basil[0], (x, y, z + 0.03), (0.18, -0.12, yaw), sc, root)
+    kit.mark("cheese")
     frame(elev=33, target_z=0.35)
 
 
@@ -598,20 +619,24 @@ def scene_pasta_penne():
         hnd = kit.new_mesh_obj("handle", v, f, mats=mat_ink(), parent=root)
         kit.subsurf(hnd, 1)
         hnd.location = (sx * (ell + 0.07), 0, 0.35)
+    kit.mark("dish")
     # tomato-cream sauce filling the dish
     ol = wobble(44, 0.90, amp=0.02, seed=6)
     ol[:, 0] *= ell
     fill = slab("fill", ol, 0.05, tm("soft"), rings=5, base=C(0.93, 0.42, 0.14),
                 zfun=lambda v, t: 0.26 + 0.08 * (1 - t ** 2) + 0.02 * fbm(v, 7, 4.0, 2))
     fill.parent = root
+    kit.mark("sauce")
     bpy.context.view_layer.update()
     pen = _templates([penne(rs, 90 + i) for i in range(3)])
     scatter_on(root, rs, pen, 30, 0.76, 1.0, sink=0.035, tilt=16, mind=0.22, ell=ell)
     scatter_on(root, rs, pen, 16, 0.62, 1.0, sink=0.03, tilt=24, mind=0.26, ell=ell)
+    kit.mark("pasta")
     # browned cheese on top; the rim and a few gaps keep the penne visible
     holes = [(rs.uniform(-0.7, 0.7) * ell, rs.uniform(-0.5, 0.5), rs.uniform(0.13, 0.20)) for _ in range(6)]
     melt(root, rs, lambda x, y: (x / (ell * 0.66)) ** 2 + (y / 0.60) ** 2 < 1 + 0.25 * math.sin(5 * math.atan2(y, x) + 1),
          holes=holes)
+    kit.mark("cheese")
     placed = []
     mush = tpl("mushroom")
     scatter_on(root, rs, mush, 7, 0.56, 2.2, sink=0.012, tilt=14, mind=0.40, ell=ell, placed=placed)
@@ -619,6 +644,7 @@ def scene_pasta_penne():
     scatter_on(root, rs, ham, 8, 0.58, 1.6, sink=0.012, tilt=14, mind=0.30, ell=ell, placed=placed)
     parsley = tpl("parsley")
     scatter_on(root, rs, parsley, 50, 0.70, 2.0, tilt=30, lift=0.004, ell=ell)
+    kit.mark("toppings")
     frame(elev=32, target_z=0.3)
 
 
@@ -654,6 +680,7 @@ def pita_half(parent, rs, seed, L=1.25, R=0.40):
         "S_bread", rough=0.62, sheen=0.3, grain=0.08, grain_scale=24.0, bump=0.25, bump_scale=26.0)), colors=col, parent=root)
     kit.solidify(bread, 0.045, offset=-1.0)
     kit.subsurf(bread, 2)
+    kit.mark("bread")
     # filling visible at the cut: chicken, lettuce, tomato, red onion, sauce
     x0 = L / 2 - 0.03
     for j in range(7):
@@ -685,6 +712,7 @@ def pita_half(parent, rs, seed, L=1.25, R=0.40):
         v, f = kit.blob(0.09, (0.6, 1.3, 0.9), noise=0.2, seed=seed + 60 + j, nu=10, nv=7)
         o = colored("sauce", v, f, tm("white"), C(1.0, 0.99, 0.95), sub=1, parent=root)
         o.location = (x0 + 0.09, d * math.cos(a), R + 0.86 * d * math.sin(a))
+    kit.mark("filling")
     return root
 
 
@@ -704,6 +732,7 @@ def scene_pita():
     paper = kit.new_mesh_obj("paper", v, kit.grid_faces(n, n), mats=mat_paper(), colors=col, parent=root)
     kit.solidify(paper, 0.008, offset=1.0)
     paper.rotation_euler = (0, 0, math.radians(20))
+    kit.mark("paper")
     a = pita_half(root, rs, 3)
     a.location = (-0.30, 0.22, 0.02)
     a.rotation_euler = (0, 0, math.radians(-150))
@@ -798,7 +827,9 @@ def scene_lemonade():
     th = 0.03
     glass_shell(root, prof, th)
     glint(root, prof)
+    kit.mark("glass")
     liq, rtop = liquid(root, prof, th, 1.42, mat_liquid_v(), cols=(C(1.0, 0.93, 0.50), C(1.0, 0.86, 0.26)))
+    kit.mark("liquid")
     # lemon slices pressed against the glass + one on the rim
     ls = _templates([lemon_slice(rs)])
     for (a, z, tl) in ((-1.95, 0.52, 1.52), (-0.95, 1.02, 1.54), (-2.5, 1.12, 1.50)):
@@ -806,14 +837,18 @@ def scene_lemonade():
         o = kit.instance(ls[0], (rr * math.cos(a), rr * math.sin(a), z), (0, 0, 0), 0.85, root)
         o.rotation_euler = (Euler((0, 0, a)).to_quaternion() @ Euler((0, tl, 0)).to_quaternion()).to_euler()
     o = kit.instance(ls[0], (0.47, -0.12, 1.66), (math.radians(90), 0, math.radians(60)), 1.05, root)
+    kit.mark("lemon")
     ice = _templates([ice_cube(rs)])
     for (x, y, z) in ((-0.12, -0.14, 1.40), (0.14, -0.02, 1.44), (-0.05, 0.16, 1.38), (0.02, -0.02, 1.56), (-0.2, 0.05, 1.20),
                       (0.16, -0.18, 1.18)):
         kit.instance(ice[0], (x, y, z), (rs.uniform(0, 1), rs.uniform(0, 1), rs.uniform(0, 3)), rs.uniform(0.9, 1.1), root)
+    kit.mark("ice")
     basil = tpl("basil")
     for (x, y, yaw, pitch) in ((-0.16, 0.10, 2.2, -0.5), (-0.26, -0.04, 3.4, -0.3), (-0.08, 0.2, 1.2, -0.7), (-0.2, 0.16, 2.8, -0.9)):
         kit.instance(basil[1], (x, y, 1.62), (0.2, pitch, yaw), 1.25, root)
+    kit.mark("mint")
     straw(root, (0.05, 0.10, 0.25), (0.30, 0.34, 2.30))
+    kit.mark("straw")
     frame(elev=14, target_z=1.1, fade=0.07, alpha_denoise=5)
 
 
@@ -826,7 +861,9 @@ def scene_beer():
     th = 0.03
     glass_shell(root, prof, th)
     glint(root, prof, z0=0.2, z1=0.7)
+    kit.mark("glass")
     liquid(root, prof, th, 1.40, mat_liquid_v(), cols=(C(1.0, 0.85, 0.22), C(0.98, 0.70, 0.06)))
+    kit.mark("beer")
     # foam head
     mb = bpy.data.metaballs.new("FoamMB")
     mb.resolution = 0.035
@@ -848,6 +885,7 @@ def scene_beer():
     foam.data.shade_smooth()
     kit.set_colors(foam.data, np.tile(C(1.0, 0.98, 0.92), (len(foam.data.vertices), 1)))
     foam.data.materials.append(tm("white"))
+    kit.mark("foam")
     # bubbles
     bub = _templates([colored("bubble", *kit.sphere(0.022, 8, 5), mat_liquid("S_bubble", srgb(1.0, 0.93, 0.62), 1.0, 0.8), C(1, 1, 1), sub=0)])
     for j in range(46):
@@ -855,6 +893,7 @@ def scene_beer():
         z = rs.uniform(0.2, 1.35)
         r = (np.interp(z, [p[1] for p in prof], [p[0] for p in prof]) - th - 0.004)
         kit.instance(bub[0], (r * math.cos(a), r * math.sin(a), z), (0, 0, 0), rs.uniform(0.5, 1.3), root)
+    kit.mark("beer")
     frame(elev=14, target_z=1.0, fade=0.07, alpha_denoise=5)
 
 
@@ -871,10 +910,13 @@ def scene_wine():
     prof = [(0.05, 0.88), (0.22, 0.95), (0.40, 1.12), (0.47, 1.36), (0.46, 1.62), (0.40, 1.88), (0.36, 2.02)]
     th = 0.024
     glass_shell(root, prof, th)
+    kit.mark("glass")
     wine, _r = liquid(root, prof, th, 1.44, mat_liquid_v(), z_bot=0.94, cols=(C(0.40, 0.02, 0.09), C(0.62, 0.04, 0.13)))
     wine.visible_shadow = False     # its shadow would land far from the foot; the proxy grounds the glass instead
+    kit.mark("wine")
     glint(root, prof, z0=0.12, z1=0.86, da=0.11)
     shadow_proxy(root, 0.40, density=0.55)
+    kit.mark("glass")
     frame(elev=12, target_z=1.0, fade=0.07, alpha_denoise=5)
 
 
@@ -882,6 +924,7 @@ def scene_coffee():
     kit.reset()
     root = kit.empty("Coffee")
     plate(root, R=1.0)
+    kit.mark("saucer")
     cup = kit.empty("Cup", root, (0, 0, 0.045))
     prof = [(0.001, 0.0), (0.30, 0.0), (0.34, 0.015), (0.50, 0.20), (0.585, 0.44), (0.60, 0.60), (0.585, 0.615),
             (0.56, 0.60), (0.545, 0.44), (0.46, 0.22), (0.30, 0.07), (0.001, 0.06)]
@@ -895,6 +938,7 @@ def scene_coffee():
     h = kit.new_mesh_obj("handle", hv, hf, mats=mat_ceramic(), parent=cup)
     kit.subsurf(h, 2)
     cup.rotation_euler = (0, 0, math.radians(-28))
+    kit.mark("cup")
     # cappuccino surface with a latte-art heart (vertex colours on a fine disc)
     ol = kit.circle(96, 0.552)
     ol = kit.circle(180, 0.552)
@@ -910,6 +954,7 @@ def scene_coffee():
     col = crema * (1 - hm[:, None]) + milk * hm[:, None]
     pv[:, 2] = 0.565 + 0.006 * hm + 0.012 * smoothstep(0.9, 1.0, pt)
     kit.new_mesh_obj("foam", pv, pf, mats=_mat("S_foam", lambda: kit.mat_vcol("S_foam", rough=0.6)), colors=col, parent=cup)
+    kit.mark("drink")
     frame(elev=34, target_z=0.3)
 
 

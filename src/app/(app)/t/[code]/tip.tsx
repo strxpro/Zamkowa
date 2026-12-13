@@ -119,7 +119,7 @@ export function TipScreen({ view }: { view: TipView }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // thank-you: the knight jumps for joy, then keeps waving
+  // thank-you: the mark is happy first, then waves
   useEffect(() => {
     if (!paid) return;
     window.scrollTo({ top: 0 });
@@ -259,13 +259,12 @@ export function TipScreen({ view }: { view: TipView }) {
             <motion.div key="thanks" layout="position" layoutDependency={Boolean(paid)} className="flex flex-1 flex-col items-center px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4 text-center">
               <div className="flex flex-1 flex-col items-center justify-center">
                 <motion.div initial={reduce ? false : { scale: 0.3, y: 80, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 170, damping: 13, delay: 0.1 }} className="relative w-44">
-                  <span aria-hidden="true" className="absolute inset-x-1 bottom-1 top-6 rounded-full bg-fg/10" />
                   <div className="relative">
                     <Mark mood={mood} />
                   </div>
                 </motion.div>
                 <motion.h1 initial={reduce ? false : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18, delay: 0.22 }} className="display mt-5 text-[4rem] leading-[0.9]">
-                  <em>{thanksTitle}</em>
+                  {thanksTitle}
                 </motion.h1>
                 <motion.p initial={reduce ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 22, delay: 0.32 }} className="lead mt-4 max-w-xs">
                   {thanksText}

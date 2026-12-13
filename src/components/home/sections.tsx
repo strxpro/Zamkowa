@@ -1,16 +1,14 @@
 "use client";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { LiveMap } from "@/components/map";
-import { Accent } from "@/components/ui/accent";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
 import type { DeliveryZone, Settings, Table } from "@/lib/types";
 import { useLive } from "@/lib/use-live";
-import { useFrames } from "./frames";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -25,8 +23,8 @@ export function Ticker({ lastOrder }: { lastOrder: string }) {
       <div className="flex w-max animate-marquee items-center pb-4 pt-[calc(var(--tooth)+1rem)] [--marquee-time:38s] hover:[animation-play-state:paused]">
         {[0, 1].map((copy) => (
           <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center">
-            {words.map((w) => (
-              <li key={w} className="display display-italic flex items-center whitespace-nowrap text-[clamp(1.5rem,4.4vw,2.6rem)]">
+            {[...words, ...words].map((w, i) => (
+              <li key={i} className="display display-italic flex items-center whitespace-nowrap text-[clamp(1.5rem,4.4vw,2.6rem)]">
                 <span className="px-5 md:px-8">{w}</span>
                 <svg viewBox="0 0 30 22" className="h-4 w-auto shrink-0 opacity-70 md:h-5" aria-hidden>
                   <path d="M0 22V6h6v5h6V0h6v11h6V6h6v16z" fill="currentColor" />
@@ -43,9 +41,6 @@ export function Ticker({ lastOrder }: { lastOrder: string }) {
 /* ───────────────────────── menu categories ───────────────────────── */
 
 /* ───────────────────────── story ───────────────────────── */
-
-const CASTLE = 36;
-const castleSrc = (i: number) => `/media/3d/seq/castle/${String(i).padStart(3, "0")}.webp`;
 
 /**
  * A framed photo hanging on the wall from a nail. It swings into place the first time it is seen
@@ -70,45 +65,23 @@ function Hung({ src, sizes, ratio, tilt = 0, delay = 0, className = "" }: { src:
   );
 }
 
-export function Story({ facts, images, castle }: { facts: string[]; images: string[]; /** the 3D castle turntable is rendered and can be shown */ castle?: boolean }) {
+export function Story({ facts, images }: { facts: string[]; images: string[] }) {
   const { d } = useI18n();
   const s = d.home.story;
-  const reduce = useReducedMotion() ?? false;
-
-  // the castle turns as it crosses the screen, then fades to a ghost: it is gone, the name stayed
-  const hill = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const { draw, lite } = useFrames(hill, canvas, { count: CASTLE, src: castleSrc, size: 720, still: reduce, rest: 0 });
-  const { scrollYProgress: pass } = useScroll({ target: hill, offset: ["start end", "end start"] });
-  const ghost = useTransform(pass, [0, 0.5, 0.78], [1, 1, 0.14]);
-  useMotionValueEvent(pass, "change", (v) => {
-    if (!reduce && !lite) draw(Math.round(v * 1.25 * (CASTLE - 1)) % CASTLE);
-  });
 
   return (
     <section data-theme="brick" className="section wall-raw overflow-hidden [--wall-dim:0.5]">
       <div className="wrap">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:gap-12">
-          {castle && (
-            <motion.div ref={hill} style={reduce || lite ? undefined : { opacity: ghost }} className="-ml-3 mb-2 w-[58vw] max-w-[17rem] shrink-0 md:max-w-[19rem] lg:mb-0" aria-hidden>
-              <canvas ref={canvas} width={720} height={720} className="h-auto w-full" />
-            </motion.div>
-          )}
-          <div className="lg:pb-6">
-            <p className="eyebrow text-accent" data-reveal>
-              {s.eyebrow}
-            </p>
-            <h2 className="display display-morph t-1 mt-3" data-reveal>
-              <Accent>{s.title}</Accent>
-            </h2>
-            {/* the wall from the logo, drawn in one stroke */}
-            <svg viewBox="0 0 300 40" className="mt-8 h-8 w-full max-w-md text-accent" aria-hidden>
-              <motion.path d="M2 38V22h26V10h26v12h30V4h28v18h30V4h28v18h30V10h26v12h30V22v16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 2.2, ease: "easeInOut" }} />
-            </svg>
-          </div>
-        </div>
+        {/* two sentences, two lines: nothing else stands beside them */}
+        <h2 className="display display-morph t-1 lg:!text-[clamp(4.6rem,8.4vw,8.6rem)]" data-reveal>
+          {s.title.split(/(?<=[.!?])\s+/).map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </h2>
 
-        <div className="mt-8 grid items-center gap-16 lg:mt-16 lg:grid-cols-[1fr_1.15fr] lg:gap-24">
+        <div className="mt-9 grid items-center gap-16 lg:mt-16 lg:grid-cols-[1fr_1.15fr] lg:gap-24">
           <div>
             <p className="lead" data-reveal>
               {s.p1}
@@ -160,15 +133,9 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
     <section data-theme="cream" className="section overflow-hidden">
       <div className="wrap grid items-center gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
         <div>
-          <p className="eyebrow text-accent" data-reveal>
-            {r.eyebrow}
-          </p>
-          <h2 className="display display-morph t-1 mt-3 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
-            <Accent>{r.title}</Accent>
+          <h2 className="display display-morph t-1 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
+            {r.title}
           </h2>
-          <p className="lead mt-6 text-muted" data-reveal>
-            {r.lead}
-          </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center" data-reveal>
             <Link href={href("/rezerwacja")} className="btn btn-lg">
               <Icon name="calendar" size={20} />
@@ -181,7 +148,7 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
           <div className="flex items-center justify-between gap-3 px-1 pb-4">
             <p className="flex items-center gap-2.5 text-[0.98rem] font-semibold">
               <span className="dot dot-live" style={{ background: "var(--c-ok)", color: "var(--c-ok)" }} />
-              {enabled ? fill(r.live, { free, all: snap.tables.length }) : r.note}
+              {fill(r.live, { free, all: snap.tables.length })}
             </p>
             <div className="hidden items-center gap-4 text-xs font-medium text-muted sm:flex">
               <span className="flex items-center gap-1.5">
@@ -194,7 +161,7 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
               </span>
             </div>
           </div>
-          <svg viewBox={`0 0 ${snap.floor.width} ${snap.floor.height}`} className="block h-auto w-full rounded-[1.25rem] bg-card" role="img" aria-label={fill(r.live, { free, all: snap.tables.length })}>
+          <svg viewBox={`0 0 ${snap.floor.width} ${snap.floor.height}`} className="block h-auto w-full rounded-2xl bg-card" role="img" aria-label={fill(r.live, { free, all: snap.tables.length })}>
             {snap.floor.decor
               .filter((x) => x.kind === "wall" || x.kind === "bar")
               .map((x) => (
@@ -213,7 +180,6 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
               );
             })}
           </svg>
-          <p className="px-1 pt-4 text-sm text-muted">{r.note}</p>
         </motion.div>
       </div>
     </section>
@@ -242,11 +208,8 @@ export function DeliveryTeaser({ zones, payments, restaurant }: { zones: Deliver
     <section data-theme="oxblood" className="section overflow-hidden">
       <div className="wrap grid items-center gap-14 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
         <div>
-          <p className="eyebrow text-accent" data-reveal>
-            {t.eyebrow}
-          </p>
-          <h2 className="display t-1 mt-3 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
-            <Accent>{t.title}</Accent>
+          <h2 className="display t-1 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
+            {t.title}
           </h2>
           <p className="lead mt-6 text-muted" data-reveal>
             {t.lead}

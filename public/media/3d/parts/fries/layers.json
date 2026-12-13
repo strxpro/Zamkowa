@@ -1,0 +1,1 @@
+{"view": "side", "size": 900, "box": [0.1833, 0.0611, 0.82, 0.9411], "layers": [{"file": "cone", "name": "cone", "level": 0, "box": [0.2222, 0.2444, 0.7633, 0.94]}, {"file": "fries", "name": "fries", "level": 1, "box": [0.1822, 0.06, 0.82, 0.7]}, {"file": "cone-front", "name": null, "level": 0, "box": [0.2533, 0.4389, 0.72, 0.6978]}]}

@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-12T22:07:32",
- "count": 140,
- "total_bytes": 6632710,
+ "generated": "2026-12-13T12:49:57",
+ "count": 202,
+ "total_bytes": 6827536,
  "files": [
   {
    "file": "beer.webp",
@@ -40,12 +40,6 @@
    "bytes": 54132
   },
   {
-   "file": "castle.webp",
-   "width": 1400,
-   "height": 1400,
-   "bytes": 90662
-  },
-  {
    "file": "coffee.webp",
    "width": 900,
    "height": 900,
@@ -74,6 +68,540 @@
    "width": 900,
    "height": 900,
    "bytes": 52588
+  },
+  {
+   "file": "parts/beer/beer.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13722
+  },
+  {
+   "file": "parts/beer/foam.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 6996
+  },
+  {
+   "file": "parts/beer/glass-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 39290
+  },
+  {
+   "file": "parts/beer/glass.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 89224
+  },
+  {
+   "file": "parts/beer/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11256
+  },
+  {
+   "file": "parts/burger/chicken/bun-bottom.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11218
+  },
+  {
+   "file": "parts/burger/chicken/bun-top.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15696
+  },
+  {
+   "file": "parts/burger/chicken/chicken.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19372
+  },
+  {
+   "file": "parts/burger/chicken/lettuce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13998
+  },
+  {
+   "file": "parts/burger/chicken/sauce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10936
+  },
+  {
+   "file": "parts/burger/chicken/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 23556
+  },
+  {
+   "file": "parts/burger/chicken/tomato.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11862
+  },
+  {
+   "file": "parts/burger/spicy/bun-bottom.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11770
+  },
+  {
+   "file": "parts/burger/spicy/bun-top.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15660
+  },
+  {
+   "file": "parts/burger/spicy/cheese.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13376
+  },
+  {
+   "file": "parts/burger/spicy/jalapeno.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19064
+  },
+  {
+   "file": "parts/burger/spicy/lettuce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14056
+  },
+  {
+   "file": "parts/burger/spicy/patty.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 18648
+  },
+  {
+   "file": "parts/burger/spicy/sauce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 20700
+  },
+  {
+   "file": "parts/burger/spicy/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 24344
+  },
+  {
+   "file": "parts/burger/vege/bun-bottom.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11544
+  },
+  {
+   "file": "parts/burger/vege/bun-top.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15686
+  },
+  {
+   "file": "parts/burger/vege/camembert.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14260
+  },
+  {
+   "file": "parts/burger/vege/cranberry.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15726
+  },
+  {
+   "file": "parts/burger/vege/lettuce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14444
+  },
+  {
+   "file": "parts/burger/vege/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 25804
+  },
+  {
+   "file": "parts/burger/vege/tomato.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12380
+  },
+  {
+   "file": "parts/burger/wolowy/bun-bottom.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11518
+  },
+  {
+   "file": "parts/burger/wolowy/bun-top.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15228
+  },
+  {
+   "file": "parts/burger/wolowy/cheese.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13346
+  },
+  {
+   "file": "parts/burger/wolowy/lettuce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14742
+  },
+  {
+   "file": "parts/burger/wolowy/onion-pickle.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14952
+  },
+  {
+   "file": "parts/burger/wolowy/patty.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 18758
+  },
+  {
+   "file": "parts/burger/wolowy/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 26598
+  },
+  {
+   "file": "parts/burger/wolowy/tomato.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12536
+  },
+  {
+   "file": "parts/burger/zbojnicki/bacon.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 20104
+  },
+  {
+   "file": "parts/burger/zbojnicki/bun-bottom.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10560
+  },
+  {
+   "file": "parts/burger/zbojnicki/bun-top.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14732
+  },
+  {
+   "file": "parts/burger/zbojnicki/cranberry.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 18604
+  },
+  {
+   "file": "parts/burger/zbojnicki/oscypek.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11662
+  },
+  {
+   "file": "parts/burger/zbojnicki/patty.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 17304
+  },
+  {
+   "file": "parts/burger/zbojnicki/pickle.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13894
+  },
+  {
+   "file": "parts/burger/zbojnicki/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 24588
+  },
+  {
+   "file": "parts/coffee/cup-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 4730
+  },
+  {
+   "file": "parts/coffee/cup.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10144
+  },
+  {
+   "file": "parts/coffee/drink.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10018
+  },
+  {
+   "file": "parts/coffee/saucer.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10460
+  },
+  {
+   "file": "parts/coffee/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 26838
+  },
+  {
+   "file": "parts/fries/cone-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 9290
+  },
+  {
+   "file": "parts/fries/cone.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 16062
+  },
+  {
+   "file": "parts/fries/fries.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 31196
+  },
+  {
+   "file": "parts/fries/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19548
+  },
+  {
+   "file": "parts/kids/dip.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 4604
+  },
+  {
+   "file": "parts/kids/fries.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 16278
+  },
+  {
+   "file": "parts/kids/nuggets.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11212
+  },
+  {
+   "file": "parts/kids/plate.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 9858
+  },
+  {
+   "file": "parts/kids/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 25972
+  },
+  {
+   "file": "parts/lemonade/drink.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 8490
+  },
+  {
+   "file": "parts/lemonade/glass-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19332
+  },
+  {
+   "file": "parts/lemonade/glass.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 68294
+  },
+  {
+   "file": "parts/lemonade/ice.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 7026
+  },
+  {
+   "file": "parts/lemonade/lemon.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14890
+  },
+  {
+   "file": "parts/lemonade/mint.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 5264
+  },
+  {
+   "file": "parts/lemonade/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 9242
+  },
+  {
+   "file": "parts/lemonade/straw.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 8258
+  },
+  {
+   "file": "parts/pasta-krewetki/herbs.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 18304
+  },
+  {
+   "file": "parts/pasta-krewetki/pasta.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19702
+  },
+  {
+   "file": "parts/pasta-krewetki/plate-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 3806
+  },
+  {
+   "file": "parts/pasta-krewetki/plate.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11770
+  },
+  {
+   "file": "parts/pasta-krewetki/sauce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 8268
+  },
+  {
+   "file": "parts/pasta-krewetki/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 26618
+  },
+  {
+   "file": "parts/pasta-krewetki/shrimp.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 26290
+  },
+  {
+   "file": "parts/pasta-penne/dish-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 7718
+  },
+  {
+   "file": "parts/pasta-penne/dish.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15520
+  },
+  {
+   "file": "parts/pasta-penne/pasta.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 22546
+  },
+  {
+   "file": "parts/pasta-penne/sauce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 16454
+  },
+  {
+   "file": "parts/pasta-penne/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 25022
+  },
+  {
+   "file": "parts/pasta-penne/toppings.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15928
+  },
+  {
+   "file": "parts/pasta-spaghetti/pasta.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 22716
+  },
+  {
+   "file": "parts/pasta-spaghetti/plate-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 3796
+  },
+  {
+   "file": "parts/pasta-spaghetti/plate.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12044
+  },
+  {
+   "file": "parts/pasta-spaghetti/sauce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12576
+  },
+  {
+   "file": "parts/pasta-spaghetti/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 26784
+  },
+  {
+   "file": "parts/pasta-spaghetti/toppings.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10754
+  },
+  {
+   "file": "parts/pita/bread-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 5268
+  },
+  {
+   "file": "parts/pita/bread.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13042
+  },
+  {
+   "file": "parts/pita/filling.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 15286
+  },
+  {
+   "file": "parts/pita/paper.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19946
+  },
+  {
+   "file": "parts/pita/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 23108
   },
   {
    "file": "parts/pizza/base-oil.webp",
@@ -412,6 +940,66 @@
    "bytes": 20562
   },
   {
+   "file": "parts/salad/bowl-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 7332
+  },
+  {
+   "file": "parts/salad/bowl.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12456
+  },
+  {
+   "file": "parts/salad/cheese.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 7002
+  },
+  {
+   "file": "parts/salad/leaves.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 35250
+  },
+  {
+   "file": "parts/salad/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 27532
+  },
+  {
+   "file": "parts/salad/vegetables.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 33048
+  },
+  {
+   "file": "parts/wine/glass-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12152
+  },
+  {
+   "file": "parts/wine/glass.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 72606
+  },
+  {
+   "file": "parts/wine/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 3348
+  },
+  {
+   "file": "parts/wine/wine.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 7186
+  },
+  {
    "file": "pasta-krewetki.webp",
    "width": 900,
    "height": 900,
@@ -620,222 +1208,6 @@
    "width": 900,
    "height": 900,
    "bytes": 62944
-  },
-  {
-   "file": "seq/castle/000.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40750
-  },
-  {
-   "file": "seq/castle/001.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 41150
-  },
-  {
-   "file": "seq/castle/002.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 41248
-  },
-  {
-   "file": "seq/castle/003.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 41696
-  },
-  {
-   "file": "seq/castle/004.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40948
-  },
-  {
-   "file": "seq/castle/005.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40836
-  },
-  {
-   "file": "seq/castle/006.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39900
-  },
-  {
-   "file": "seq/castle/007.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40300
-  },
-  {
-   "file": "seq/castle/008.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39230
-  },
-  {
-   "file": "seq/castle/009.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 38194
-  },
-  {
-   "file": "seq/castle/010.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40134
-  },
-  {
-   "file": "seq/castle/011.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 38910
-  },
-  {
-   "file": "seq/castle/012.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40520
-  },
-  {
-   "file": "seq/castle/013.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39074
-  },
-  {
-   "file": "seq/castle/014.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39444
-  },
-  {
-   "file": "seq/castle/015.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40066
-  },
-  {
-   "file": "seq/castle/016.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39582
-  },
-  {
-   "file": "seq/castle/017.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39360
-  },
-  {
-   "file": "seq/castle/018.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 38446
-  },
-  {
-   "file": "seq/castle/019.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 38550
-  },
-  {
-   "file": "seq/castle/020.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40260
-  },
-  {
-   "file": "seq/castle/021.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40984
-  },
-  {
-   "file": "seq/castle/022.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39582
-  },
-  {
-   "file": "seq/castle/023.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39402
-  },
-  {
-   "file": "seq/castle/024.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 38480
-  },
-  {
-   "file": "seq/castle/025.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 37926
-  },
-  {
-   "file": "seq/castle/026.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 38018
-  },
-  {
-   "file": "seq/castle/027.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 37160
-  },
-  {
-   "file": "seq/castle/028.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39884
-  },
-  {
-   "file": "seq/castle/029.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40398
-  },
-  {
-   "file": "seq/castle/030.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 39876
-  },
-  {
-   "file": "seq/castle/031.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40184
-  },
-  {
-   "file": "seq/castle/032.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 40872
-  },
-  {
-   "file": "seq/castle/033.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 41932
-  },
-  {
-   "file": "seq/castle/034.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 41298
-  },
-  {
-   "file": "seq/castle/035.webp",
-   "width": 720,
-   "height": 720,
-   "bytes": 41816
   },
   {
    "file": "wine.webp",

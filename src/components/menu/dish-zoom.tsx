@@ -3,14 +3,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/components/i18n";
+import { AddButton } from "@/components/order/add-button";
 import { DishThumb } from "@/components/site/dish-art";
-import { DishHop, PizzaApart } from "@/components/site/explode";
+import { DishApart, DishHop, PizzaApart } from "@/components/site/explode";
 import { Segmented, Stepper } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { useMorph, useOverlay } from "@/components/ui/morph";
 import { fill } from "@/lib/fill";
 import { packagingOf, priceOf } from "@/lib/menu";
-import { pizzaLayers } from "@/lib/parts";
+import { dishLayers, pizzaLayers } from "@/lib/parts";
 import { isCutout } from "@/lib/photos";
 import type { MenuItem } from "@/lib/types";
 
@@ -37,7 +38,8 @@ function stills(from: HTMLElement | null): Still[] {
  *
  * The 3D picture answers a tap (components/site/explode.tsx): a pizza is drawn from its separate
  * layers and comes apart into them, once by itself after the sheet has opened and then on every
- * tap; a dish that is one render is picked up and put back. A photograph does nothing. The
+ * tap; so does any other dish that was rendered in parts (a burger, a plate of pasta, a glass);
+ * a dish that is one render is picked up and put back. A photograph does nothing. The
  * picture flies in as the thumbnail's own picture and changes into the big one when that is
  * decoded (and back when the sheet closes), so nothing is blank or pops on the way.
  */
@@ -51,6 +53,7 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
   const [leaving, setLeaving] = useState(false);
   const { target, back } = useMorph<HTMLDivElement>(!!item, zoomed?.from ?? null);
   const layers = useMemo(() => pizzaLayers(item?.art), [item]);
+  const parts = useMemo(() => dishLayers(item), [item]);
   const cover = useMemo(() => stills(zoomed?.from ?? null), [zoomed]);
   /** the picture (dish and view) whose own files are decoded; a 3D file that did not load */
   const [shown, setShown] = useState<string | null>(null);
@@ -76,8 +79,8 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
   const can = !!item && item.available && item.orderable;
   const pack = item ? packagingOf(item, variant) : 0;
   const both = !!item?.photo && (!!item.image || !!layers);
-  // what the sheet shows: a pizza from its layers, one 3D render, or a plain picture (a photograph, a drawing)
-  const pic = !item || (view === "auto" && item.photo) ? "plain" : layers && layers.length > 1 ? "apart" : item.image && isCutout(item.image) && broken !== item.image ? "hop" : "plain";
+  // what the sheet shows: a pizza from its layers, a 3D render that comes apart into its parts, one 3D render, or a plain picture (a photograph, a drawing)
+  const pic = !item || (view === "auto" && item.photo) ? "plain" : layers && layers.length > 1 ? "apart" : item.image && isCutout(item.image) && broken !== item.image ? (parts ? "parts" : "hop") : "plain";
   const key = item ? `${item.id}:${view}` : "";
   const covered = leaving || shown !== key;
 
@@ -91,6 +94,8 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
               <div ref={target} className="pointer-events-auto relative z-10 mx-auto -mb-[5.5rem] aspect-square w-[min(74vw,34svh,20rem)] will-change-transform">
                 {pic === "apart" && layers ? (
                   <PizzaApart key={key} layers={layers} sizes={SIZES} frozen={leaving} onReady={() => setShown(key)} />
+                ) : pic === "parts" && parts ? (
+                  <DishApart key={key} parts={parts} sizes={SIZES} frozen={leaving} onReady={() => setShown(key)} onFail={() => setBroken(item.image ?? null)} />
                 ) : pic === "hop" && item.image ? (
                   <DishHop key={key} src={item.image} sizes={SIZES} frozen={leaving} onReady={() => setShown(key)} onFail={() => setBroken(item.image ?? null)} />
                 ) : (
@@ -154,16 +159,8 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
                 {can && (
                   <div className="mt-5 flex items-center gap-3">
                     <Stepper value={qty} onChange={setQty} min={1} max={20} />
-                    <button
-                      type="button"
-                      className="btn btn-lg flex-1"
-                      onClick={() => {
-                        onAdd(item, variant, qty);
-                        void close();
-                      }}
-                    >
-                      {fill(m.addFor, { amount: money(priceOf(item, variant) * qty) })}
-                    </button>
+                    {/* the button says "Dodano" for a moment, then the dish flies back to its place */}
+                    <AddButton look="cta" itemId={item.id} variantId={variant} name={t(item.name)} text={fill(m.addFor, { amount: money(priceOf(item, variant) * qty) })} onAdd={() => onAdd(item, variant, qty)} onDone={() => void close()} />
                   </div>
                 )}
               </motion.div>

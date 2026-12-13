@@ -176,7 +176,7 @@
 }
 .zk-map .leaflet-bar {
   border: 0;
-  border-radius: 14px;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 8px 18px -10px rgb(27 25 28 / 0.55), 0 0 0 1px color-mix(in oklab, var(--c-ink) 12%, transparent);
 }

@@ -5,7 +5,6 @@
  */
 const pl = {
   meta: { title: "Opinie — Zamkowa Skoczów", description: "Oceń wizytę w Zamkowej w Skoczowie i zobacz, co piszą nasi goście." },
-  eyebrow: "Twoja opinia",
   title: "Jak było?",
   titleOrder: "Jak smakowało?",
   lead: "Stuknij w gwiazdki. Każdą opinię czyta właścicielka — tę miłą i tę mniej miłą też.",
@@ -76,13 +75,11 @@ const pl = {
     button: "Opinie w Google",
     by: "wg Google",
     count: ["{n} opinia", "{n} opinie", "{n} opinii"],
-    blockEyebrow: "Wolisz Google?",
     blockTitle: "Tam też czytamy każde słowo",
     blockText: "Napisz w Google, jeśli tak Ci wygodniej. Pochwała czy krytyka — obie są dla nas tak samo ważne.",
     manual: "Ocenę z Google restauracja wpisuje ręcznie, więc może się różnić o kilka dni.",
   },
   list: {
-    eyebrow: "Goście o Zamkowej",
     title: "Co mówią ci, którzy już byli",
     average: "średnia ocen na tej stronie",
     count: ["{n} opinia", "{n} opinie", "{n} opinii"],
@@ -98,7 +95,6 @@ const pl = {
 
 const en: typeof pl = {
   meta: { title: "Reviews — Zamkowa Skoczów", description: "Rate your visit to Zamkowa in Skoczów and read what our guests say." },
-  eyebrow: "Your review",
   title: "How was it?",
   titleOrder: "How did it taste?",
   lead: "Tap the stars. The owner reads every review herself — the kind ones and the other kind too.",
@@ -169,13 +165,11 @@ const en: typeof pl = {
     button: "Google reviews",
     by: "on Google",
     count: ["{n} review", "{n} reviews", "{n} reviews"],
-    blockEyebrow: "Prefer Google?",
     blockTitle: "We read every word there too",
     blockText: "Write on Google if that's easier for you. Praise or criticism — both matter to us just the same.",
     manual: "The Google score is typed in by the restaurant, so it can lag a few days behind.",
   },
   list: {
-    eyebrow: "Guests on Zamkowa",
     title: "From people who've already been",
     average: "average rating on this site",
     count: ["{n} review", "{n} reviews", "{n} reviews"],
@@ -191,7 +185,6 @@ const en: typeof pl = {
 
 const it: typeof pl = {
   meta: { title: "Recensioni — Zamkowa Skoczów", description: "Valuta la tua visita da Zamkowa a Skoczów e leggi cosa dicono i nostri ospiti." },
-  eyebrow: "La tua recensione",
   title: "Com'è andata?",
   titleOrder: "Com'era?",
   lead: "Tocca le stelle. La titolare legge ogni recensione di persona: quelle belle e anche le altre.",
@@ -262,13 +255,11 @@ const it: typeof pl = {
     button: "Recensioni su Google",
     by: "su Google",
     count: ["{n} recensione", "{n} recensioni", "{n} recensioni"],
-    blockEyebrow: "Preferisci Google?",
     blockTitle: "Leggiamo ogni parola anche lì",
     blockText: "Scrivi su Google se ti è più comodo. Elogio o critica: per noi contano allo stesso modo.",
     manual: "Il voto di Google è inserito a mano dal ristorante, quindi può essere indietro di qualche giorno.",
   },
   list: {
-    eyebrow: "Gli ospiti su Zamkowa",
     title: "Parola di chi c'è già stato",
     average: "voto medio su questo sito",
     count: ["{n} recensione", "{n} recensioni", "{n} recensioni"],

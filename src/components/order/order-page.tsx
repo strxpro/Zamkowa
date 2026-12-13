@@ -7,22 +7,25 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/components/i18n";
 import { Mark } from "@/components/ui/mark";
 import { Dots, Segmented } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
-import { Sheet } from "@/components/ui/sheet";
 import { TimeBoxes, type TimeOption } from "@/components/ui/time-boxes";
 import { useToast } from "@/components/ui/toast";
 import type { PaymentMethod } from "@/lib/types";
 import { addDays, local, prettyPhone, telHref } from "@/lib/util";
 import { AddressBlock, BAD, type Address } from "./address";
-import { BasketLines, Totals } from "./basket";
+import { Totals } from "./basket";
 import { useCart } from "./cart";
+import { BasketContent } from "./cart-sheet";
+import { useCartUi, useLocalCart } from "./cart-ui";
+import { cartView } from "./cart-view";
 import { DemoPaySheet } from "./demo-pay";
 import { MenuList, type MenuGroup } from "./menu-list";
 import { computeQuote, emailOk, orderErrorCodes, paymentIcon, phoneOk, type OrderErrorCode, type OrderSettings, type OrderType } from "./pricing";
+import { Suggestions } from "./suggestions";
 import { fill } from "./text";
 
 type Saved = { type?: OrderType; street?: string; city?: string; addrNote?: string; lat?: number | null; lng?: number | null; name?: string; phone?: string; email?: string; pay?: PaymentMethod };
@@ -34,6 +37,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
   const { d, t, money, href, locale } = useI18n();
   const o = d.order;
   const cart = useCart();
+  const basket = useCartUi();
   const toast = useToast();
   const router = useRouter();
 
@@ -78,7 +82,6 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
   const [fail, setFail] = useState<OrderErrorCode | null>(null);
-  const [sheet, setSheet] = useState(false);
   const [demoPay, setDemoPay] = useState(false);
   const [restored, setRestored] = useState(false);
 
@@ -101,7 +104,6 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
 
   /* ── numbers ── */
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const quote = useMemo(() => computeQuote({ type, lines: cart.lines, lat: addr.lat, lng: addr.lng, tip }, settings, items, now), [type, cart.lines, addr.lat, addr.lng, tip, settings, items, now]);
   const win = quote.window;
   const located = typeof addr.lat === "number" && typeof addr.lng === "number";
@@ -232,11 +234,13 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
       window.removeEventListener("resize", check);
     };
   }, []);
-  const toCheckout = () => {
-    setSheet(false);
-    setTimeout(() => document.getElementById("kasa")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-  };
-  const toMenu = () => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // the basket sheet closes first (it locks the page's scroll while it is open)
+  const toCheckout = useCallback(() => setTimeout(() => document.getElementById("kasa")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60), []);
+  const toMenu = useCallback(() => setTimeout(() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60), []);
+
+  /* ── the basket sheet of the site shows this page's own numbers: the same lines, the whole bill ── */
+  const view = useMemo(() => cartView(quote, items, locale), [quote, items, locale]);
+  useLocalCart(useMemo(() => ({ view, quote, type, located, locked: paused, toCheckout, toMenu }), [view, quote, type, located, paused, toCheckout, toMenu]));
 
   /* ── today's state, in words ── */
   const dayWord = (date: string) => {
@@ -250,24 +254,12 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
     </a>
   );
 
-  const basketCard = (
-    <>
-      <BasketLines quote={quote} items={byId} />
-      {!empty && (
-        <div className="mt-4">
-          <Totals quote={quote} type={type} located={located} />
-        </div>
-      )}
-    </>
-  );
-
   return (
     <>
       {/* ───────────── what, where to ───────────── */}
       <section data-theme="wine" className="section page-top !pb-10 lg:!pb-14">
         <div className="wrap">
-          <p className="eyebrow opacity-80">{o.hero.eyebrow}</p>
-          <h1 className="display t-1 mt-3">
+          <h1 className="display t-1">
             <span className="block">{type === "delivery" ? o.hero.deliveryA : o.hero.pickupA}</span>
             <span className="block overflow-hidden pb-[0.12em]">
               <AnimatePresence mode="popLayout" initial={false}>
@@ -295,9 +287,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
               <span className="chip chip-accent !whitespace-normal">{o.state.paused}</span>
             ) : win.asap ? (
               <>
-                <span className="chip">
-                  <span className="dot text-ok" /> {fill(o.state.open, { time: win.closes ?? "" })}
-                </span>
+                {/* "open until" stands in the header of every page: here only what ordering adds to it */}
                 <span className="chip">
                   <Icon name="clock" size={14} /> {fill(type === "delivery" ? o.state.etaDelivery : o.state.etaPickup, { min: typicalLead })}
                 </span>
@@ -481,12 +471,19 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                 <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={o.note.ph} maxLength={400} rows={2} aria-label={o.note.label} />
               </Step>
 
+              {/* one more question before the bill, the way a till asks it */}
+              {!paused && !empty && view.suggestions.length > 0 && (
+                <Step title={o.suggest.title}>
+                  <Suggestions items={view.suggestions} compact title={false} />
+                </Step>
+              )}
+
               {/* the bill and the button */}
               <div className="border-t border-line pt-7">
                 <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
                   <h3 className="display t-3">{o.summary.title}</h3>
                   {!empty && (
-                    <button type="button" onClick={() => setSheet(true)} className="btn btn-soft btn-sm">
+                    <button type="button" onClick={basket.show} className="btn btn-soft btn-sm !min-h-11">
                       <Icon name="edit" size={15} /> {o.summary.edit}
                     </button>
                   )}
@@ -507,20 +504,16 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                 ) : (
                   <>
                     <ul className="mb-4 lg:hidden">
-                      {quote.lines.map((l) => {
-                        const item = byId.get(l.itemId);
-                        const label = item?.variants?.find((v) => v.id === l.variantId);
-                        return (
-                          <li key={l.key} className="flex items-baseline gap-2.5 py-1">
-                            <span className="tnum shrink-0 font-bold">{l.qty}×</span>
-                            <span className="min-w-0 flex-1">
-                              {item ? t(item.name) : l.name}
-                              {(label || item?.size) && <span className="text-muted"> · {label ? t(label.label) : item?.size}</span>}
-                            </span>
-                            <span className="tnum shrink-0 text-muted">{money(l.unitPrice * l.qty)}</span>
-                          </li>
-                        );
-                      })}
+                      {view.lines.map((l) => (
+                        <li key={l.key} className="flex items-baseline gap-2.5 py-1">
+                          <span className="tnum shrink-0 font-bold">{l.qty}×</span>
+                          <span className="min-w-0 flex-1">
+                            {l.name}
+                            {l.label && <span className="text-muted"> · {l.label}</span>}
+                          </span>
+                          <span className="tnum shrink-0 text-muted">{money(l.unitPrice * l.qty)}</span>
+                        </li>
+                      ))}
                     </ul>
                     {quote.gone.length > 0 && (
                       <p className="mb-4 flex items-start gap-2 rounded-2xl bg-bad/12 px-3.5 py-2.5 text-sm font-semibold text-bad lg:hidden">
@@ -591,12 +584,9 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
           <aside className="hidden lg:block" aria-label={o.basket.title}>
             <div className="sticky top-[calc(var(--header-h)+1.5rem)] my-10">
               <div className="card flex max-h-[calc(100dvh-var(--header-h)-3rem)] flex-col p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="display t-3">{o.basket.title}</h2>
-                  {cart.count > 0 && <span className="chip chip-accent tnum">{fill(o.basket.pieces, { n: cart.count })}</span>}
-                </div>
+                <h2 className="display t-3">{o.basket.title}</h2>
                 <div className="no-scrollbar -mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1" data-lenis-prevent>
-                  {basketCard}
+                  <BasketContent column />
                 </div>
                 {!empty && !ctaSeen && (
                   <button type="button" onClick={toCheckout} className="btn btn-block mt-5">
@@ -611,9 +601,9 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
 
       {/* phones: the basket bar */}
       <AnimatePresence>
-        {cart.ready && cart.count > 0 && !ctaSeen && !sheet && (
+        {cart.ready && cart.count > 0 && !ctaSeen && !basket.open && (
           <motion.div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 lg:hidden" initial={{ y: 110, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 110, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}>
-            <button type="button" data-theme="ink" onClick={() => setSheet(true)} className="flex min-h-16 w-full items-center gap-3 rounded-[1.6rem] bg-bg pl-3 pr-5 text-left text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] active:scale-[0.985]">
+            <button type="button" data-theme="ink" onClick={basket.show} className="flex min-h-16 w-full items-center gap-3 rounded-[1.6rem] bg-bg pl-3 pr-5 text-left text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] active:scale-[0.985]">
               <span className="tnum grid size-11 shrink-0 place-items-center rounded-full bg-accent text-lg font-bold text-on-accent">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span key={cart.count} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}>
@@ -628,33 +618,6 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
           </motion.div>
         )}
       </AnimatePresence>
-
-      <Sheet
-        open={sheet}
-        onClose={() => setSheet(false)}
-        title={o.basket.title}
-        footer={
-          !empty ? (
-            <button type="button" onClick={toCheckout} className="btn btn-lg btn-block">
-              {o.basket.toCheckout} · {amount}
-            </button>
-          ) : undefined
-        }
-      >
-        {basketCard}
-        {cart.count > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              cart.clear();
-              setSheet(false);
-            }}
-            className="btn btn-ghost btn-sm mt-5"
-          >
-            <Icon name="trash" size={15} /> {o.basket.clear}
-          </button>
-        )}
-      </Sheet>
 
       <DemoPaySheet open={demoPay} onClose={() => setDemoPay(false)} amount={amount} busy={sending} onPay={() => void send()} />
     </>

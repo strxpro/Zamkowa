@@ -1,17 +1,16 @@
 "use client";
 /**
  * The menu as an ordering list: one sticky category pill (it opens all categories as a grid),
- * compact rows, sizes as buttons. A size
- * button and its quantity stepper are one pill that stretches when the first piece lands in the
- * basket, so adding feels like the button opening up, not like one control replacing another.
+ * compact rows, sizes as buttons. A size button and its quantity stepper are one pill
+ * (add-button.tsx, the "stepper" look).
  */
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { LayoutGroup } from "motion/react";
 import { useI18n } from "@/components/i18n";
 import { CatBar, useActiveCat, type Cat } from "@/components/menu/cat-bar";
-import { DishThumb } from "@/components/site/dish-art";
-import { Icon } from "@/components/ui/icon";
 import type { MenuItem, MenuVariant } from "@/lib/types";
-import { useCart } from "./cart";
+import { AddButton } from "./add-button";
+import { LineThumb } from "./basket";
+import { useAddToCart } from "./cart-ui";
 
 export type MenuGroup = { id: string; name: string; items: MenuItem[] };
 
@@ -55,7 +54,7 @@ function Row({ item, locked }: { item: MenuItem; locked?: boolean }) {
   return (
     <li className={`grid grid-cols-[3.5rem_1fr] gap-x-3.5 border-b border-line py-4 last:border-0 ${off ? "opacity-55" : ""}`}>
       <div className={`size-14 ${off ? "grayscale" : ""}`}>
-        <DishThumb item={item} size={56} className="h-full w-full" />
+        <LineThumb thumb={item} size={56} />
       </div>
       <div className="min-w-0">
         <p className="text-[1.08rem] font-semibold leading-snug">{t(item.name)}</p>
@@ -76,47 +75,20 @@ function Row({ item, locked }: { item: MenuItem; locked?: boolean }) {
   );
 }
 
-const pop = { type: "spring", stiffness: 520, damping: 30 } as const;
-
-/** "ø 30 cm · 32 zł (+)" → "(−) 2 (+) ø 30 cm · 32 zł": one pill, two states. */
+/** "ø 30 cm · 32 zł (+)" → "(−) 2 (+) ø 30 cm · 32 zł": the shared add button in its stepper look. */
 function AddPill({ item, variant, locked }: { item: MenuItem; variant?: MenuVariant; locked?: boolean }) {
-  const { d, t, money } = useI18n();
-  const cart = useCart();
-  const key = variant ? `${item.id}:${variant.id}` : item.id;
-  const n = cart.lines.find((l) => l.key === key)?.qty ?? 0;
+  const { t, money } = useI18n();
+  const add = useAddToCart();
   const label = variant ? t(variant.label) : item.size;
   const price = variant?.price ?? item.price;
-  const name = `${t(item.name)}${label ? ` ${label}` : ""}`;
 
   if (locked)
     return (
-      <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-[0.95rem] font-semibold">
+      <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 font-semibold">
         {label && <span className="font-medium text-muted">{label}</span>}
         <span className="tnum">{money(price)}</span>
       </span>
     );
 
-  return (
-    <motion.div layout transition={pop} className={`inline-flex min-h-12 items-center overflow-hidden rounded-full transition-colors duration-300 ${n ? "bg-accent text-on-accent" : "bg-fg/7"}`} style={{ borderRadius: 999 }}>
-      <AnimatePresence initial={false} mode="popLayout">
-        {n > 0 && (
-          <motion.button key="minus" layout type="button" aria-label={`${d.order.basket.remove}: ${name}`} onClick={() => cart.setQty(key, n - 1)} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.4 }} transition={pop} className="ml-1 grid size-10 shrink-0 place-items-center rounded-full bg-on-accent/15 active:scale-90">
-            <Icon name="minus" size={17} />
-          </motion.button>
-        )}
-        {n > 0 && (
-          <motion.span key="n" layout initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.4 }} transition={pop} className="tnum grid min-w-8 place-items-center px-1 text-[1.05rem] font-bold" aria-live="polite">
-            {n}
-          </motion.span>
-        )}
-      </AnimatePresence>
-      <motion.button layout type="button" onClick={() => cart.add(item.id, variant?.id)} disabled={n >= 30} aria-label={`${d.common.cta.add}: ${name}, ${money(price)}`} transition={pop} className={`inline-flex min-h-12 items-center gap-2 pr-1 text-[0.95rem] font-semibold active:scale-[0.97] ${n ? "pl-1" : "pl-4"}`}>
-        <span className={`grid size-10 shrink-0 place-items-center rounded-full ${n ? "order-first bg-on-accent text-accent" : "order-last bg-accent text-on-accent"}`}>
-          <Icon name="plus" size={17} />
-        </span>
-        {label && <span className={`whitespace-nowrap font-medium ${n ? "opacity-85" : "opacity-70"}`}>{label}</span>}
-        <span className={`tnum whitespace-nowrap ${n ? "pr-3" : ""}`}>{money(price)}</span>
-      </motion.button>
-    </motion.div>
-  );
+  return <AddButton look="stepper" itemId={item.id} variantId={variant?.id} name={`${t(item.name)}${label ? ` ${label}` : ""}`} label={label} price={money(price)} onAdd={() => add(item, variant?.id)} />;
 }

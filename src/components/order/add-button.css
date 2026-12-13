@@ -1,0 +1,108 @@
+/* The add buttons (components/order/add-button.tsx). Colours are theme tokens only; the only things
+   that move are transforms and opacity. The site-wide reduced-motion rule (globals.css) cuts the
+   animations and transitions below to nothing: the button then just changes its words. */
+
+/* the two wordings of a button lie in one grid cell, so the button keeps the width of the wider one */
+.add-swap {
+  display: grid;
+  min-width: 0;
+}
+.add-swap > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition: opacity 0.22s var(--ease-soft), transform 0.32s var(--ease-expo);
+}
+.add-swap > [data-off] {
+  opacity: 0;
+  pointer-events: none;
+}
+.add-swap > [data-off="up"] {
+  transform: translate3d(0, -0.45em, 0);
+}
+.add-swap > [data-off="down"] {
+  transform: translate3d(0, 0.45em, 0);
+}
+
+/* a short pill (a bare price): "✓ Dodano 1" lies over it and reaches out to the left */
+.add-grow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.375rem 0 0.9rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0.6rem, 0, 0);
+  transition: opacity 0.2s var(--ease-soft), transform 0.34s var(--ease-expo);
+}
+.add-grow[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+/* the check and the number of pieces land with a small bounce */
+@keyframes add-pop {
+  from {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.add-pop {
+  animation: add-pop 0.4s var(--ease-expo) both;
+}
+
+/* a button with no room for words says "Dodano" just above the finger */
+.add-bubble {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@keyframes add-bubble {
+  from {
+    transform: translate3d(0, 0.5rem, 0) scale(0.9);
+    opacity: 0;
+  }
+  16%,
+  82% {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, -0.3rem, 0);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .add-bubble {
+    animation: add-bubble var(--add-hold, 1.1s) var(--ease-soft) both;
+  }
+}
