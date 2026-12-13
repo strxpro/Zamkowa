@@ -60,9 +60,9 @@ export function Daily({ days }: { days: DayPick[] }) {
 
                 <div className={`flex min-w-0 flex-1 flex-col ${today ? "lg:mt-5" : "mt-3"}`}>
                   <span className={`chip self-start ${today ? "chip-accent" : ""}`}>{label}</span>
-                  <h3 className={`display mt-2.5 [overflow-wrap:anywhere] ${today ? "text-[1.9rem] leading-[0.98] lg:text-[2.6rem]" : "text-[1.3rem] leading-[1.05] md:text-[1.6rem]"}`}>{t(item.name)}</h3>
+                  <h3 className={`display mt-2.5 [overflow-wrap:anywhere] ${today ? "text-[clamp(1.45rem,7.6vw,1.9rem)] leading-[0.98] lg:text-[2.6rem]" : "text-[1.3rem] leading-[1.05] md:text-[1.6rem]"}`}>{t(item.name)}</h3>
                   {today && <p className="mt-2 line-clamp-2 text-muted lg:line-clamp-3 lg:text-lg">{t(item.description)}</p>}
-                  <div className={`mt-auto flex items-center justify-between gap-2 ${today ? "pt-3 lg:pt-6" : "pt-3"}`}>
+                  <div className={`mt-auto flex items-center justify-between gap-2 ${today ? "flex-wrap gap-y-2.5 pt-3 lg:pt-6" : "pt-3"}`}>
                     <p className={`tnum display leading-none ${today ? "text-[1.7rem] lg:text-[2.2rem]" : "text-[1.25rem] md:text-[1.5rem]"}`}>
                       {item.variants?.length ? <span className="mr-1 font-sans text-[0.8rem] font-medium text-muted">{d.common.from}</span> : null}
                       {money(item.price)}
