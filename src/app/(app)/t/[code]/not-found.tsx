@@ -15,14 +15,15 @@ export default async function TipCardMissing() {
     <main lang={locale} data-theme="ink" className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-bg px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] text-fg">
       <Logo tone="mono" className="h-9 w-auto self-start opacity-90" />
       <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-        <div className="relative w-40">
-          <span aria-hidden="true" className="absolute inset-x-1 bottom-1 top-6 rounded-full bg-fg/10" />
-          <div className="relative">
-            <Mark mood="oops" />
-          </div>
-        </div>
-        <p className="display tnum mt-6 text-[5rem] leading-[0.8] text-accent">404</p>
-        <h1 className="display t-2 mt-4">{m.title}</h1>
+        <p className="display tnum text-[clamp(6.5rem,36vw,11rem)] !leading-[0.8] text-accent" aria-hidden>
+          4
+          {/* the zero: a ring as tall as the figures. `overflow-hidden` puts its baseline on its bottom edge. */}
+          <span className="mx-[0.03em] inline-block w-[0.68em] overflow-hidden align-baseline">
+            <Mark mood="oops" className="!max-w-none !border-[0.05em] !border-accent" />
+          </span>
+          4
+        </p>
+        <h1 className="display t-2 mt-9">{m.title}</h1>
         <p className="lead mt-4 max-w-sm text-muted">{m.text}</p>
       </div>
       <div className="grid gap-2.5">

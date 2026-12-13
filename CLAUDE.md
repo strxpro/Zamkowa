@@ -42,7 +42,8 @@ src/components/site/…         Logo, Header, Preloader and the public site's ow
   (`lib/pos.ts`): it reaches the connected POS only after one more ✅.
 - Never trust the browser for prices, fees or availability: recompute on the server.
 - Secrets in URLs (`/track/<token>`, `/driver/<token>`, `/r/<token>`, `/screen/<token>`) are the only
-  auth for those pages: look documents up with `db.find` and return 404 for a wrong token.
+  auth for those pages: look documents up with `db.find` and return 404 for a wrong token
+  (`src/app/(app)/not-found.tsx` is what a wrong link shows: one sentence and a call button).
   Admin endpoints and server actions start with `await requireAdmin()` / `isAdmin()` (`lib/auth.ts`).
 - Seed rows marked `demo: true` are samples; never present them as real guests' words.
 
@@ -85,10 +86,13 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   buttons. No WebGL, no long text. The words are sized on the server from real letter widths: `lineEm()` in
   `lib/fit.ts` → `--fit` → `.hero-title` (`.menu-h` on the menu card works the same way). The menu page lies on
   `.gingham` (red-and-white tablecloth) with paper `.menu-card`s; `.dish-shadow` is the cheap shadow under a dish.
+- The link preview (`src/app/opengraph-image.jpg`, 1200×630) is a capture of that first screen without its controls:
+  retake it when the first screen changes.
 - Nothing on a public page scrolls sideways. Long lists of choices wrap or open as a grid in a `Sheet`
   (`components/menu/cat-bar.tsx`: one sticky pill that names the category on screen).
 - Dish pictures (`DishThumb` in `components/site/dish-art.tsx`), in this order: `photo` (a real photograph;
-  stock cut-outs live in `public/media/photo/`, sources in its README), `image` (a 3D render), a pizza stacked
+  stock cut-outs live in `public/media/photo/`, sources in its README; pictures are cached for a day by address,
+  so raise `REV` in `lib/photos.ts` when a file is replaced under the same name), `image` (a 3D render), a pizza stacked
   in the browser from rendered layers (`lib/parts.ts`, `scripts/blender/parts.py` → `public/media/3d/parts/`,
   built from `art.base` + `art.toppings`; the panel's dish editor has the builder), the vector drawing.
   A picture grows into its details with `useMorph` (`components/ui/morph.tsx`, FLIP on transform only):

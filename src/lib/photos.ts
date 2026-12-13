@@ -3,8 +3,10 @@
  * the first screen and the pictures on the menu board. They are illustrative (Pexels licence, see
  * public/media/photo/README.md); swap the files to use the restaurant's own.
  */
-const cut = (name: string) => `/media/photo/cut/${name}.webp`;
-const pic = (name: string) => `/media/photo/${name}.webp`;
+/** Pictures are cached for a day by their address: raise this when a file is replaced under the same name. */
+const REV = 2;
+const cut = (name: string) => `/media/photo/cut/${name}.webp?v=${REV}`;
+const pic = (name: string) => `/media/photo/${name}.webp?v=${REV}`;
 
 const PIZZAS = ["pizza-salami", "pizza-veg", "pizza-pepperoni", "pizza-four", "pizza-stagioni"].map(cut);
 
@@ -13,7 +15,7 @@ type CategoryPhoto = { cut: string; /** shot from above: it may turn like a plat
 const byCategory: Record<string, CategoryPhoto> = {
   pizza: { cut: PIZZAS[0], flat: true },
   makarony: { cut: cut("spaghetti"), flat: true },
-  burgery: { cut: cut("burger"), flat: false },
+  burgery: { cut: cut("burger-classic"), flat: false },
   salatki: { cut: cut("salad"), flat: true },
   zimne: { cut: cut("juice"), flat: false },
   gorace: { cut: cut("coffee"), flat: false },
@@ -33,11 +35,11 @@ export const isCutout = (src: string) => src.includes("/cut/") || src.startsWith
 /** Food and room photographs for the home page gallery, in hanging order. */
 export const GALLERY = [
   { src: pic("oven"), ratio: "3/2" },
-  { src: "/media/interior/01.webp", ratio: "4/3" },
   { src: pic("margheritas"), ratio: "3/4" },
-  { src: pic("slice-hand"), ratio: "3/2" },
+  { src: "/media/interior/01.webp", ratio: "4/3" },
+  { src: pic("pizza-close"), ratio: "3/2" },
   { src: "/media/interior/04.webp", ratio: "4/3" },
-  { src: pic("burgers-board"), ratio: "2/3" },
+  { src: pic("dough"), ratio: "2/3" },
   { src: pic("oven-pizzas"), ratio: "3/2" },
   { src: "/media/interior/06.webp", ratio: "4/3" },
   { src: pic("pasta-fork"), ratio: "3/2" },

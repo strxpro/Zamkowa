@@ -69,7 +69,14 @@ const pl = {
   unavailable: "chwilowo niedostępne",
   from: "od",
   demo: "wersja demo",
-  lost: { title: "Tu nic nie ma", lead: "Ta strona zniknęła jak zamek ze wzgórza. Ale pizza nadal jest.", home: "Wróć na start" },
+  lost: {
+    title: "Tu nic nie ma",
+    lead: "Ta strona zniknęła jak zamek ze wzgórza. Ale pizza nadal jest.",
+    home: "Wróć na start",
+    link: "Ten link *nie działa*",
+    linkLead: "Mógł wygasnąć albo skopiował się tylko kawałek. Zadzwoń — sprawdzimy od ręki.",
+    call: "Zadzwoń do nas",
+  },
 };
 
 const en: typeof pl = {
@@ -142,7 +149,14 @@ const en: typeof pl = {
   unavailable: "not available right now",
   from: "from",
   demo: "demo version",
-  lost: { title: "Nothing here", lead: "This page vanished like the castle on the hill. The pizza is still around, though.", home: "Back to the start" },
+  lost: {
+    title: "Nothing here",
+    lead: "This page vanished like the castle on the hill. The pizza is still around, though.",
+    home: "Back to the start",
+    link: "This link *doesn't work*",
+    linkLead: "It may have expired, or only part of it got copied. Give us a ring and we'll sort it out.",
+    call: "Call us",
+  },
 };
 
 const it: typeof pl = {
@@ -215,7 +229,14 @@ const it: typeof pl = {
   unavailable: "al momento non disponibile",
   from: "da",
   demo: "versione demo",
-  lost: { title: "Qui non c'è niente", lead: "Questa pagina è sparita come il castello sulla collina. La pizza però c'è ancora.", home: "Torna all'inizio" },
+  lost: {
+    title: "Qui non c'è niente",
+    lead: "Questa pagina è sparita come il castello sulla collina. La pizza però c'è ancora.",
+    home: "Torna all'inizio",
+    link: "Questo link *non funziona*",
+    linkLead: "Forse è scaduto, o ne è stato copiato solo un pezzo. Chiamaci: lo controlliamo subito.",
+    call: "Chiamaci",
+  },
 };
 
 export const common = { pl, en, it };

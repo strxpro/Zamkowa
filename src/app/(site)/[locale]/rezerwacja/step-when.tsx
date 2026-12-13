@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
@@ -164,6 +164,38 @@ export function StepWhen({
   const glide = still ? { duration: 0 } : SPRING;
   const weekdays = [1, 2, 3, 4, 5, 6, 0].map((i) => d.common.days.short[i]);
 
+  /* ── the bar with the action never lies on the hour | minute boxes: it comes in once they (and the
+        line under them) stand clear above its place, and steps aside when they slide back under it ── */
+  const card = useRef<HTMLDivElement>(null);
+  const boxes = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [barFree, setBarFree] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      const a = boxes.current?.getBoundingClientRect();
+      const b = bar.current?.getBoundingClientRect();
+      // no boxes (nothing to book that day) or no bar (a wide screen has the action in the card): nothing to keep apart
+      setBarFree(!a || !b || b.height === 0 || a.bottom <= b.top + 1);
+    };
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    // the calendar can grow a row, the legend can come and go: the boxes move without a scroll
+    const ro = card.current ? new ResizeObserver(check) : null;
+    if (card.current) ro?.observe(card.current);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+      ro?.disconnect();
+    };
+  }, [noTimes]);
+
   const cta = (
     <button type="button" className="btn btn-lg btn-block" disabled={!time} onClick={onNext}>
       {time ? (
@@ -181,7 +213,7 @@ export function StepWhen({
       {/* a phone reads down: day, time, party, and the action waits in the bar at the bottom of the screen.
           A wide screen has the day on the left, the time and the party on the right and the action closing
           the card: all of it in one look, and nothing floats over the hour | minute boxes. */}
-      <div data-theme="paper" className="card p-3 min-[360px]:p-4 sm:p-7 lg:grid lg:grid-cols-2">
+      <div ref={card} data-theme="paper" className="card p-3 min-[360px]:p-4 sm:p-7 lg:grid lg:grid-cols-2">
         {/* ── day ── */}
         <div className="min-w-0 lg:pr-8">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -345,7 +377,9 @@ export function StepWhen({
             </div>
           ) : (
             // while the answer for another party size is on its way the boxes stay, a little paler
-            <TimeBoxes className={cx("mt-4 transition-opacity duration-200", slots && !fresh && "opacity-60")} options={options} value={time} near={near} onChange={onTime} labels={boxLabels} label={w.time} loading={!slots} />
+            <div ref={boxes} className="mt-4">
+              <TimeBoxes className={cx("transition-opacity duration-200", slots && !fresh && "opacity-60")} options={options} value={time} near={near} onChange={onTime} labels={boxLabels} label={w.time} loading={!slots} />
+            </div>
           )}
 
           <hr className="hairline my-5" />
@@ -373,7 +407,9 @@ export function StepWhen({
         </a>
       </p>
 
-      <Bar className="lg:hidden">{cta}</Bar>
+      <Bar ref={bar} show={barFree} className="lg:hidden">
+        {cta}
+      </Bar>
     </div>
   );
 }
