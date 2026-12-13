@@ -279,8 +279,9 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
           </h1>
           <p className="lead mt-4 max-w-xl opacity-90">{type === "delivery" ? o.hero.lead : o.hero.leadPickup}</p>
 
+          {/* on a phone the two answers share the full width; a long one may take two lines, nothing is cut off */}
           <Segmented
-            className="mt-7"
+            className="mt-7 max-sm:flex max-sm:w-full max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:shrink max-sm:[&>button]:px-3"
             value={type}
             onChange={setType}
             options={[
@@ -377,12 +378,14 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
               <Step title={o.when.title}>
                 {win.asap || win.slots.length ? (
                   <>
+                    {/* on a narrow phone the two answers share the row and may take two lines: nothing is cut off, nothing scrolls sideways */}
                     <Segmented
+                      className="[&>button]:min-w-0 [&>button]:shrink max-[389px]:[&>button]:px-3.5"
                       value={later || !win.asap ? "later" : "asap"}
                       onChange={(v) => setLater(v === "later")}
                       options={[
-                        { value: "asap", label: o.when.asap, disabled: !win.asap },
-                        { value: "later", label: o.when.later, disabled: !win.slots.length },
+                        { value: "asap", label: <span className="whitespace-normal text-balance text-center leading-tight">{o.when.asap}</span>, disabled: !win.asap },
+                        { value: "later", label: <span className="whitespace-normal text-balance text-center leading-tight">{o.when.later}</span>, disabled: !win.slots.length },
                       ]}
                     />
                     <AnimatePresence mode="popLayout" initial={false}>
@@ -391,7 +394,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                           <p className="mb-3 font-semibold text-muted">
                             {o.when.pick} · {o.when.today}
                           </p>
-                          <TimeBoxes align="start" options={slotOptions} value={when === "asap" ? null : when} onChange={(time) => time && setWhen(time)} labels={d.time} label={o.when.pick} />
+                          <TimeBoxes align="start" className="[--tb-surface:var(--bg)]" options={slotOptions} value={when === "asap" ? null : when} onChange={(time) => time && setWhen(time)} labels={d.time} label={o.when.pick} />
                         </motion.div>
                       ) : (
                         <motion.p key="asap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex items-center gap-2 text-lg">
@@ -661,7 +664,8 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
 function TypeLabel({ icon, text }: { icon: "scooter" | "bag"; text: string }) {
   return (
     <>
-      <Icon name={icon} size={18} /> {text}
+      <Icon name={icon} size={18} className="shrink-0" />
+      <span className="whitespace-normal text-balance text-left leading-tight">{text}</span>
     </>
   );
 }

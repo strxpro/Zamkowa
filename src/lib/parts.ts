@@ -22,6 +22,36 @@ export function pizzaStack(art: DishArt | undefined): string[] | null {
   return [`base-${base}`, ...tops.map((k) => `top-${k}`)];
 }
 
+/** One separate layer of a pizza: its file (see partSrc) and what it is; `key` names a sauce, a topping or a whole base. */
+export type PizzaLayer = { file: string; kind: "base" | "dough" | "sauce" | "cheese" | "topping"; key?: string };
+
+const PIZZA_LAYERS: readonly string[] = manifest.pizza.layers;
+/** What each finished base is made of on top of the dough (BASES and render() in scripts/blender/parts.py). */
+const BASE_PARTS: Record<string, { sauce?: string; cheese: string }> = {
+  tomato: { sauce: "sauce-tomato", cheese: "cheese" },
+  rose: { sauce: "sauce-rose", cheese: "cheese" },
+  pesto: { sauce: "sauce-pesto", cheese: "cheese" },
+  oil: { sauce: "sauce-oil", cheese: "cheese" },
+  white: { cheese: "cheese-white" },
+};
+
+/**
+ * Every layer of a pizza on its own, bottom-up: the dough, its sauce, its cheese, then the toppings
+ * in the order of pizzaStack(). Laid on top of each other they give the same picture as that stack.
+ * A base whose parts were not rendered stays one layer. null when the dish cannot be composed.
+ */
+export function pizzaLayers(art: DishArt | undefined): PizzaLayer[] | null {
+  const stack = pizzaStack(art);
+  if (!stack) return null;
+  const base = stack[0].slice("base-".length);
+  const parts = BASE_PARTS[base];
+  const split = !!parts && [parts.sauce, parts.cheese, "dough"].every((k) => !k || PIZZA_LAYERS.includes(k));
+  const under: PizzaLayer[] = split
+    ? [{ file: "layer-dough", kind: "dough" }, ...(parts.sauce ? [{ file: `layer-${parts.sauce}`, kind: "sauce" as const, key: base }] : []), { file: `layer-${parts.cheese}`, kind: "cheese" }]
+    : [{ file: stack[0], kind: "base", key: base }];
+  return [...under, ...stack.slice(1).map((file) => ({ file, kind: "topping" as const, key: file.slice("top-".length) }))];
+}
+
 /** Polish names for the panel (it is Polish only). A key without a name is shown as it is. */
 export const BASE_NAMES: Record<string, string> = {
   tomato: "sos pomidorowy",

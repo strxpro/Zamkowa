@@ -164,186 +164,207 @@ export function StepWhen({
   const glide = still ? { duration: 0 } : SPRING;
   const weekdays = [1, 2, 3, 4, 5, 6, 0].map((i) => d.common.days.short[i]);
 
+  const cta = (
+    <button type="button" className="btn btn-lg btn-block" disabled={!time} onClick={onNext}>
+      {time ? (
+        <>
+          {w.cta} <Icon name="arrow" size={20} />
+        </>
+      ) : (
+        w.pick
+      )}
+    </button>
+  );
+
   return (
     <div>
-      <div data-theme="paper" className="card p-3 min-[360px]:p-4 sm:p-7">
+      {/* a phone reads down: day, time, party, and the action waits in the bar at the bottom of the screen.
+          A wide screen has the day on the left, the time and the party on the right and the action closing
+          the card: all of it in one look, and nothing floats over the hour | minute boxes. */}
+      <div data-theme="paper" className="card p-3 min-[360px]:p-4 sm:p-7 lg:grid lg:grid-cols-2">
         {/* ── day ── */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <h2 className="display t-4">{w.day}</h2>
-          <div className="flex gap-1.5">
-            {[today, addDays(today, 1)].map((day, i) => {
-              const on = day === date;
-              const shut = mark(day) === "closed";
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  disabled={shut}
-                  aria-pressed={on}
-                  onClick={() => pick(day)}
-                  className={cx("relative inline-flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-semibold transition-transform duration-150 active:scale-95", on ? "text-on-accent" : shut ? "text-fg/35 line-through" : "bg-fg/8 text-fg")}
-                >
-                  {on && <motion.span layoutId="booking-quick" className="absolute inset-0 rounded-full bg-accent" transition={glide} />}
-                  <span className="relative first-letter:uppercase">{i === 0 ? d.common.open.today : d.common.open.tomorrow}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <button type="button" onClick={() => turn(-1)} disabled={month <= firstMonth} aria-label={w.prevMonth} className="grid size-11 shrink-0 place-items-center rounded-full bg-fg/8 transition-transform duration-150 active:scale-90 disabled:opacity-30">
-            <Icon name="chevron" size={18} className="rotate-180" />
-          </button>
-          <div className="relative h-7 min-w-0 flex-1 overflow-hidden text-center" aria-live="polite">
-            <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-              <motion.p
-                key={month}
-                custom={dir}
-                className="display text-[1.3rem] leading-7 first-letter:uppercase"
-                variants={{ in: (v: number) => (still ? { opacity: 0 } : { y: v * 18, opacity: 0 }), on: { y: 0, opacity: 1 }, out: (v: number) => (still ? { opacity: 0 } : { y: v * -18, opacity: 0 }) }}
-                initial="in"
-                animate="on"
-                exit="out"
-                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {longDate(`${month}-01`, locale, { month: "long", year: "numeric" })}
-              </motion.p>
-            </AnimatePresence>
-          </div>
-          <button type="button" onClick={() => turn(1)} disabled={month >= lastMonth} aria-label={w.nextMonth} className="grid size-11 shrink-0 place-items-center rounded-full bg-fg/8 transition-transform duration-150 active:scale-90 disabled:opacity-30">
-            <Icon name="chevron" size={18} />
-          </button>
-        </div>
-
-        <div className="mt-2 grid grid-cols-7 text-center text-[0.8rem] font-semibold text-muted" aria-hidden="true">
-          {weekdays.map((name) => (
-            <span key={name} className="py-1">
-              {name}
-            </span>
-          ))}
-        </div>
-        <div className="relative overflow-hidden" style={{ touchAction: "pan-y" }}>
-          <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-            <motion.div
-              key={month}
-              custom={dir}
-              className="grid grid-cols-7"
-              variants={{ in: (v: number) => (still ? { opacity: 0 } : { x: v * 56, opacity: 0 }), on: { x: 0, opacity: 1 }, out: (v: number) => (still ? { opacity: 0 } : { x: v * -56, opacity: 0 }) }}
-              initial="in"
-              animate="on"
-              exit="out"
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              onPanEnd={swipe}
-            >
-              {cells.map((day, i) => {
-                if (!day) return <span key={`blank-${i}`} className="h-12" />;
-                const out = day < today || day > last;
-                const m = out ? "open" : mark(day);
-                const off = out || m === "closed";
+        <div className="min-w-0 lg:pr-8">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 className="display t-4">{w.day}</h2>
+            <div className="flex gap-1.5">
+              {[today, addDays(today, 1)].map((day, i) => {
                 const on = day === date;
-                const sp = !out && !!special(day);
+                const shut = mark(day) === "closed";
                 return (
                   <button
                     key={day}
                     type="button"
-                    disabled={off}
+                    disabled={shut}
                     aria-pressed={on}
-                    aria-current={day === today ? "date" : undefined}
-                    aria-label={`${longDate(day, locale)}${m === "closed" ? ` — ${w.closed}` : m === "full" ? ` — ${w.dayFull}` : m === "few" ? ` — ${w.dayFew}` : ""}`}
                     onClick={() => pick(day)}
-                    className={cx("relative grid h-12 place-items-center rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-accent", !off && "transition-transform duration-150 active:scale-90")}
+                    className={cx("relative inline-flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-semibold transition-transform duration-150 active:scale-95", on ? "text-on-accent" : shut ? "text-fg/35 line-through" : "bg-fg/8 text-fg")}
                   >
-                    {!off && !on && <span className={cx("absolute inset-0.5 rounded-[0.9rem] bg-fg/6", day === today && "shadow-[inset_0_0_0_2px_var(--accent)]")} />}
-                    {on && <motion.span layoutId="booking-day" className="absolute inset-0.5 rounded-[0.9rem] bg-accent" transition={glide} />}
-                    <span className={cx("tnum relative text-[1.08rem] font-semibold leading-none", on ? "text-on-accent" : off ? "text-fg/30" : m === "full" ? "text-fg/45" : "text-fg", m === "closed" && "line-through decoration-2")}>{Number(day.slice(8))}</span>
-                    {(m === "few" || m === "full") && <span className={cx("absolute bottom-[0.42rem] left-1/2 size-1.5 -translate-x-1/2 rounded-full", on ? "bg-on-accent" : m === "few" ? "bg-warn" : "bg-fg/30")} />}
-                    {sp && <span className={cx("absolute right-1.5 top-1.5 size-1.5 rounded-full", on ? "bg-on-accent" : "bg-accent-2")} />}
+                    {on && <motion.span layoutId="booking-quick" className="absolute inset-0 rounded-full bg-accent" transition={glide} />}
+                    <span className="relative first-letter:uppercase">{i === 0 ? d.common.open.today : d.common.open.tomorrow}</span>
                   </button>
                 );
               })}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-        {(legend.few || legend.full || legend.closed || legend.special) && (
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-            {legend.few && (
-              <li className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-warn" /> {w.dayFew}
-              </li>
-            )}
-            {legend.full && (
-              <li className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-fg/30" /> {w.dayFull}
-              </li>
-            )}
-            {legend.closed && (
-              <li className="inline-flex items-center gap-1.5">
-                <span className="tnum font-semibold text-fg/40 line-through decoration-2">12</span> {w.closed}
-              </li>
-            )}
-            {legend.special && (
-              <li className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-accent-2" /> {w.special}
-              </li>
-            )}
-          </ul>
-        )}
+            </div>
+          </div>
 
-        <hr className="hairline my-5" />
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <button type="button" onClick={() => turn(-1)} disabled={month <= firstMonth} aria-label={w.prevMonth} className="grid size-11 shrink-0 place-items-center rounded-full bg-fg/8 transition-transform duration-150 active:scale-90 disabled:opacity-30">
+              <Icon name="chevron" size={18} className="rotate-180" />
+            </button>
+            <div className="relative h-7 min-w-0 flex-1 overflow-hidden text-center" aria-live="polite">
+              <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+                <motion.p
+                  key={month}
+                  custom={dir}
+                  className="display text-[1.3rem] leading-7 first-letter:uppercase"
+                  variants={{ in: (v: number) => (still ? { opacity: 0 } : { y: v * 18, opacity: 0 }), on: { y: 0, opacity: 1 }, out: (v: number) => (still ? { opacity: 0 } : { y: v * -18, opacity: 0 }) }}
+                  initial="in"
+                  animate="on"
+                  exit="out"
+                  transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {longDate(`${month}-01`, locale, { month: "long", year: "numeric" })}
+                </motion.p>
+              </AnimatePresence>
+            </div>
+            <button type="button" onClick={() => turn(1)} disabled={month >= lastMonth} aria-label={w.nextMonth} className="grid size-11 shrink-0 place-items-center rounded-full bg-fg/8 transition-transform duration-150 active:scale-90 disabled:opacity-30">
+              <Icon name="chevron" size={18} />
+            </button>
+          </div>
 
-        {/* ── time ── */}
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 className="display t-4">{w.time}</h2>
-          <div className="relative overflow-hidden">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.p key={date} className="font-semibold first-letter:uppercase" initial={still ? { opacity: 0 } : { y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={still ? { opacity: 0 } : { y: -14, opacity: 0 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
-                {longDate(date, locale, { weekday: "long", day: "numeric", month: "long" })}
-              </motion.p>
+          <div className="mt-2 grid grid-cols-7 text-center text-[0.8rem] font-semibold text-muted" aria-hidden="true">
+            {weekdays.map((name) => (
+              <span key={name} className="py-1">
+                {name}
+              </span>
+            ))}
+          </div>
+          <div className="relative overflow-hidden" style={{ touchAction: "pan-y" }}>
+            <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+              <motion.div
+                key={month}
+                custom={dir}
+                className="grid grid-cols-7"
+                variants={{ in: (v: number) => (still ? { opacity: 0 } : { x: v * 56, opacity: 0 }), on: { x: 0, opacity: 1 }, out: (v: number) => (still ? { opacity: 0 } : { x: v * -56, opacity: 0 }) }}
+                initial="in"
+                animate="on"
+                exit="out"
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                onPanEnd={swipe}
+              >
+                {cells.map((day, i) => {
+                  if (!day) return <span key={`blank-${i}`} className="h-12" />;
+                  const out = day < today || day > last;
+                  const m = out ? "open" : mark(day);
+                  const off = out || m === "closed";
+                  const on = day === date;
+                  const sp = !out && !!special(day);
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      disabled={off}
+                      aria-pressed={on}
+                      aria-current={day === today ? "date" : undefined}
+                      aria-label={`${longDate(day, locale)}${m === "closed" ? ` — ${w.closed}` : m === "full" ? ` — ${w.dayFull}` : m === "few" ? ` — ${w.dayFew}` : ""}`}
+                      onClick={() => pick(day)}
+                      className={cx("relative grid h-12 place-items-center rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-accent", !off && "transition-transform duration-150 active:scale-90")}
+                    >
+                      {!off && !on && <span className={cx("absolute inset-0.5 rounded-[0.9rem] bg-fg/6", day === today && "shadow-[inset_0_0_0_2px_var(--accent)]")} />}
+                      {on && <motion.span layoutId="booking-day" className="absolute inset-0.5 rounded-[0.9rem] bg-accent" transition={glide} />}
+                      <span className={cx("tnum relative text-[1.08rem] font-semibold leading-none", on ? "text-on-accent" : off ? "text-fg/30" : m === "full" ? "text-fg/45" : "text-fg", m === "closed" && "line-through decoration-2")}>{Number(day.slice(8))}</span>
+                      {(m === "few" || m === "full") && <span className={cx("absolute bottom-[0.42rem] left-1/2 size-1.5 -translate-x-1/2 rounded-full", on ? "bg-on-accent" : m === "few" ? "bg-warn" : "bg-fg/30")} />}
+                      {sp && <span className={cx("absolute right-1.5 top-1.5 size-1.5 rounded-full", on ? "bg-on-accent" : "bg-accent-2")} />}
+                    </button>
+                  );
+                })}
+              </motion.div>
             </AnimatePresence>
           </div>
+          {(legend.few || legend.full || legend.closed || legend.special) && (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+              {legend.few && (
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-warn" /> {w.dayFew}
+                </li>
+              )}
+              {legend.full && (
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-fg/30" /> {w.dayFull}
+                </li>
+              )}
+              {legend.closed && (
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="tnum font-semibold text-fg/40 line-through decoration-2">12</span> {w.closed}
+                </li>
+              )}
+              {legend.special && (
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-accent-2" /> {w.special}
+                </li>
+              )}
+            </ul>
+          )}
         </div>
-        {note && (
-          <p className="mt-1.5 flex items-center gap-2 text-sm text-muted">
-            <span className="size-2 shrink-0 rounded-full bg-accent-2" />
-            {t(note.note) || w.special}
-          </p>
-        )}
-        {slots && !slots.closed && slots.from && slots.to && <p className="mt-1 text-sm text-muted">{fill(w.hours, { from: slots.from, to: slots.to })}</p>}
 
-        {noTimes ? (
-          <div className="mt-4 flex items-center gap-4 rounded-2xl bg-fg/6 p-4">
-            <div className="w-20 shrink-0">
-              <Mark mood={slots.closed ? "sleep" : "shy"} />
+        <hr className="hairline my-5 lg:hidden" />
+
+        <div className="min-w-0 lg:border-l lg:border-line lg:pl-8">
+          {/* ── time ── */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 className="display t-4">{w.time}</h2>
+            <div className="relative overflow-hidden">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.p key={date} className="font-semibold first-letter:uppercase" initial={still ? { opacity: 0 } : { y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={still ? { opacity: 0 } : { y: -14, opacity: 0 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
+                  {longDate(date, locale, { weekday: "long", day: "numeric", month: "long" })}
+                </motion.p>
+              </AnimatePresence>
             </div>
+          </div>
+          {note && (
+            <p className="mt-1.5 flex items-center gap-2 text-sm text-muted">
+              <span className="size-2 shrink-0 rounded-full bg-accent-2" />
+              {t(note.note) || w.special}
+            </p>
+          )}
+          {slots && !slots.closed && slots.from && slots.to && <p className="mt-1 text-sm text-muted">{fill(w.hours, { from: slots.from, to: slots.to })}</p>}
+
+          {noTimes ? (
+            <div className="mt-4 flex items-center gap-4 rounded-2xl bg-fg/6 p-4">
+              <div className="w-20 shrink-0">
+                <Mark mood={slots.closed ? "sleep" : "shy"} />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold">{slots.closed ? w.noneClosed : w.none}</p>
+                {!slots.closed && (
+                  <a href={telHref(settings.phone)} className="btn btn-sm mt-3 max-w-full !whitespace-normal text-left">
+                    <Icon name="phone" size={16} /> {w.noneCta}
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : (
+            // while the answer for another party size is on its way the boxes stay, a little paler
+            <TimeBoxes className={cx("mt-4 transition-opacity duration-200", slots && !fresh && "opacity-60")} options={options} value={time} near={near} onChange={onTime} labels={boxLabels} label={w.time} loading={!slots} />
+          )}
+
+          <hr className="hairline my-5" />
+
+          {/* ── party size ── */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="min-w-0">
-              <p className="font-semibold">{slots.closed ? w.noneClosed : w.none}</p>
-              {!slots.closed && (
-                <a href={telHref(settings.phone)} className="btn btn-sm mt-3 max-w-full !whitespace-normal text-left">
-                  <Icon name="phone" size={16} /> {w.noneCta}
+              <h2 className="display t-4">{w.guests}</h2>
+              {guests >= cfg.maxGuests && (
+                <a href={telHref(settings.phone)} className="mt-1 block text-sm font-semibold text-accent underline underline-offset-4">
+                  {w.bigGroup}
                 </a>
               )}
             </div>
+            <GuestStepper value={guests} onChange={onGuests} min={1} max={cfg.maxGuests} label={w.guests} fewer={w.fewer} more={w.more} />
           </div>
-        ) : (
-          // while the answer for another party size is on its way the boxes stay, a little paler
-          <TimeBoxes className={cx("mt-4 transition-opacity duration-200", slots && !fresh && "opacity-60")} options={options} value={time} near={near} onChange={onTime} labels={boxLabels} label={w.time} loading={!slots} />
-        )}
-
-        <hr className="hairline my-5" />
-
-        {/* ── party size ── */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0">
-            <h2 className="display t-4">{w.guests}</h2>
-            {guests >= cfg.maxGuests && (
-              <a href={telHref(settings.phone)} className="mt-1 block text-sm font-semibold text-accent underline underline-offset-4">
-                {w.bigGroup}
-              </a>
-            )}
-          </div>
-          <GuestStepper value={guests} onChange={onGuests} min={1} max={cfg.maxGuests} label={w.guests} fewer={w.fewer} more={w.more} />
         </div>
+
+        <div className="col-span-2 mt-7 max-lg:hidden">{cta}</div>
       </div>
 
       <p className="mt-4 text-center text-sm text-muted">
@@ -352,17 +373,7 @@ export function StepWhen({
         </a>
       </p>
 
-      <Bar>
-        <button type="button" className="btn btn-lg btn-block" disabled={!time} onClick={onNext}>
-          {time ? (
-            <>
-              {w.cta} <Icon name="arrow" size={20} />
-            </>
-          ) : (
-            w.pick
-          )}
-        </button>
-      </Bar>
+      <Bar className="lg:hidden">{cta}</Bar>
     </div>
   );
 }

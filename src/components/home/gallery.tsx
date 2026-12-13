@@ -17,18 +17,39 @@ const num = (ratio: string) => {
 /** how crooked each picture hangs, in degrees (repeats) */
 const TILT = [-1.4, 1.1, 0.8, -0.9, 1.5, -1.1];
 
+type Open = { i: number; from: HTMLElement | null };
+
+/** one framed photograph on its nail; a tap makes it grow out of the frame */
+function Hang({ shot, i, n, label, sizes, onOpen, className = "" }: { shot: Shot; i: number; n: number; label: string; sizes: string; onOpen: (o: Open) => void; className?: string }) {
+  return (
+    <motion.div className={className} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -6% 0px" }} transition={{ type: "spring", stiffness: 110, damping: 18, delay: (i % 2) * 0.07 }}>
+      <button type="button" onClick={(e) => onOpen({ i, from: e.currentTarget.querySelector<HTMLElement>(".frame-pic") })} aria-label={`${label} ${i + 1}/${n}`} className="frame block w-full transition-transform duration-500 ease-[var(--ease-expo)] active:scale-[0.97] md:hover:!rotate-0" style={{ rotate: `${TILT[i % TILT.length]}deg` }}>
+        <span className="frame-pic block" style={{ aspectRatio: shot.ratio }}>
+          <Image src={shot.src} alt="" fill sizes={sizes} className="object-cover" />
+        </span>
+      </button>
+    </motion.div>
+  );
+}
+
 /**
- * The pictures on the wall: framed photographs hung salon-style in columns (nothing scrolls
- * sideways). Tap one and it grows out of its frame to fill the screen; swipe or use the arrows
- * for the next one, tap again and it goes back on its nail.
+ * The pictures on the wall, hung salon-style (nothing scrolls sideways). The first photograph is
+ * the big one under the picture light, two smaller ones keep it company, the rest follow in
+ * columns. Tap one and it grows out of its frame to fill the screen; swipe or use the arrows for
+ * the next one, tap again and it goes back on its nail.
  */
 export function Gallery({ shots }: { shots: Shot[] }) {
   const { d } = useI18n();
-  const [open, setOpen] = useState<{ i: number; from: HTMLElement | null } | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
+  const label = plain(d.home.gallery.title);
+  const n = shots.length;
+  const [lead, ...others] = shots;
+  const side = others.slice(0, 2);
+  const rest = others.slice(2);
 
   return (
     <section data-theme="ink" className="section brick overflow-hidden">
-      <div className="wrap">
+      <div className="wrap [--frame:var(--c-oak)]">
         <p className="eyebrow text-accent" data-reveal>
           {d.home.gallery.eyebrow}
         </p>
@@ -36,15 +57,26 @@ export function Gallery({ shots }: { shots: Shot[] }) {
           <Accent>{d.home.gallery.title}</Accent>
         </h2>
 
-        <ul className="mt-10 columns-2 gap-x-6 [--frame:var(--c-oak)] md:mt-14 md:columns-3 md:gap-x-10 lg:columns-4">
-          {shots.map((s, i) => (
-            <motion.li key={s.src} className="mb-9 break-inside-avoid pt-8 md:mb-12 md:pt-12" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -6% 0px" }} transition={{ type: "spring", stiffness: 110, damping: 18, delay: (i % 2) * 0.07 }}>
-              <button type="button" onClick={(e) => setOpen({ i, from: e.currentTarget.querySelector<HTMLElement>(".frame-pic") })} aria-label={`$<Accent>{d.home.gallery.title}</Accent> ${i + 1}/${shots.length}`} className="frame block w-full transition-transform duration-500 ease-[var(--ease-expo)] active:scale-[0.97] md:hover:!rotate-0" style={{ rotate: `${TILT[i % TILT.length]}deg` }}>
-                <span className="frame-pic block" style={{ aspectRatio: s.ratio }}>
-                  <Image src={s.src} alt="" fill sizes="(max-width: 767px) 44vw, (max-width: 1023px) 30vw, 280px" className="object-cover" />
-                </span>
-              </button>
-            </motion.li>
+        {lead && (
+          <div className="mt-10 grid gap-x-6 md:mt-14 md:gap-x-10 lg:grid-cols-[1.5fr_1fr] lg:gap-x-16">
+            <div className="picture-light relative pt-8 md:pt-12">
+              <Hang shot={lead} i={0} n={n} label={label} sizes="(max-width: 1023px) 92vw, 700px" onOpen={setOpen} />
+            </div>
+            {side.length > 0 && (
+              <div className="grid grid-cols-2 items-start gap-x-6 pt-9 md:gap-x-10 md:pt-12 lg:grid-cols-[1fr_0.82fr] lg:pt-24">
+                {side.map((s, k) => (
+                  <Hang key={s.src} shot={s} i={k + 1} n={n} label={label} sizes="(max-width: 1023px) 44vw, 260px" onOpen={setOpen} className={`pt-8 md:pt-12 ${k === 1 ? "lg:mt-28" : ""}`} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <ul className="mt-9 columns-2 gap-x-6 md:mt-12 md:columns-3 md:gap-x-10 lg:mt-6 lg:columns-4">
+          {rest.map((s, k) => (
+            <li key={s.src} className="mb-9 break-inside-avoid pt-8 md:mb-12 md:pt-12">
+              <Hang shot={s} i={k + 1 + side.length} n={n} label={label} sizes="(max-width: 767px) 44vw, (max-width: 1023px) 30vw, 280px" onOpen={setOpen} />
+            </li>
           ))}
         </ul>
         <p className="mt-2 text-muted">{d.home.gallery.note}</p>
@@ -54,7 +86,7 @@ export function Gallery({ shots }: { shots: Shot[] }) {
   );
 }
 
-function Lightbox({ shots, open, onMove, onClose }: { shots: Shot[]; open: { i: number; from: HTMLElement | null } | null; onMove: (i: number) => void; onClose: () => void }) {
+function Lightbox({ shots, open, onMove, onClose }: { shots: Shot[]; open: Open | null; onMove: (i: number) => void; onClose: () => void }) {
   const { d } = useI18n();
   const [leaving, setLeaving] = useState(false);
   const { target, back } = useMorph<HTMLDivElement>(!!open, open?.from ?? null);

@@ -70,7 +70,7 @@ const pl = {
     room: {
       free: ["{n} wolny stolik", "{n} wolne stoliki", "{n} wolnych stolików"],
       last: ["Ostatni wolny stolik", "Ostatnie {n} stoliki", "Ostatnie {n} stolików"],
-      none: "O {time} nie ma już wolnego stolika",
+      none: "Brak miejsc o {time}",
     },
     none: "Na ten dzień nie ma już wolnych terminów online.",
     noneClosed: "Tego dnia mamy zamknięte. Wybierz inny dzień.",
@@ -220,7 +220,7 @@ const en: typeof pl = {
     room: {
       free: ["{n} table free", "{n} tables free", "{n} tables free"],
       last: ["Last table left", "Last {n} tables", "Last {n} tables"],
-      none: "No table free at {time}",
+      none: "Fully booked at {time}",
     },
     none: "No online slots left for this day.",
     noneClosed: "We're closed that day. Try another one.",
@@ -370,7 +370,7 @@ const it: typeof pl = {
     room: {
       free: ["{n} tavolo libero", "{n} tavoli liberi", "{n} tavoli liberi"],
       last: ["Ultimo tavolo libero", "Ultimi {n} tavoli", "Ultimi {n} tavoli"],
-      none: "Alle {time} non c'è più un tavolo libero",
+      none: "Al completo alle {time}",
     },
     none: "Per questo giorno non ci sono più orari disponibili online.",
     noneClosed: "Quel giorno siamo chiusi. Scegline un altro.",

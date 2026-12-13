@@ -19,7 +19,7 @@
  * reduced motion the value just swaps.
  */
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { fill } from "@/lib/fill";
 import { cx } from "@/lib/util";
 import { Icon } from "./icon";
@@ -189,26 +189,31 @@ export function TimeBoxes({
         <Wheel items={minuteItems} index={mi} loop={minuteItems.length > 2} chosen={shownOk} loading={idle} still={still} label={labels.minute} up={labels.minuteUp} down={labels.minuteDown} off={labels.off} onPick={pickMinute} />
       </div>
 
-      {/* one line about the time in the boxes; it keeps its height whatever it says */}
-      <div role="status" className={cx("mt-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 leading-snug", align === "center" ? "justify-center text-center" : "justify-start")}>
+      {/* one line about the time in the boxes: always one row of the same height (the words may take two short lines in it) */}
+      <div role="status" className={cx("mt-3 flex min-h-11 items-center gap-2.5 font-semibold leading-[1.25]", align === "center" ? "justify-center" : "justify-start")}>
         {idle ? (
           loading && <span className="skeleton h-5 w-44 max-w-full" />
         ) : shown.ok ? (
           shown.note && (
-            <span className="inline-flex items-center gap-2 font-semibold">
+            <>
               <span className={cx("size-2.5 shrink-0 rounded-full", shown.tone === "warn" ? "bg-warn" : "bg-ok")} />
-              <span className="tnum">{shown.note}</span>
-            </span>
+              <span className="tnum min-w-0">{shown.note}</span>
+            </>
           )
         ) : (
           <>
-            <span className="inline-flex items-center gap-2 font-semibold">
-              <span className="size-2.5 shrink-0 rounded-full bg-fg/30" />
-              <span className="tnum">{fill(labels.none, { time: shown.time })}</span>
-            </span>
+            <span className="size-2.5 shrink-0 rounded-full bg-fg/30" />
+            <span className="tnum min-w-0">{fill(labels.none, { time: shown.time })}</span>
             {alt !== -1 && (
-              <button type="button" onClick={() => onChange(options[alt].time, false)} className="tnum inline-flex min-h-11 items-center rounded-full bg-accent px-4 font-semibold text-on-accent transition-transform duration-150 active:scale-95">
-                {fill(labels.nearest, { time: options[alt].time })}
+              <button type="button" aria-label={fill(labels.nearest, { time: options[alt].time })} onClick={() => onChange(options[alt].time, false)} className="tnum ml-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 text-on-accent transition-transform duration-150 active:scale-95">
+                {/* on a narrow phone the chip is the time alone; the words before it stay for screen readers */}
+                {labels.nearest.split("{time}").map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && options[alt].time}
+                    {part.trim() && <span className="max-[419px]:hidden">{part.trim()}</span>}
+                  </Fragment>
+                ))}
+                <Icon name="arrow" size={17} strokeWidth={2.2} className="min-[420px]:hidden" />
               </button>
             )}
           </>

@@ -8,14 +8,16 @@ import type { ReactNode, Ref } from "react";
  * plan) clear of it simply by placing the bar in the block that follows.
  * No blur and no moving shadow: a plain surface that slides (transform + opacity only).
  * `show={false}` slides it away and keeps its room, so nothing jumps when it comes back.
+ * `className` goes on the bar and on its gap (a step that has its action somewhere else on a wide
+ * screen passes "lg:hidden").
  */
-export function Bar({ children, show = true, ref }: { children: ReactNode; show?: boolean; ref?: Ref<HTMLDivElement> }) {
+export function Bar({ children, show = true, ref, className = "" }: { children: ReactNode; show?: boolean; ref?: Ref<HTMLDivElement>; className?: string }) {
   const still = useReducedMotion();
   return (
     <>
       {/* the gap above the bar is a sibling, not a margin: a margin would keep the bar that much below the top of its block */}
-      <div className="h-7" aria-hidden="true" />
-      <div ref={ref} className="sticky bottom-[calc(var(--dock-h)+env(safe-area-inset-bottom,0px)+0.75rem)] z-20 min-h-[4.9rem]">
+      <div className={`h-7 ${className}`} aria-hidden="true" />
+      <div ref={ref} className={`sticky bottom-[calc(var(--dock-h)+env(safe-area-inset-bottom,0px)+0.75rem)] z-20 min-h-[4.9rem] ${className}`}>
         <AnimatePresence initial={false}>
         {show && (
           <motion.div

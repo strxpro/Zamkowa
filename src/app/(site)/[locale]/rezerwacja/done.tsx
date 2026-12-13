@@ -25,11 +25,15 @@ export function Done({ booked, phone, onAgain }: { booked: Booked; phone: string
 
   return (
     <div className="flex flex-col items-center text-center">
-      <div className="relative -mt-2 flex items-end justify-center gap-1">
-        <CheckMark size={84} />
-        <div className="w-28 sm:w-32">
-          <Mark mood={pending ? "wave" : "happy"} />
-        </div>
+      {/* one sign of what happened: the tick that draws itself, or a clock while the table waits for a yes */}
+      <div className="-mt-2 flex justify-center">
+        {pending ? (
+          <div className="w-[5.25rem]">
+            <Mark mood="sleep" />
+          </div>
+        ) : (
+          <CheckMark size={84} />
+        )}
       </div>
 
       <motion.p {...rise(0)} className="lead mt-5 max-w-xl text-fg/85">

@@ -36,11 +36,15 @@ export function ReviewWall({ reviews, limit }: { reviews: WallReview[]; limit?: 
   const list = reviews.slice(0, limit ?? shown);
   const rest = limit ? 0 : reviews.length - list.length;
 
+  // a wall with one or two notes on it has as many columns as notes: no empty third of the screen
+  const few = list.length < 3;
+  const cols = list.length >= 3 ? "sm:columns-2 lg:columns-3" : list.length === 2 ? "sm:columns-2" : "max-w-3xl";
+
   return (
     <div>
-      <ul className="gap-4 [column-fill:balance] sm:columns-2 lg:columns-3 lg:gap-5">
+      <ul className={`gap-4 [column-fill:balance] lg:gap-5 ${cols}`}>
         {list.map((r, i) => (
-          <Card key={r.id} review={r} index={i} />
+          <Card key={r.id} review={r} index={i} roomy={few} />
         ))}
       </ul>
       {rest > 0 && (
@@ -55,7 +59,7 @@ export function ReviewWall({ reviews, limit }: { reviews: WallReview[]; limit?: 
   );
 }
 
-function Card({ review: r, index }: { review: WallReview; index: number }) {
+function Card({ review: r, index, roomy = false }: { review: WallReview; index: number; /** few cards on the wall: each is wide, so its text is set larger */ roomy?: boolean }) {
   const { d, locale } = useI18n();
   const reduce = useReducedMotion();
   const look = LOOKS[index % LOOKS.length];
@@ -82,7 +86,7 @@ function Card({ review: r, index }: { review: WallReview; index: number }) {
         {r.demo && <span className="chip">{d.reviews.sample}</span>}
       </div>
 
-      {text && <p className={`relative mt-4 whitespace-pre-line break-words ${big ? "display t-3" : "text-[1.06rem] leading-relaxed"}`}>{text}</p>}
+      {text && <p className={`relative mt-4 whitespace-pre-line break-words ${big ? "display t-3" : roomy ? "text-[1.06rem] leading-relaxed lg:text-[1.3rem] lg:leading-[1.5]" : "text-[1.06rem] leading-relaxed"}`}>{text}</p>}
 
       {r.photo && !r.demo && (
         <div className="relative mt-4">

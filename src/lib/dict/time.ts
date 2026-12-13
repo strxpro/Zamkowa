@@ -11,7 +11,7 @@ const pl = {
   minuteDown: "Następne minuty",
   /** read out after a value that cannot be chosen: "19 — niedostępne" */
   off: "niedostępne",
-  none: "Godzina {time} nie jest już dostępna",
+  none: "{time} już niedostępna",
   nearest: "Najbliżej: {time}",
 };
 
@@ -23,7 +23,7 @@ const en: typeof pl = {
   minuteUp: "Previous minutes",
   minuteDown: "Next minutes",
   off: "not available",
-  none: "{time} is no longer available",
+  none: "{time} not available",
   nearest: "Closest: {time}",
 };
 
@@ -35,7 +35,7 @@ const it: typeof pl = {
   minuteUp: "Minuti precedenti",
   minuteDown: "Minuti successivi",
   off: "non disponibile",
-  none: "L'orario delle {time} non è più disponibile",
+  none: "{time} non più disponibile",
   nearest: "Il più vicino: {time}",
 };
 

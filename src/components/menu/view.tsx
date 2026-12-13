@@ -8,6 +8,7 @@ import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { fill } from "@/lib/fill";
+import { lineEm } from "@/lib/fit";
 import { priceOf } from "@/lib/menu";
 import type { MenuItem } from "@/lib/types";
 import { CatBar, CatGrid, CatPic, useActiveCat, type Cat } from "./cat-bar";
@@ -16,6 +17,9 @@ import { DishZoom, type Zoomed } from "./dish-zoom";
 export type MenuGroup = { id: string; name: string; note?: string; /** picture of the category */ src?: string; items: MenuItem[] };
 
 const ease = [0.16, 1, 0.3, 1] as const;
+
+/** the widest word of a heading in em: the heading is sized so that this word fits beside the picture */
+const wordEm = (name: string) => Math.max(...name.split(/\s+/).map((w) => lineEm(w, false, -0.04) * 1.04)).toFixed(3);
 /** lower-case, no diacritics: "Sałatka" matches "salatka" */
 const plain = (s: string) =>
   s
@@ -119,9 +123,9 @@ export function MenuView({ groups, pickId }: { groups: MenuGroup[]; pickId?: str
             {groups.map((g) => (
               <section key={g.id} id={g.id} aria-labelledby={`${g.id}-h`} className="scroll-mt-[calc(var(--header-h)+4.75rem)] pt-5 first:pt-4 lg:scroll-mt-[calc(var(--header-h)+1rem)] lg:pt-8 lg:first:pt-0">
                 <div data-theme="paper" className="menu-card bg-bg px-3 pb-5 pt-6 text-fg md:p-10">
-                  <header className="flex items-center justify-between gap-4 px-1 md:px-0">
+                  <header className="menu-head flex items-center justify-between gap-4 px-1 md:px-0">
                     <div className="min-w-0">
-                      <h2 id={`${g.id}-h`} className="display t-1">
+                      <h2 id={`${g.id}-h`} className="display t-1 menu-h" style={{ "--fit": wordEm(g.name) } as React.CSSProperties}>
                         {g.name}
                       </h2>
                       {g.note && <p className="mt-2 max-w-[44ch] text-muted">{g.note}</p>}

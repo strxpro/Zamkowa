@@ -193,6 +193,8 @@ export async function createOrder(input: OrderInput): Promise<{ order: Order; pa
 
   const now = new Date().toISOString();
   const slot = input.when === "asap" ? undefined : quote.window.slots.find((s) => s.time === input.when);
+  // a set time has to be one of the quarter hours computeQuote() offers (the hour | minute boxes show the same list)
+  if (input.when !== "asap" && !slot) return orderFail("bad_time");
   const viaStripe = input.payment === "online" && stripeEnabled();
   const payment: Order["payment"] = input.payment === "online" ? (viaStripe ? { method: "online", status: "unpaid", provider: "stripe" } : { method: "online", status: "paid", provider: "demo", ref: `demo_${Date.now().toString(36)}` }) : { method: input.payment, status: "unpaid" };
 

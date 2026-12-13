@@ -97,7 +97,8 @@ const STEP = 15;
  * When can this kind of order be made today? "asap" while the kitchen takes orders, plus 15-minute
  * slots from now + preparation (+ the drive) until the last order time (delivery) or closing (pickup).
  * Before opening on a working day only the slots are offered. `graceMin` lets the server accept a
- * slot that was still on the list when the guest opened the page.
+ * slot that was still on the list that many minutes ago (the guest opened the page, then filled in
+ * the form); the page and the hour | minute boxes always call it with 0.
  */
 export function orderWindow(s: OrderSettings, type: OrderType, at: number = Date.now(), travelMin = 0, graceMin = 0): OrderWindow {
   const now = local(at);
@@ -108,17 +109,21 @@ export function orderWindow(s: OrderSettings, type: OrderType, at: number = Date
   // the service day in minutes from today's midnight (closing may run past 1440)
   const todayOpen = toMin(st.today.open);
   let from: number;
+  /** when the doors of this service day opened (or will): the list of slots never started earlier than that */
+  let opened: number;
   let close: number;
   let lastOrder = toMin(s.delivery.lastOrderTime);
   if (st.open) {
     from = now.minutes;
     close = now.minutes + (st.closesInMin ?? 0);
     const afterMidnight = st.today.closed || now.minutes < todayOpen; // still inside yesterday's late hours
+    opened = afterMidnight ? -Infinity : todayOpen;
     if (afterMidnight) {
       if (lastOrder > close) lastOrder = -1; // it was yesterday evening
     } else if (lastOrder < todayOpen) lastOrder += 1440;
   } else if (st.nextOpen && st.nextOpen.date === now.date) {
     from = toMin(st.nextOpen.time);
+    opened = from;
     close = toMin(st.today.close) <= todayOpen ? toMin(st.today.close) + 1440 : toMin(st.today.close);
     if (lastOrder < todayOpen) lastOrder += 1440;
   } else {
@@ -129,7 +134,8 @@ export function orderWindow(s: OrderSettings, type: OrderType, at: number = Date
 
   out.asap = st.open && (type === "delivery" ? now.minutes <= end : now.minutes + leadMin <= end);
 
-  const first = Math.ceil((Math.max(from, now.minutes) + leadMin - graceMin) / STEP) * STEP;
+  // the grace looks back in time, but never to before the doors opened: a quarter no guest was ever offered stays refused
+  const first = Math.ceil((Math.max(from - graceMin, opened) + leadMin) / STEP) * STEP;
   const base = Math.floor(at / 60000) * 60000;
   for (let m = first; m <= end && out.slots.length < 80; m += STEP) out.slots.push({ time: fromMin(m), at: new Date(base + (m - now.minutes) * 60000).toISOString() });
 

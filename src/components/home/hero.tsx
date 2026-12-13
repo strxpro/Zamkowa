@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { Icon } from "@/components/ui/icon";
+import { lineEm } from "@/lib/fit";
 
 export type HeroSlide = {
   /** category id: the slide's tab, and where its price tag leads in the menu */
@@ -21,8 +22,8 @@ export type HeroSlide = {
 const img = (src: string, first: boolean) => getImageProps({ src, alt: "", width: 1100, height: 1100, sizes: "(max-width: 1023px) 88vw, 46vw", priority: first }).props;
 
 /**
- * First screen: two painted words and a real dish, cut out and sharp against the wall, which is
- * out of focus behind it. The dish changes by itself (and by tab or swipe): one per main category.
+ * First screen, set like a poster: two words as big as the wall allows and a real dish, cut out,
+ * hanging in front of them and too big for the frame; the wall behind is out of focus. The dish changes by itself (and by tab or swipe): one per main category.
  * Everything that moves is a transform; the first dish is in the HTML, so it shows at once.
  */
 export function Hero({ slides }: { slides: HeroSlide[] }) {
@@ -80,57 +81,63 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
         leave: (dir: number) => ({ x: `${dir * -64}%`, rotate: dir * -64, scale: 0.78, opacity: 0 }),
       };
 
+  // the widest line decides the size of both: together they fill the column (lib/fit.ts)
+  const fit = (Math.max(lineEm(h.title1), lineEm(h.title2, true)) * 1.03).toFixed(3);
+
   return (
-    <section ref={ref} data-theme="brick" className="hero-wall relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg">
-      <div className="wrap relative z-10 flex flex-1 flex-col pb-7 pt-[calc(var(--header-h)+1.6rem)] lg:grid lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-x-10 lg:pb-12 lg:pt-[calc(var(--header-h)+1rem)]">
-        <h1 className="display flex flex-col text-center text-[clamp(3.5rem,17.5vw,5.6rem)] !leading-[0.84] !tracking-[-0.05em] lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left lg:text-[clamp(5.2rem,9.6vw,11.5rem)]">
+    <section ref={ref} data-theme="brick" className="hero hero-wall relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg" style={{ "--fit": fit } as React.CSSProperties}>
+      <div className="wrap flex flex-1 flex-col pb-7 pt-[calc(var(--header-h)+1.4rem)] lg:justify-center lg:pb-14 lg:pt-[calc(var(--header-h)+1.5rem)]">
+        <h1 className="display hero-title relative z-[1] flex flex-col !leading-[0.84] !tracking-[-0.05em]">
           {/* each line rises from behind its own baseline; the padding keeps accents and descenders inside the mask */}
-          <span className="-my-[0.12em] block overflow-hidden py-[0.12em]">
+          <span className="-my-[0.12em] block self-start overflow-hidden py-[0.12em]">
             <span className="hero-line block">{h.title1}</span>
           </span>
-          <span className="-mb-[0.26em] -mt-[0.12em] block overflow-hidden pb-[0.26em] pt-[0.12em]">
+          <span className="-mb-[0.26em] -mt-[0.12em] block self-end overflow-hidden pb-[0.26em] pt-[0.12em] lg:self-start">
             <em className="hero-line block" style={{ "--d": "0.09s" } as React.CSSProperties}>
               {h.title2}
             </em>
           </span>
         </h1>
 
-        {slide && (
-          <motion.div
-            className="relative mx-auto mt-3 aspect-square w-[min(88vw,40svh,27rem)] touch-pan-y lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:w-[min(46vw,78svh,46rem)]"
-            drag={n > 1 ? "x" : false}
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.16}
-            dragSnapToOrigin
-            onDragEnd={(_, info) => {
-              if (info.offset.x < -48 || info.velocity.x < -380) go(at.i + 1, 1);
-              else if (info.offset.x > 48 || info.velocity.x > 380) go(at.i - 1, -1);
-            }}
-          >
-            <AnimatePresence initial={false} custom={at.dir}>
-              <motion.div key={slide.id} className="absolute inset-0" custom={at.dir} variants={roll} initial="enter" animate="show" exit="leave" transition={{ type: "spring", stiffness: 62, damping: 15, mass: 0.9 }}>
-                <div className={`absolute inset-0 ${live.current ? "" : "hero-in"}`}>
-                  {/* the dish's shadow on the wall: light falls from the upper left */}
-                  <div aria-hidden className={slide.flat ? "hero-shadow-round" : "hero-shadow-stand"} />
-                  <div className={`absolute inset-0 ${slide.flat ? "turn-slow" : "animate-float p-[7%]"}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img {...img(slide.src, at.i === 0)} alt={slide.name} draggable={false} className="h-full w-full select-none object-contain" />
+        {/* the dish hangs in front of the words and is too big for the frame */}
+        <div className="hero-stage">
+          {slide && (
+            <motion.div
+              className="hero-dish touch-pan-y"
+              drag={n > 1 ? "x" : false}
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.16}
+              dragSnapToOrigin
+              onDragEnd={(_, info) => {
+                if (info.offset.x < -48 || info.velocity.x < -380) go(at.i + 1, 1);
+                else if (info.offset.x > 48 || info.velocity.x > 380) go(at.i - 1, -1);
+              }}
+            >
+              <AnimatePresence initial={false} custom={at.dir}>
+                <motion.div key={slide.id} className="absolute inset-0" custom={at.dir} variants={roll} initial="enter" animate="show" exit="leave" transition={{ type: "spring", stiffness: 62, damping: 15, mass: 0.9 }}>
+                  <div className={`absolute inset-0 ${live.current ? "" : "hero-in"}`}>
+                    {/* the dish's shadow on the wall: light falls from the upper left */}
+                    <div aria-hidden className={slide.flat ? "hero-shadow-round" : "hero-shadow-stand"} />
+                    <div className={`absolute inset-0 ${slide.flat ? "turn-slow" : "animate-float p-[7%]"}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img {...img(slide.src, at.i === 0)} alt={slide.name} draggable={false} className="h-full w-full select-none object-contain" />
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                </motion.div>
+              </AnimatePresence>
 
-            {/* the price tag: a sticker that leads to this part of the menu */}
-            <Link href={`${href("/menu")}#${slide.id}`} className="hero-tag absolute left-0 top-[3%] grid h-[5.4rem] w-[5.4rem] -rotate-12 place-items-center rounded-full bg-accent text-center text-on-accent shadow-[4px_8px_18px_-4px_rgb(0_0_0/0.6)] active:scale-95 lg:left-[4%] lg:h-[7.4rem] lg:w-[7.4rem]">
-              <span className="leading-none">
-                <span className="block text-[0.7rem] font-semibold uppercase tracking-[0.14em] lg:text-[0.82rem]">{d.common.from}</span>
-                <span className="display tnum block text-[1.5rem] leading-[1.05] lg:text-[2.1rem]">{money(slide.price)}</span>
-              </span>
-            </Link>
-          </motion.div>
-        )}
+              {/* the price tag: a sticker that leads to this part of the menu */}
+              <Link href={`${href("/menu")}#${slide.id}`} className="hero-tag grid -rotate-12 place-items-center rounded-full bg-accent text-center text-on-accent shadow-[4px_8px_18px_-4px_rgb(0_0_0/0.6)] active:scale-95">
+                <span className="leading-none">
+                  <span className="block text-[0.72em] font-semibold uppercase tracking-[0.14em]">{d.common.from}</span>
+                  <span className="display tnum block text-[1.5em] leading-[1.05]">{money(slide.price)}</span>
+                </span>
+              </Link>
+            </motion.div>
+          )}
+        </div>
 
-        <div className="mt-auto flex flex-col gap-4 pt-4 lg:col-start-1 lg:row-start-2 lg:mt-0 lg:self-start lg:pt-9">
+        <div className="relative z-[3] flex flex-col gap-4 pt-4 lg:pt-[calc(var(--hero-fs)*0.2+1.25rem)]">
           {n > 1 && (
             <div className="flex justify-center gap-1.5 lg:justify-start" role="tablist" aria-label={d.home.cats.eyebrow}>
               {slides.map((s, i) => (

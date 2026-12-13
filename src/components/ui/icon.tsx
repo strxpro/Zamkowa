@@ -71,6 +71,7 @@ const paths = {
   expand: "M14 4h6v6m0-6-6.5 6.5M10 20H4v-6m0 6 6.5-6.5",
   shrink: "M20 10h-6V4m0 6 6.5-6.5M4 14h6v6m0-6-6.5 6.5",
   rotate: "M19.5 12a7.5 7.5 0 1 1-2.6-5.7M19.5 4.5v4.2h-4.2",
+  layers: "M12 3.5 3.5 8l8.5 4.5L20.5 8 12 3.5ZM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5",
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -73,12 +73,18 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   `.wall` gives the same to any other block; `.wall-raw` is the bare red brick (`--wall-dim` 0–1 darkens it
   so text stays readable); `.brick` is soot-black brick. App pages and the panel have no `site` class and stay flat.
   The light on every wall comes from the upper left: shadows of things that hang on it fall down and to the right.
+- Four rules decide a layout here: if it looks boring, change the layout (stack, overlap, let a picture run off the
+  edge); if it does not stand out, exaggerate the scale; if it feels plain, add a detail that belongs to this place
+  (bricks, merlons, nails and cords, chalk); if there is no focal point, give one thing contrast and keep the rest quiet.
 - Photos hang on the wall as framed pictures: `.frame` > `.frame-pic` (see `Hung` in `components/home/sections.tsx`
   and `components/home/gallery.tsx`). No arched photo masks. Things on a wall hang from a nail on cords:
-  `.chalkboard` (the menu board, texts in `.chalk*`).
-- The first screen (`components/home/hero.tsx`) is `.hero-wall` (dark, out-of-focus brick) with one cut-out dish
-  photo and two buttons: no WebGL, no long text. The menu page lies on `.gingham` (red-and-white tablecloth) with
-  paper `.menu-card`s; `.dish-shadow` is the cheap shadow under a dish.
+  `.chalkboard` (the menu board, texts in `.chalk*`). The gallery has one big picture under `.picture-light` (the
+  first item of `GALLERY` in `lib/photos.ts`), two beside it, the rest in columns.
+- The first screen (`components/home/hero.tsx`) is a poster on `.hero-wall` (dark, out-of-focus brick): two words as
+  wide as the column and one cut-out dish in front of their last letters, too big for the frame; then the tabs and two
+  buttons. No WebGL, no long text. The words are sized on the server from real letter widths: `lineEm()` in
+  `lib/fit.ts` → `--fit` → `.hero-title` (`.menu-h` on the menu card works the same way). The menu page lies on
+  `.gingham` (red-and-white tablecloth) with paper `.menu-card`s; `.dish-shadow` is the cheap shadow under a dish.
 - Nothing on a public page scrolls sideways. Long lists of choices wrap or open as a grid in a `Sheet`
   (`components/menu/cat-bar.tsx`: one sticky pill that names the category on screen).
 - Dish pictures (`DishThumb` in `components/site/dish-art.tsx`), in this order: `photo` (a real photograph;
@@ -86,11 +92,17 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   in the browser from rendered layers (`lib/parts.ts`, `scripts/blender/parts.py` → `public/media/3d/parts/`,
   built from `art.base` + `art.toppings`; the panel's dish editor has the builder), the vector drawing.
   A picture grows into its details with `useMorph` (`components/ui/morph.tsx`, FLIP on transform only):
-  `DishZoom` for dishes, the gallery lightbox for photos.
+  `DishZoom` for dishes, the gallery lightbox for photos. Lists (menu, order page, home) show 3D renders only, so
+  every tile has the same quality; stock photographs are for the first screen and the gallery.
+  In `DishZoom` a tap on a pizza pulls it apart layer by layer and puts it back (`PizzaApart` in
+  `components/site/explode.tsx`, layers from `pizzaLayers(art)` in `lib/parts.ts`, names in `d.menu.apart`);
+  any other 3D dish hops (`DishHop`).
 - Type (`lib/fonts.ts`): `.display` is Fraunces, a soft serif, in sentence case (never all capitals), sizes
   `.t-hero .t-1 .t-2 .t-3 .t-4`. A headline has one accent: its italic. Write it as `*words*` in the dict and
   print it with `<Accent>{text}</Accent>` (`components/ui/accent.tsx`; `plain(text)` for labels), or use `<em>`
   inside `.display`. `.display` is unlayered: to change its line-height or tracking use `!leading-[…]`.
+  `.t-hero .t-1 .t-2` always use the face's display cut (`opsz` 144); `.type-outline` draws letters as outlines only
+  (the quiet neighbours of one filled number). A section label (`.eyebrow.text-accent`) starts with two bricks.
   Text is Instrument Sans. `.lead`, `.eyebrow` (spaced capitals), `.tnum`. Headings are big; body text never below 16px.
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
   `.field` + `.input`, `.card`, `.chip` (+ `.chip-accent`), `.dot` / `.dot-live`, `.hairline`, `.glass` (no blur),
@@ -103,6 +115,9 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
 - The first page of a visit opens behind the intro (`components/site/preloader.tsx`, `.preloader`): `proxy.ts`
   marks the first request, the layout puts `data-intro` on `<html>`, and `--intro` delays the page's own entrance
   (`.hero-line`, `.hero-rise`, `.hero-in` add `--d` for stagger). Page changes play the wall in `template.tsx`.
+- A time is picked in two boxes, hours | minutes, in quarter-hour steps: `TimeBoxes` (`components/ui/time-boxes.tsx`,
+  texts in `lib/dict/time.ts`), used by the booking (`rezerwacja/step-when.tsx`) and the order page. The step is
+  `settings.reservations.slotMin`; the server refuses a time that is not on the list it offered.
 - Phone first: design at 390px wide, then widen. The main action of a screen is a full-width `.btn .btn-lg`
   within thumb reach; tap targets ≥ 44px; forms use the right `inputMode` / `autoComplete`.
 - Motion: `motion/react` for UI (springs, `layout`, `AnimatePresence`), GSAP only for scroll scenes.

@@ -119,6 +119,10 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
             <div className={`transition-opacity duration-300 lg:hidden ${menu ? "opacity-0" : ""}`}>
               <OpenSign info={info} compact />
             </div>
+            {/* the left half has room to spare on a wide screen; the right half does not */}
+            <div className="ml-4 hidden min-[1400px]:block">
+              <OpenSign info={info} />
+            </div>
           </div>
 
           <Link href={href("/")} aria-label="Zamkowa — start" className="relative z-[60] flex h-full w-[clamp(8.2rem,32vw,11rem)] items-start justify-center pt-[0.55rem]">
@@ -129,16 +133,15 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
             <nav className="hidden items-center lg:flex" aria-label="Zamkowa" onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}>
               {links.slice(3).map(navLink)}
             </nav>
-            <div className="hidden 2xl:block">
-              <OpenSign info={info} />
-            </div>
-            <div className="hidden md:block">
+            {/* below 1024 the languages live in the menu: beside the logo there is room for the button and the pill only */}
+            <div className="hidden lg:block">
               <LangSwitch />
             </div>
             <div className="hidden md:block">
-              <Link href={href("/zamow")} className="btn btn-sm">
+              {/* between 1024 and 1280 the links, the languages and a worded button do not fit beside the logo */}
+              <Link href={href("/zamow")} aria-label={d.common.cta.order} className="btn btn-sm lg:max-xl:!px-3">
                 <Icon name="bag" size={18} />
-                {d.common.cta.orderShort}
+                <span className="lg:max-xl:hidden">{d.common.cta.orderShort}</span>
                 {cart.count > 0 && <span className="tnum -mr-1 grid h-5 min-w-5 place-items-center rounded-full bg-on-accent px-1 text-[0.7rem] font-bold text-accent">{cart.count}</span>}
               </Link>
             </div>

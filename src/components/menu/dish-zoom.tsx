@@ -1,22 +1,45 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/components/i18n";
 import { DishThumb } from "@/components/site/dish-art";
+import { DishHop, PizzaApart } from "@/components/site/explode";
 import { Segmented, Stepper } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { useMorph, useOverlay } from "@/components/ui/morph";
 import { fill } from "@/lib/fill";
 import { packagingOf, priceOf } from "@/lib/menu";
+import { pizzaLayers } from "@/lib/parts";
+import { isCutout } from "@/lib/photos";
 import type { MenuItem } from "@/lib/types";
 
 export type Zoomed = { item: MenuItem; /** the small picture that was tapped */ from: HTMLElement | null };
+
+const SIZES = "(max-width: 640px) 74vw, 320px";
+
+/** A picture of the thumbnail that was tapped, as it is shown there. It is loaded already, so it can be drawn at once. */
+type Still = { src: string; fit: CSSProperties["objectFit"]; radius: string };
+function stills(from: HTMLElement | null): Still[] {
+  if (!from) return [];
+  return Array.from(from.querySelectorAll("img"))
+    .filter((im) => im.complete && im.naturalWidth > 0)
+    .map((im) => {
+      const cs = getComputedStyle(im);
+      return { src: im.currentSrc || im.src, fit: cs.objectFit as CSSProperties["objectFit"], radius: cs.borderRadius };
+    });
+}
 
 /**
  * One dish, big: its picture flies out of the list into the middle of the screen (and back),
  * under it what is in it, the sizes and "add to order". When a dish has both a photograph and
  * a 3D picture, a switch shows either.
+ *
+ * The 3D picture answers a tap (components/site/explode.tsx): a pizza is drawn from its separate
+ * layers and comes apart into them, once by itself after the sheet has opened and then on every
+ * tap; a dish that is one render is picked up and put back. A photograph does nothing. The
+ * picture flies in as the thumbnail's own picture and changes into the big one when that is
+ * decoded (and back when the sheet closes), so nothing is blank or pops on the way.
  */
 export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; onClose: () => void; onAdd: (item: MenuItem, variantId: string | undefined, qty: number) => void }) {
   const { d, t, money } = useI18n();
@@ -27,8 +50,14 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
   const [view, setView] = useState<"auto" | "render">("auto");
   const [leaving, setLeaving] = useState(false);
   const { target, back } = useMorph<HTMLDivElement>(!!item, zoomed?.from ?? null);
+  const layers = useMemo(() => pizzaLayers(item?.art), [item]);
+  const cover = useMemo(() => stills(zoomed?.from ?? null), [zoomed]);
+  /** the picture (dish and view) whose own files are decoded; a 3D file that did not load */
+  const [shown, setShown] = useState<string | null>(null);
+  const [broken, setBroken] = useState<string | null>(null);
 
   useEffect(() => {
+    setShown(null);
     if (!item) return;
     setVariant(item.variants?.[0]?.id);
     setQty(1);
@@ -46,17 +75,35 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
   if (typeof document === "undefined") return null;
   const can = !!item && item.available && item.orderable;
   const pack = item ? packagingOf(item, variant) : 0;
-  const both = !!item?.photo && !!item.image;
+  const both = !!item?.photo && (!!item.image || !!layers);
+  // what the sheet shows: a pizza from its layers, one 3D render, or a plain picture (a photograph, a drawing)
+  const pic = !item || (view === "auto" && item.photo) ? "plain" : layers && layers.length > 1 ? "apart" : item.image && isCutout(item.image) && broken !== item.image ? "hop" : "plain";
+  const key = item ? `${item.id}:${view}` : "";
+  const covered = leaving || shown !== key;
 
   return createPortal(
     <AnimatePresence>
       {item && (
         <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label={t(item.name)} data-lenis-prevent>
-          <motion.button type="button" aria-label={d.common.cta.close} className="absolute inset-0 cursor-default bg-ink/82" initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={close} />
-          <div className="absolute inset-0 overflow-y-auto overscroll-contain">
+          <motion.button type="button" aria-label={d.common.cta.close} className="absolute inset-0 cursor-default bg-ink/93" initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={close} />
+          <div className="absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain">
             <div className="pointer-events-none mx-auto flex min-h-full w-full max-w-xl flex-col justify-end px-0 pt-[calc(env(safe-area-inset-top,0px)+3.5rem)] sm:justify-center sm:px-6 sm:pb-8">
               <div ref={target} className="pointer-events-auto relative z-10 mx-auto -mb-[5.5rem] aspect-square w-[min(74vw,34svh,20rem)] will-change-transform">
-                <DishThumb key={view} item={item} view={view} eager sizes="(max-width: 640px) 74vw, 320px" className="h-full w-full drop-shadow-[10px_22px_20px_rgb(10_5_5/0.5)]" />
+                {pic === "apart" && layers ? (
+                  <PizzaApart key={key} layers={layers} sizes={SIZES} frozen={leaving} onReady={() => setShown(key)} />
+                ) : pic === "hop" && item.image ? (
+                  <DishHop key={key} src={item.image} sizes={SIZES} frozen={leaving} onReady={() => setShown(key)} onFail={() => setBroken(item.image ?? null)} />
+                ) : (
+                  <DishThumb key={view} item={item} view={view} eager sizes={SIZES} className="h-full w-full drop-shadow-[10px_22px_20px_rgb(10_5_5/0.5)]" />
+                )}
+                {pic !== "plain" && cover.length > 0 && (
+                  <span aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity ${covered ? "duration-150" : "opacity-0 duration-200"}`}>
+                    {cover.map((c) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={c.src} src={c.src} alt="" decoding="sync" draggable={false} className="absolute inset-0 h-full w-full" style={{ objectFit: c.fit, borderRadius: c.radius }} />
+                    ))}
+                  </span>
+                )}
               </div>
               <motion.div data-theme="paper" className="wall pointer-events-auto relative rounded-t-[2rem] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-[6.5rem] text-fg sm:rounded-[2rem] sm:px-8 sm:pb-8" initial={{ opacity: 0, y: 60 }} animate={{ opacity: leaving ? 0 : 1, y: leaving ? 30 : 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }}>
                 {both && (

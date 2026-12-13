@@ -222,7 +222,7 @@ function demoOrders(): Order[] {
 
 const demoReviews = (): Review[] => [
   { id: "demo-rev-1", rating: 5, name: "Przykład (demo)", text: "To jest przykładowa opinia dodana razem z wersją demo. Zniknie po kliknięciu „Usuń dane demo” — prawdziwe opinie gości pojawią się tutaj po zatwierdzeniu.", locale: "pl", source: "site", status: "published", demo: true, createdAt: iso(-3000), publishedAt: iso(-2990) },
-  { id: "demo-rev-2", rating: 4, name: "Example (demo)", text: "Sample review that ships with the demo so you can see how a published opinion and the owner's answer look.", locale: "en", source: "order", status: "published", reply: { text: "Tak wygląda odpowiedź właścicielki — można ją podyktować botowi na Telegramie.", at: iso(-1400) }, demo: true, createdAt: iso(-1500), publishedAt: iso(-1490) },
+  { id: "demo-rev-2", rating: 4, name: "Przykład (demo)", text: "Druga przykładowa opinia: pokazuje, jak wygląda opublikowany wpis razem z odpowiedzią restauracji.", locale: "pl", source: "order", status: "published", reply: { text: "Tak wygląda odpowiedź restauracji — można ją podyktować botowi na Telegramie.", at: iso(-1400) }, demo: true, createdAt: iso(-1500), publishedAt: iso(-1490) },
   { id: "demo-rev-3", rating: 2, name: "Przykład (demo)", text: "Przykładowa niska ocena: trafia tylko do panelu i na Telegram, a na stronie pojawi się dopiero po zatwierdzeniu.", locale: "pl", source: "qr", contact: "gosc@example.com", status: "pending", demo: true, createdAt: iso(-200) },
 ];
 

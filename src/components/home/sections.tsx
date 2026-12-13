@@ -116,11 +116,12 @@ export function Story({ facts, images, castle }: { facts: string[]; images: stri
             <p className="mt-5 text-lg text-muted" data-reveal>
               {s.p2}
             </p>
-            <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-line pt-7">
+            {/* three numbers set as big as a house number; the middle one is painted in, the others only outlined */}
+            <dl className="mt-10 border-t border-line">
               {facts.map((n, i) => (
-                <div key={s.facts[i]} data-reveal style={{ "--i": i } as React.CSSProperties}>
-                  <dt className="display tnum text-[clamp(2.2rem,7vw,4rem)] text-accent">{n}</dt>
-                  <dd className="mt-1 text-sm leading-snug text-muted">{s.facts[i]}</dd>
+                <div key={s.facts[i]} className="flex items-baseline justify-between gap-5 border-b border-line pb-2.5 pt-5" data-reveal style={{ "--i": i } as React.CSSProperties}>
+                  <dt className={`display tnum text-[clamp(4.4rem,19vw,6.75rem)] !leading-[0.9] ${i === 1 ? "text-accent" : "type-outline"}`}>{n}</dt>
+                  <dd className="max-w-[11ch] text-right text-base leading-snug text-muted">{s.facts[i]}</dd>
                 </div>
               ))}
             </dl>
