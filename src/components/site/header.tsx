@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { markRated, OrderGlyph, trackHref, trackValue, useActiveOrder } from "@/components/order/active-order";
 import { useCart } from "@/components/order/cart";
 import { useCartActions } from "@/components/order/cart-ui";
 import { Icon } from "@/components/ui/icon";
@@ -65,10 +66,16 @@ const OUT = [0.16, 1, 0.3, 1] as const;
 const IN = [0.5, 0, 0.75, 0] as const;
 
 export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone: string; address: string; mapUrl: string }) {
-  const { d, href } = useI18n();
+  const { d, href, locale } = useI18n();
   const pathname = usePathname();
   const cart = useCart();
   const basket = useCartActions();
+  // an order placed in this browser: "Śledź" while it is alive, "Oceń zamówienie" once it is there
+  const order = useActiveOrder();
+  const live = order?.kind === "track" ? order : null;
+  const rate = order?.kind === "rate" ? order : null;
+  const liveValue = live ? trackValue(live, { min: d.track.eta.min, ready: d.common.cta.trackReady }) : null;
+  const liveLabel = liveValue ? `${d.common.cta.trackOrder}: ${liveValue}` : d.common.cta.trackOrder;
   const [menu, setMenu] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   useEffect(() => setMenu(false), [pathname]);
@@ -139,15 +146,39 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
             <div className="hidden lg:block">
               <LangSwitch />
             </div>
-            <div className="hidden md:block">
+            <div className="hidden items-center gap-2 md:flex">
               {/* between 1024 and 1280 the links, the languages and a worded button do not fit beside the logo */}
               {cart.ready && cart.count > 0 ? (
-                // with something in it the button is the basket: it opens the sheet (components/order/cart-sheet.tsx)
-                <button type="button" onClick={basket.show} aria-haspopup="dialog" aria-label={`${d.order.basket.title}: ${fill(d.order.basket.pieces, { n: cart.count })}`} className="btn btn-sm lg:max-xl:!px-3">
-                  <Icon name="bag" size={18} />
-                  <span className="lg:max-xl:hidden">{d.order.basket.bar}</span>
-                  <span className="tnum -mr-1 grid h-5 min-w-5 place-items-center rounded-full bg-on-accent px-1 text-[0.7rem] font-bold text-accent">{cart.count}</span>
-                </button>
+                <>
+                  {/* an order on its way keeps its car beside the basket, which gives up its word for it (the right
+                      half of the lintel is full: "Carrello" and a car do not fit at any width); between 1024 and 1280
+                      there is no room for the car either */}
+                  {live && (
+                    <a href={trackHref(live.token, locale)} aria-label={liveLabel} title={liveLabel} className="btn btn-sm btn-soft relative !w-10 !px-0 lg:max-xl:!hidden">
+                      <OrderGlyph type={live.type} size={19} />
+                      <i aria-hidden className="order-ping !right-1 !top-1" />
+                    </a>
+                  )}
+                  {/* with something in it the button is the basket: it opens the sheet (components/order/cart-sheet.tsx) */}
+                  <button type="button" onClick={basket.show} aria-haspopup="dialog" aria-label={`${d.order.basket.title}: ${fill(d.order.basket.pieces, { n: cart.count })}`} className={`btn btn-sm ${live ? "!px-3" : "lg:max-xl:!px-3"}`}>
+                    <Icon name="bag" size={18} />
+                    <span className={live ? "hidden" : "lg:max-xl:hidden"}>{d.order.basket.bar}</span>
+                    <span className="tnum -mr-1 grid h-5 min-w-5 place-items-center rounded-full bg-on-accent px-1 text-[0.7rem] font-bold text-accent">{cart.count}</span>
+                  </button>
+                </>
+              ) : live ? (
+                // the minutes are the news: on a narrow tablet they stay and the word goes; between 1024 and 1280 only the car fits
+                <a href={trackHref(live.token, locale)} aria-label={liveLabel} title={liveLabel} className="btn btn-sm lg:max-xl:!px-3">
+                  <OrderGlyph type={live.type} size={19} />
+                  <span className={liveValue ? "max-[819px]:hidden lg:max-xl:hidden" : "lg:max-xl:hidden"}>{d.common.cta.track}</span>
+                  {liveValue && <span className="tnum -mr-1 grid h-5 place-items-center whitespace-nowrap rounded-full bg-on-accent px-1.5 text-[0.7rem] font-bold text-accent lg:max-xl:hidden">{liveValue}</span>}
+                </a>
+              ) : rate ? (
+                <Link href={href(`/opinie?z=${encodeURIComponent(rate.code)}`)} onClick={() => markRated(rate.code)} aria-label={d.common.cta.rate} className="btn btn-sm lg:max-xl:!px-3">
+                  <Icon name="star" size={18} />
+                  <span className="max-[1399px]:hidden">{d.common.cta.rate}</span>
+                  <span className="lg:max-xl:hidden min-[1400px]:hidden">{d.common.cta.rateShort}</span>
+                </Link>
               ) : (
                 <Link href={href("/zamow")} aria-label={d.common.cta.order} className="btn btn-sm lg:max-xl:!px-3">
                   <Icon name="bag" size={18} />
@@ -185,7 +216,7 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
                           </motion.span>
                           {/* the word rises from behind its own baseline */}
                           <span className="-my-[0.1em] block min-w-0 flex-1 overflow-hidden py-[0.1em]">
-                            <motion.span className={`display block text-[clamp(2.7rem,13.5vw,4.6rem)] leading-[1.04] ${on ? "display-italic" : ""}`} variants={{ shut: { y: "118%", transition: { duration: 0.28, ease: IN } }, open: { y: 0, transition: { duration: 0.85, ease: OUT, delay: 0.24 + i * 0.07 } } }}>
+                            <motion.span className={`display block text-[clamp(2.7rem,13.5vw,4.6rem)] leading-[1.04] ${on ? "display-accent" : ""}`} variants={{ shut: { y: "118%", transition: { duration: 0.28, ease: IN } }, open: { y: 0, transition: { duration: 0.85, ease: OUT, delay: 0.24 + i * 0.07 } } }}>
                               {l.label}
                             </motion.span>
                           </span>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { markRated, OrderGlyph, trackHref, trackValue, useActiveOrder } from "@/components/order/active-order";
 import { useCart } from "@/components/order/cart";
 import { useCartUi } from "@/components/order/cart-ui";
 import { Icon } from "@/components/ui/icon";
@@ -12,13 +13,18 @@ import { telHref } from "@/lib/util";
 
 /**
  * Phone only: the three things a guest came for, always under the thumb — call, book, order.
- * Once the basket holds something, the main button is the basket: how many pieces, the word, the
- * sum of the dishes. It opens the basket sheet (components/order/cart-sheet.tsx) and bumps when
- * something is added.
+ * The main button is whatever matters most right now:
+ *   the basket, once it holds something (how many pieces, the word, the sum; it opens the basket
+ *     sheet, components/order/cart-sheet.tsx, and bumps when something is added);
+ *   else "Śledź" with a car and the minutes, while an order placed in this browser is alive
+ *     (components/order/active-order.tsx): it leads to the order's tracking page;
+ *   else "Oceń zamówienie" after that order was delivered, until it is tapped or a day has passed;
+ *   else "Zamów".
+ * With a basket and an order on its way, the order keeps a small car button beside the basket.
  *
- * With an empty basket the dock stays off the first screen of the home page (the hero shows the
- * same buttons there); a basket brings it back, and the hero hides its own pair under it. The
- * ordering and the booking page never show it: their own bottom bars are in the same place.
+ * With nothing to show for, the dock stays off the first screen of the home page (the hero has
+ * the same buttons there); a basket or an order brings it back. The ordering and the booking page
+ * never show it: their own bottom bars are in the same place.
  */
 export function Dock({ phone }: { phone: string }) {
   const { d, href, locale, money } = useI18n();
@@ -26,12 +32,17 @@ export function Dock({ phone }: { phone: string }) {
   const pathname = usePathname();
   const cart = useCart();
   const basket = useCartUi();
+  const order = useActiveOrder();
   const reduce = useReducedMotion();
   const [past, setPast] = useState(false);
   const has = cart.ready && cart.count > 0;
+  const live = order?.kind === "track" ? order : null;
+  const rate = order?.kind === "rate" ? order : null;
+  const value = live ? trackValue(live, { min: d.track.eta.min, ready: d.common.cta.trackReady }) : null;
   const home = pathname === `/${locale}`;
   const own = /\/(zamow|rezerwacja)(\/|$)/.test(pathname);
-  const show = !own && (!home || past || has);
+  const show = !own && (!home || past || has || order !== null);
+  const main = has ? "basket" : live ? "track" : rate ? "rate" : "order";
 
   useEffect(() => {
     const on = () => setPast(window.scrollY > window.innerHeight * 0.55);
@@ -59,6 +70,15 @@ export function Dock({ phone }: { phone: string }) {
   }, [cart.count, cart.ready, reduce, animate, button]);
 
   const side = "flex min-h-[3.25rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.2rem] text-[0.72rem] font-semibold active:bg-fg/10";
+  // the main button: a tile, a word, a value. The tile's corner follows the button's: 1.2rem − 0.5rem of padding
+  const wide = "flex min-h-[3.25rem] w-full min-w-0 items-center gap-2.5 rounded-[1.2rem] bg-accent pl-2 pr-3.5 text-left text-[1rem] font-bold text-on-accent active:scale-[0.98]";
+  // on the pale tile the picture is the logo red itself (.text-accent would be the tint for text on the dark bar)
+  const tile = "tnum grid h-9 min-w-9 shrink-0 place-items-center rounded-[0.7rem] bg-on-accent px-1 text-[color:var(--accent)]";
+  // on the narrowest phones the word and the value stand one over the other; with the car button
+  // beside the basket that happens on every phone but the widest
+  const words = "flex min-w-0 flex-1 items-baseline justify-between gap-x-2 leading-tight";
+  const stack = "max-[359px]:flex-col max-[359px]:items-start";
+  const stackCrowded = "max-[429px]:flex-col max-[429px]:items-start";
 
   return (
     <MotionConfig reducedMotion="user">
@@ -77,32 +97,59 @@ export function Dock({ phone }: { phone: string }) {
               <Icon name="phone" size={20} />
               {d.common.cta.call}
             </a>
-            <Link href={href("/rezerwacja")} className={side}>
+            {/* with a basket and an order on its way the narrowest phones have no room for the table */}
+            <Link href={href("/rezerwacja")} className={`${side} ${has && live ? "max-[359px]:hidden" : ""}`}>
               <Icon name="calendar" size={20} />
               {d.common.cta.reserveShort}
             </Link>
-            {has ? (
-              // the number sits in a tile whose corner follows the button's: 1.2rem − 0.5rem of padding
-              <button ref={button} type="button" onClick={basket.show} aria-haspopup="dialog" aria-label={`${b.title}: ${fill(b.pieces, { n: cart.count })}${basket.amount === null ? "" : `, ${money(basket.amount)}`}`} className="flex min-h-[3.25rem] min-w-0 flex-[2.6] items-center gap-2.5 rounded-[1.2rem] bg-accent pl-2 pr-3.5 text-left text-[1rem] font-bold text-on-accent active:scale-[0.98]">
-                <span className="tnum grid h-9 min-w-9 shrink-0 place-items-center rounded-[0.7rem] bg-on-accent px-1 text-accent">
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span key={cart.count} initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={reduce ? { opacity: 0 } : { scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}>
-                      {cart.count}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-                {/* on the narrowest phones the word and the sum stand one over the other */}
-                <span className="flex min-w-0 flex-1 items-baseline justify-between gap-x-2 leading-tight max-[359px]:flex-col max-[359px]:items-start">
-                  <span>{b.bar}</span>
-                  {basket.amount === null ? <span className="skeleton h-4 w-11 self-center max-[359px]:self-start" /> : <span className="tnum whitespace-nowrap">{money(basket.amount)}</span>}
-                </span>
-              </button>
-            ) : (
-              <Link href={href("/zamow")} className="flex min-h-[3.25rem] flex-[1.7] items-center justify-center gap-2 rounded-[1.2rem] bg-accent text-[0.98rem] font-bold text-on-accent active:scale-[0.98]">
-                <Icon name="bag" size={20} />
-                {d.common.cta.orderShort}
-              </Link>
+            {has && live && (
+              <a href={trackHref(live.token, locale)} aria-label={value ? `${d.common.cta.trackOrder}: ${value}` : d.common.cta.trackOrder} className="relative grid size-[3.25rem] shrink-0 place-items-center rounded-[1.2rem] bg-fg/10 active:bg-fg/20">
+                <OrderGlyph type={live.type} size={22} />
+                <i aria-hidden className="order-ping" />
+              </a>
             )}
+            {/* the main button changes with a small pop, so the eye catches what it has become */}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div key={main} className={`flex min-w-0 ${main === "order" ? "flex-[1.7]" : main === "basket" ? "flex-[2.6]" : main === "rate" ? "flex-[2.3] max-[359px]:flex-[3]" : "flex-[2.3]"}`} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+                {has ? (
+                  <button ref={button} type="button" onClick={basket.show} aria-haspopup="dialog" aria-label={`${b.title}: ${fill(b.pieces, { n: cart.count })}${basket.amount === null ? "" : `, ${money(basket.amount)}`}`} className={wide}>
+                    <span className={tile}>
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        <motion.span key={cart.count} initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={reduce ? { opacity: 0 } : { scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}>
+                          {cart.count}
+                        </motion.span>
+                      </AnimatePresence>
+                    </span>
+                    <span className={`${words} ${live ? stackCrowded : stack}`}>
+                      <span>{b.bar}</span>
+                      {basket.amount === null ? <span className={`skeleton h-4 w-11 self-center ${live ? "max-[429px]:self-start" : "max-[359px]:self-start"}`} /> : <span className="tnum whitespace-nowrap">{money(basket.amount)}</span>}
+                    </span>
+                  </button>
+                ) : live ? (
+                  <a href={trackHref(live.token, locale)} aria-label={value ? `${d.common.cta.trackOrder}: ${value}` : d.common.cta.trackOrder} className={wide}>
+                    <span className={tile}>
+                      <OrderGlyph type={live.type} size={23} />
+                    </span>
+                    <span className={`${words} ${stack}`}>
+                      <span>{d.common.cta.track}</span>
+                      {value && <span className="tnum whitespace-nowrap">{value}</span>}
+                    </span>
+                  </a>
+                ) : rate ? (
+                  <Link href={href(`/opinie?z=${encodeURIComponent(rate.code)}`)} onClick={() => markRated(rate.code)} className={`${wide} max-[359px]:pr-2.5 max-[359px]:text-[0.94rem]`}>
+                    <span className={tile}>
+                      <Icon name="star" size={21} />
+                    </span>
+                    <span className="min-w-0 flex-1 text-balance leading-[1.1]">{d.common.cta.rate}</span>
+                  </Link>
+                ) : (
+                  <Link href={href("/zamow")} className="flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-[1.2rem] bg-accent text-[0.98rem] font-bold text-on-accent active:scale-[0.98]">
+                    <Icon name="bag" size={20} />
+                    {d.common.cta.orderShort}
+                  </Link>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </motion.nav>
         )}
       </AnimatePresence>

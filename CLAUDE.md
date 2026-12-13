@@ -7,7 +7,8 @@ tip cards, an admin panel that feels like a phone app, a Telegram voice assistan
 ## Stack and commands
 
 - Next.js 16 App Router (`src/proxy.ts` is the middleware; `params` / `searchParams` are Promises),
-  React 19, Tailwind 4 (`src/app/globals.css`), `motion` (`motion/react`), GSAP, Lenis, zod 4, Leaflet, qrcode.
+  React 19, Tailwind 4 (`src/app/globals.css`), `motion` (`motion/react`), GSAP, Lenis, zod 4, Leaflet +
+  `protomaps-leaflet`, qrcode.
   Next 16 differs from older versions: check `node_modules/next/dist/docs/` before using an API you are unsure of.
 - `npm run dev` → http://localhost:3200 · `npm run typecheck` · `npm run build`.
 - No database setup needed: without `SUPABASE_URL` the app keeps everything in `.data/db.json`
@@ -91,7 +92,9 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   `.chalkboard` (the menu board, texts in `.chalk*`). The gallery has one big picture under `.picture-light` (the
   first item of `GALLERY` in `lib/photos.ts`), two beside it, the rest in columns.
 - The first screen (`components/home/hero.tsx` + `hero.css`) is two words, two buttons and one pizza far too big for
-  the screen, on `.hero-wall` (dark, out-of-focus brick). The pizza lies on an iron board and is two halves of two real
+  the screen, on `.hero-wall`: brick painted in the navy of the logo (`data-theme="navy"`), so the warm pizza stands
+  off it and the red of the logo is kept for three things only: the button, the full stop that ends the title
+  (`.hero-stop`) and the price on the paper sticker. The pizza lies on an iron board and is two halves of two real
   pizzas (big top-down renders in `public/media/3d/hero/`, the list is `HERO` in the home page): every few seconds one
   half is swapped, and at once when it is tapped: the old one shoots out, the new one flies in, hangs a finger's width
   away and slams shut (CSS keyframes; sideways on a phone, up and down on a wide screen). Their names stand beside
@@ -123,11 +126,12 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   burst out fast, drift in slow motion while their names stand beside them, drop fast and land with a hop; a tap at
   any moment turns it around. With reduced motion a tap cross-fades to the exploded view. `DishHop` is the fallback
   when a part file is missing.
-- Type (`lib/fonts.ts`): `.display` is Fraunces set soft and heavy (weight 640, `SOFT` 100, optical size held at
-  60 whatever the size on screen: round corners, thick even strokes, no hairlines), in sentence case (never all
-  capitals), sizes `.t-hero .t-1 .t-2 .t-3 .t-4`. Headlines are roman. Italic stays in three places only: the second line of the
-  first screen, the ticker band and the current link of the phone menu (`<Accent>`, `components/ui/accent.tsx`, still
-  prints `*words*` in italic when the owner types them into a text; `plain(text)` strips them).
+- Type (`lib/fonts.ts`): `.display` is Bricolage Grotesque at its boldest (weight 800, optical size held at 96
+  whatever the size on screen: a heavy grotesque with ink traps), in sentence case (never all capitals), sizes
+  `.t-hero .t-1 .t-2 .t-3 .t-4`. No serif and no italic anywhere: the face has none, and a slanted serif word in a
+  headline is the first thing that makes a page look generated. An emphasised word takes the theme's second colour
+  instead (`.display em`, `.display-accent`: the current link of the phone menu; `<Accent>`,
+  `components/ui/accent.tsx`, does it for `*words*` the owner types into a text; `plain(text)` strips them).
   A one-letter word never ends a line ("w", "z", "i"): `tie()` in `lib/fill.ts` binds it to the next word;
   `getDict` does it for the dictionary and `useI18n().t` for names from the database.
   `.display` is unlayered: to change its line-height or tracking use `!leading-[…]`.
@@ -138,6 +142,8 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
   `.field` + `.input`, `.card`, `.chip` (+ `.chip-accent`), `.dot` / `.dot-live`, `.hairline`, `.glass` (no blur),
   `.skeleton`, `.battlement` (castle-wall edge), `.no-scrollbar`, `.safe-bottom`.
+  Scrollbars are styled once in globals.css: the window's is a red brick in a plaster groove, anything that scrolls
+  inside the page gets a thin one in the colour of its text (nothing to add per component).
   Plain classes in globals.css are unlayered, so a Tailwind utility that fights one needs `!` (`lg:!text-[…]`).
 - The header is a plaster lintel with hanging merlons and the logo plate (`.lintel*`, `components/site/header.tsx`),
   the same on every page: on a phone the open / closed status on the left (`.open-status`: a small brick, the
@@ -146,6 +152,12 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
 - The first page of a visit opens behind the intro (`components/site/preloader.tsx`, `.preloader`): `proxy.ts`
   marks the first request, the layout puts `data-intro` on `<html>`, and `--intro` delays the page's own entrance
   (`.hero-line`, `.hero-rise`, `.hero-in` add `--d` for stagger). Page changes play the wall in `template.tsx`.
+- One map for the whole site: `LiveMap` (`components/map/`, Leaflet, loaded without SSR). Its streets are our own
+  file, `public/media/map/skoczow-1.pmtiles` (OpenStreetMap vector tiles cut for the delivery area; README beside
+  it), painted by `protomaps-leaflet` in the site's colours with labels in Instrument Sans (`basemap.ts`); every
+  colour is a `--map-*` property in `map.css`. No tile server, no third-party tiles. A new cut gets a new file name
+  (`MAP_FILE`). The credit "© OpenStreetMap · Protomaps" stays. The view cannot leave the file's box (`MAP_BOUNDS`).
+  Pins are one family: the red castle (the restaurant), the navy door (the guest), the car that turns with its heading.
 - A time is picked in two boxes, hours | minutes, in quarter-hour steps: `TimeBoxes` (`components/ui/time-boxes.tsx`,
   texts in `lib/dict/time.ts`), used by the booking (`rezerwacja/step-when.tsx`) and the order page. The step is
   `settings.reservations.slotMin`; the server refuses a time that is not on the list it offered.
@@ -192,6 +204,20 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
 - Suggestions follow one pure rule (`components/order/suggest.ts`): at most four things that can be ordered now and
   are not in the basket, never alcohol: a cold drink when there is none, extras for a pizza, a side, then cheap
   add-ons. The server and the ordering page run the same rule.
+
+## After the order
+
+- The tracking page (`src/app/(app)/track/[token]/tracker.tsx` + `track.css`) is one screen: exactly `100svh`, the
+  document never scrolls. The map fills it; the site's lintel lies on top with a "Wróć" pill on the left (back to the
+  page the guest came from, or to the home page when the link was opened directly) and the order code on the right.
+  On a phone the state sits in a bottom sheet (a pull or a tap opens the order's details, which scroll inside it);
+  from 768px it is a panel floating on the left. The sheet takes the theme of the phase; the one exaggerated thing
+  is the number of minutes. A new block there must fit the sheet: never let the page grow taller than the screen.
+- The site remembers the order placed in this browser (`components/order/active-order.tsx`: `rememberOrder()`,
+  `useActiveOrder()`; one `localStorage` key, `zk_order`; it asks `/api/track/<token>` every 15 s while the tab is
+  visible). The main button of the dock and of the header follows it: the basket first, then "Śledź" with the car
+  (a bag for a pickup) and the minutes while the order is alive, then "Oceń zamówienie" (to `/opinie?z=<code>`) for a
+  day after it was delivered or until tapped, otherwise "Zamów". Cancelled, unknown and sample orders are forgotten.
 
 ## Working rules
 

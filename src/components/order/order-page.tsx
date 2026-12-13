@@ -16,6 +16,7 @@ import { TimeBoxes, type TimeOption } from "@/components/ui/time-boxes";
 import { useToast } from "@/components/ui/toast";
 import type { PaymentMethod } from "@/lib/types";
 import { addDays, local, prettyPhone, telHref } from "@/lib/util";
+import { rememberOrder } from "./active-order";
 import { AddressBlock, BAD, type Address } from "./address";
 import { Totals } from "./basket";
 import { useCart } from "./cart";
@@ -175,6 +176,8 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
         return;
       }
       leaving = true;
+      // the dock and the header lead back to this order from now on
+      rememberOrder({ token: json.token, code: json.code ?? "", type });
       cart.clear();
       if (json.payUrl) {
         toast(o.pay.redirect, { tone: "info", icon: "card" });

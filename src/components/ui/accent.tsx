@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 
 /**
- * A headline from the dictionary with its one accent: the part between *asterisks* is set in the
- * italic of the display face. Text without asterisks comes out unchanged.
+ * A headline from the dictionary with its one accent: the part between *asterisks* takes the
+ * theme's second colour (the display face has no italic). Text without asterisks comes out unchanged.
  */
 export function Accent({ children }: { children: string }) {
   const parts = children.split("*");

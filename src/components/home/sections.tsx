@@ -24,7 +24,7 @@ export function Ticker({ lastOrder }: { lastOrder: string }) {
         {[0, 1].map((copy) => (
           <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center">
             {[...words, ...words].map((w, i) => (
-              <li key={i} className="display display-italic flex items-center whitespace-nowrap text-[clamp(1.5rem,4.4vw,2.6rem)]">
+              <li key={i} className="display flex items-center whitespace-nowrap text-[clamp(1.5rem,4.4vw,2.6rem)]">
                 <span className="px-5 md:px-8">{w}</span>
                 <svg viewBox="0 0 30 22" className="h-4 w-auto shrink-0 opacity-70 md:h-5" aria-hidden>
                   <path d="M0 22V6h6v5h6V0h6v11h6V6h6v16z" fill="currentColor" />
@@ -74,7 +74,7 @@ export function Story({ facts, images }: { facts: string[]; images: string[] }) 
     <section data-theme="brick" className="section wall-raw overflow-hidden [--wall-dim:0.5]">
       <div className="wrap">
         {/* two sentences, two lines: nothing else stands beside them */}
-        <h2 className="display display-morph t-1 lg:!text-[clamp(4.6rem,8.4vw,8.6rem)]" data-reveal>
+        <h2 className="display t-1 lg:!text-[clamp(4.6rem,8.4vw,8.6rem)]" data-reveal>
           {s.title.split(/(?<=[.!?])\s+/).map((line) => (
             <span key={line} className="block">
               {line}
@@ -134,7 +134,7 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
     <section data-theme="cream" className="section overflow-hidden">
       <div className="wrap grid items-center gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
         <div>
-          <h2 className="display display-morph t-1 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
+          <h2 className="display t-1 lg:!text-[clamp(3.4rem,5.4vw,5.4rem)]" data-reveal>
             {r.title}
           </h2>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center" data-reveal>

@@ -44,6 +44,7 @@
 
 /* --wall-veil: how much of the flat colour is laid back over the brick relief (more = calmer) */
 /* --accent-text: the accent as a colour of text; where the logo red is too dark or too pale for small type it is a tint of it */
+/* --on-accent-2: text on the second colour (a button's hover fill); soot unless a theme says otherwise */
 [data-theme="paper"], :root {
   --bg: var(--c-paper);
   --fg: #1d1516;
@@ -54,6 +55,7 @@
   --accent-text: var(--accent);
   --on-accent: #fff6ec;
   --accent-2: var(--c-navy);
+  --on-accent-2: #fff6ec;
   --wall-veil: 58%;
   --wall-glow: 0.5;
 }
@@ -67,6 +69,7 @@
   --accent-text: var(--accent);
   --on-accent: #fff6ec;
   --accent-2: var(--c-navy);
+  --on-accent-2: #fff6ec;
   --wall-veil: 52%;
   --wall-glow: 0.4;
 }
@@ -80,6 +83,7 @@
   --accent-text: #a8121c;
   --on-accent: #fff6ec;
   --accent-2: var(--c-navy);
+  --on-accent-2: #fff6ec;
   --wall-veil: 50%;
   --wall-glow: 0.35;
 }
@@ -186,7 +190,7 @@
   --color-warn: var(--c-warn);
   --color-bad: var(--c-bad);
 
-  --font-display: var(--font-display-face), "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-display: var(--font-display-face), "Arial Black", "Helvetica Neue", Arial, sans-serif;
   --font-script: var(--font-display);
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 
@@ -263,6 +267,74 @@ body {
   color: var(--on-accent);
 }
 
+/* ───────────────────────── scrollbars ─────────────────────────
+   The page's own scrollbar is a brick in the red of the logo sliding in a plaster groove (three
+   chalk lines mark where to grab it). Anything that scrolls inside the page (sheets, lists, the
+   panel) gets a thin quiet one in the colour of its own text.
+   Chromium and Safari draw the ::-webkit-scrollbar parts; `scrollbar-color` would switch those off
+   in Chromium, so it is only given to browsers that have nothing else (Firefox). The window's bar
+   is styled on <html> and on <body>: Chromium reads it from the body, Safari from the root. */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 2.5rem;
+    border: 3px solid transparent;
+    border-radius: 99px;
+    background-color: color-mix(in srgb, currentColor 32%, transparent);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, currentColor 52%, transparent);
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 15px;
+  }
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: var(--c-paper);
+    box-shadow: inset 1px 0 0 rgb(29 21 22 / 0.12);
+  }
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    min-height: 4.5rem;
+    border: 3px solid var(--c-paper);
+    border-left-width: 4px;
+    border-radius: 6px;
+    background:
+      linear-gradient(rgb(255 246 236 / 0.8) 0 0) center calc(50% - 4px) / 4px 1.5px no-repeat,
+      linear-gradient(rgb(255 246 236 / 0.8) 0 0) center 50% / 4px 1.5px no-repeat,
+      linear-gradient(rgb(255 246 236 / 0.8) 0 0) center calc(50% + 4px) / 4px 1.5px no-repeat,
+      var(--c-wine);
+    background-clip: padding-box;
+  }
+  html::-webkit-scrollbar-thumb:hover,
+  body::-webkit-scrollbar-thumb:hover {
+    background-color: var(--c-wine-deep);
+  }
+  html::-webkit-scrollbar-thumb:active,
+  body::-webkit-scrollbar-thumb:active {
+    background-color: var(--c-navy);
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 36%, transparent) transparent;
+  }
+  html {
+    scrollbar-width: auto;
+    scrollbar-color: var(--c-wine) var(--c-paper);
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -289,51 +361,48 @@ textarea {
 }
 
 /* ───────────────────────── typography ─────────────────────────
-   Headlines are a soft, heavy serif in sentence case: round corners, thick even strokes, no hairlines
-   (Fraunces with SOFT at its maximum and a low optical size, whatever the size on screen: the letter
-   widths stay the same in em, which lib/fit.ts counts on). They are roman: italic (<em>,
-   .display-italic) is kept for the few places that ask for it. Small labels (.eyebrow) are the sans
-   in spaced capitals. */
+   Headlines are a heavy grotesque in sentence case (Bricolage Grotesque at its boldest, optical size
+   held at its largest value whatever the size on screen: the letter widths stay the same in em,
+   which lib/fit.ts counts on). The face has no italic: an emphasised word (<em>, .display-accent)
+   takes the theme's second colour instead. Small labels (.eyebrow) are the sans in spaced capitals. */
 .display {
   font-family: var(--font-display);
-  font-weight: 640;
+  font-weight: 800;
+  font-style: normal;
   font-optical-sizing: none;
-  font-variation-settings: "opsz" 60, "SOFT" 100;
-  letter-spacing: -0.03em;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.018em;
   line-height: 1;
   text-wrap: balance;
   font-variant-numeric: lining-nums;
+  font-synthesis: none;
 }
 .display em,
 .display i,
-.display-italic,
+.display-accent {
+  font-style: normal;
+  color: var(--accent-2);
+}
+/* lettering chalked on a board: the same face */
 .script {
   font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 600;
+  font-weight: 800;
+  font-style: normal;
   font-optical-sizing: none;
-  font-variation-settings: "opsz" 60, "SOFT" 100;
-  letter-spacing: -0.025em;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.018em;
   text-transform: none;
-}
-/* hovering a headline puts weight on its letters */
-.display-morph {
-  transition: font-weight 0.7s var(--ease-expo);
-}
-@media (hover: hover) {
-  .display-morph:hover {
-    font-weight: 800;
-  }
+  font-synthesis: none;
 }
 .t-hero {
   font-size: clamp(3.2rem, 14.5vw, 11rem);
-  line-height: 0.92;
-  letter-spacing: -0.04em;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
 }
 .t-1 {
   font-size: clamp(2.8rem, 1.5rem + 5.8vw, 6.2rem);
-  line-height: 0.96;
-  letter-spacing: -0.035em;
+  line-height: 0.94;
+  letter-spacing: -0.025em;
 }
 .t-2 {
   font-size: clamp(2.15rem, 1.4rem + 3.3vw, 3.9rem);
@@ -341,12 +410,12 @@ textarea {
 .t-3 {
   font-size: clamp(1.45rem, 3.2vw, 2.25rem);
   line-height: 1.06;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.014em;
 }
 .t-4 {
   font-size: clamp(1.2rem, 2vw, 1.5rem);
   line-height: 1.14;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 /* a category heading on the menu card shares its row with the dish picture: it is as big as its
    widest word allows there (--fit in em, components/menu/view.tsx), never bigger than .t-1 */
@@ -373,7 +442,7 @@ textarea {
 /* a name set as big as its widest word allows in its box (--fit in em), never bigger than --fit-max */
 .fit-word {
   font-size: clamp(1.25rem, 7vw, var(--fit-max, 2.9rem));
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 @supports (width: 1cqw) {
   .fit-word {
@@ -387,9 +456,9 @@ textarea {
   /* outlines must not cross where tight letters would overlap */
   letter-spacing: 0.015em;
 }
-/* lettering painted on a wall or chalked on a board: the same serif, a little heavier */
+/* lettering painted on a wall */
 .sign {
-  font-weight: 700;
+  font-weight: 800;
 }
 .lead {
   font-size: clamp(1.15rem, 2.1vw, 1.5rem);
@@ -520,7 +589,7 @@ textarea {
     border-radius: 0;
   }
   .btn:hover {
-    color: var(--btn-hover-fg, var(--c-ink));
+    color: var(--btn-hover-fg, var(--on-accent-2, var(--c-ink)));
     border-radius: 18px;
   }
 }

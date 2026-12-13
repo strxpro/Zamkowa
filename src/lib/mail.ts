@@ -87,7 +87,7 @@ export async function sendMail(o: SendOpts): Promise<Mail> {
 
 /* ───────────────────────── template pieces ───────────────────────── */
 
-const serif = "'Fraunces','Iowan Old Style',Georgia,'Times New Roman',serif";
+const head = "'Bricolage Grotesque','Arial Black','Helvetica Neue',Arial,sans-serif";
 const sans = "-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif";
 
 export const p = (text: string) => `<p style="margin:0 0 14px">${text}</p>`;
@@ -102,7 +102,7 @@ export const rows = (list: [string, string][]) =>
 export const small = (text: string) => `<p style="margin:16px 0 0;font:400 13px/1.5 ${sans};color:#6c5d55">${text}</p>`;
 
 /**
- * Branded card: cream paper, a wine "Z" seal, serif title, saffron rule. Tables + inline styles
+ * Branded card: cream paper, a wine "Z" seal, a heavy sans title, saffron rule. Tables + inline styles
  * only, so it looks the same in Gmail, Apple Mail and Outlook.
  */
 export function branded(title: string, bodyHtml: string, footer: string) {
@@ -111,15 +111,15 @@ export function branded(title: string, bodyHtml: string, footer: string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6efe2"><tr><td align="center" style="padding:36px 14px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
     <tr><td align="center" style="padding:0 0 20px">
-      <a href="${abs("/")}" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" width="60" height="60" style="width:60px;height:60px;border-radius:30px 30px 10px 10px;background:#6e1b2e;color:#f6efe2;font:400 30px/60px ${serif};text-align:center">Z</td></tr></table></a>
+      <a href="${abs("/")}" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" width="60" height="60" style="width:60px;height:60px;border-radius:30px 30px 10px 10px;background:#6e1b2e;color:#f6efe2;font:800 30px/60px ${head};text-align:center">Z</td></tr></table></a>
     </td></tr>
     <tr><td style="background:#fffaf1;border-radius:28px;padding:40px 34px 32px;box-shadow:0 30px 70px -44px rgba(26,19,23,.4)">
-      <div style="text-align:center;font:400 30px/1.08 ${serif};color:#1a1317;letter-spacing:-.02em">${esc(title)}</div>
+      <div style="text-align:center;font:800 30px/1.08 ${head};color:#1a1317;letter-spacing:-.03em">${esc(title)}</div>
       <div style="width:44px;height:3px;margin:20px auto 24px;background:#e9a83a;border-radius:3px;line-height:3px;font-size:0">&nbsp;</div>
       <div style="font:400 16px/1.6 ${sans};color:#2c2227;text-align:center">${bodyHtml}</div>
     </td></tr>
     <tr><td align="center" style="padding:24px 10px 0;font:400 13px/1.6 ${sans};color:#6c5d55">
-      <div style="font:400 20px/1.2 ${serif};color:#1a1317">Zamkowa</div>
+      <div style="font:800 20px/1.2 ${head};color:#1a1317">Zamkowa</div>
       <div style="margin-top:6px">${esc(footer)}</div>
     </td></tr>
   </table>

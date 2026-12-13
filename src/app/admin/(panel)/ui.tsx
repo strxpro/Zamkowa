@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 
-/** Page frame: big serif title, optional subtitle / back link / actions on the right. */
+/** Page frame: big title, optional subtitle / back link / actions on the right. */
 export function Page({ title, subtitle, actions, back, children }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; children: ReactNode }) {
   return (
     <div>

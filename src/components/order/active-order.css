@@ -1,0 +1,41 @@
+/* The "track" button of the dock and the header (components/order/active-order.tsx). */
+.order-glyph {
+  display: inline-grid;
+  place-items: center;
+}
+/* the car leans back, pulls ahead and settles; then it waits a moment */
+.order-glyph.is-car svg {
+  animation: order-drive 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes order-drive {
+  0%,
+  52%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  16% {
+    transform: translateX(-2px) rotate(-4deg);
+  }
+  34% {
+    transform: translateX(3px) rotate(1.5deg);
+  }
+}
+/* a small dot on the round button beside the basket: an order is on its way */
+.order-ping {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-glyph.is-car svg {
+    animation: none;
+  }
+}
+html[data-lite] .order-glyph.is-car svg {
+  animation: none;
+}

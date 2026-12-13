@@ -67,7 +67,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const stats = reviewStats(reviews);
   const c = settings.contact;
   // the phone number is set as wide as its column: its width in em, with the round icon and the gap before it
-  const phoneFit = ((lineEm(prettyPhone(c.phone), false, -0.02) + 0.86 + 0.26) * 1.05).toFixed(3);
+  const phoneFit = ((lineEm(prettyPhone(c.phone), -0.02) + 0.86 + 0.26) * 1.05).toFixed(3);
 
   return (
     <>
@@ -84,7 +84,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <section data-theme="paper" className="section">
         <div className="wrap">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <h2 className="display display-morph t-1" data-reveal>
+            <h2 className="display t-1" data-reveal>
               {d.home.reviews.title}
             </h2>
             {c.googleReviewUrl && <GoogleButton url={c.googleReviewUrl} rating={c.googleRating} count={c.googleCount} className="self-start md:self-auto" />}
@@ -117,7 +117,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <section id="kontakt" data-theme="wine" className="section scroll-mt-[var(--header-h)] !pb-32 md:!pb-40">
         <div className="wrap grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
           <div className="fit-box min-w-0">
-            <h2 className="display display-morph t-1" data-reveal>
+            <h2 className="display t-1" data-reveal>
               {d.home.contact.title}
             </h2>
             {/* the one big thing here: the number, as wide as the column. Tap it and the phone rings. */}

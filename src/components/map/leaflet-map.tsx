@@ -2,14 +2,16 @@
 /**
  * The Leaflet map itself — browser only; import <LiveMap> from "@/components/map" instead (it loads
  * this file lazily with ssr: false). Everything is drawn from props: markers are inline-SVG
- * divIcons, colours come from the design tokens (map.css), and under the OpenStreetMap tiles sits
- * a faint grid layer, so the map still reads well when the tile server cannot be reached.
+ * divIcons, colours come from the design tokens (map.css). The streets are the site's own basemap
+ * (basemap.ts: one static vector file, painted in the house colours); under it sits a faint grid
+ * layer, which is what the guest sees while the file loads or when it cannot be read.
  */
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 import { useEffect, useRef, useState } from "react";
 import { haversine } from "@/lib/util";
+import { MAP_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM, createBasemap } from "./basemap";
 import { bearing, turn, type LatLng, type Route } from "./geometry";
 
 export type MapTone = "wine" | "plum" | "forest" | "saffron";
@@ -56,10 +58,7 @@ export type LiveMapProps = {
   still?: boolean;
 };
 
-const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
-
-/** Faint grid under the real tiles: it pans and zooms with the map and disappears behind loaded tiles. */
+/** Faint grid under the basemap: it pans and zooms with the map and disappears behind painted tiles. */
 class GridFallback extends L.GridLayer {
   createTile(): HTMLElement {
     const tile = document.createElement("div");
@@ -75,7 +74,10 @@ const GLYPH = {
   house: '<path d="M10.5 19.6 20 11.5l9.5 8.1-1.5 1.7-1-.9V28h-4.6v-5.4h-4.8V28H13v-7.6l-1 .9Z" fill="var(--c-paper)"/>',
   dot: '<circle cx="20" cy="19" r="6.5" fill="var(--c-paper)"/>',
 };
+/** the light of the site comes from the upper left: one soft glint on that shoulder of every pin */
+const GLINT = '<path d="M8.6 17.2A11.6 11.6 0 0 1 17.4 7.7" fill="none" stroke="var(--c-paper)" stroke-opacity="0.34" stroke-width="2.2" stroke-linecap="round"/>';
 
+/** A pin that stands on the map: restaurant, the guest's door, a stop. Its shadow lies on the ground to the lower right. */
 function dropIcon(cls: string, glyph: keyof typeof GLYPH, scale = 1, tone?: MapTone) {
   const w = Math.round(40 * scale);
   const h = Math.round(50 * scale);
@@ -84,21 +86,35 @@ function dropIcon(cls: string, glyph: keyof typeof GLYPH, scale = 1, tone?: MapT
     iconSize: [w, h],
     iconAnchor: [w / 2, h - 1],
     tooltipAnchor: [0, 2],
-    html: `<div class="zk-m ${cls}"${tone ? ` data-tone="${tone}"` : ""}><svg viewBox="0 0 40 50" width="${w}" height="${h}" aria-hidden="true"><path d="${DROP}" fill="currentColor" stroke="var(--c-paper)" stroke-width="2.5"/>${GLYPH[glyph]}</svg></div>`,
+    html: `<div class="zk-m ${cls}"${tone ? ` data-tone="${tone}"` : ""}><span class="zk-shade"></span><svg viewBox="0 0 40 50" width="${w}" height="${h}" aria-hidden="true"><path d="${DROP}" fill="currentColor" stroke="var(--c-paper)" stroke-width="2.5"/>${GLINT}${GLYPH[glyph]}</svg></div>`,
   });
 }
 
-function driverIcon(dim = false, size = 50) {
+/** The delivery car seen from above, nose up; `--h` on the marker turns it (and its shadow) to the heading. */
+const CAR =
+  '<rect x="3" y="2" width="22" height="44" rx="9" fill="currentColor" stroke="var(--c-paper)" stroke-width="2.5"/>' +
+  '<path d="M7.6 16.4c0-2.5 2.9-4.2 6.4-4.2s6.4 1.7 6.4 4.2l-1 4.4H8.6Z" fill="var(--c-paper)"/>' +
+  '<path d="M8.8 33.4h10.4l.9 2.9c0 1.7-2.7 2.7-6.1 2.7s-6.1-1-6.1-2.7Z" fill="var(--c-paper)" fill-opacity="0.82"/>' +
+  '<rect x="9.8" y="23.2" width="8.4" height="7.6" rx="1.6" class="zk-car-box"/>' +
+  '<circle cx="8.3" cy="5.6" r="1.5" class="zk-car-lamp"/><circle cx="19.7" cy="5.6" r="1.5" class="zk-car-lamp"/>';
+
+function driverIcon(dim = false, size = 56) {
+  const h = Math.round(size * 0.8);
+  const w = Math.round((h * 28) / 48);
   return L.divIcon({
     className: "zk-pin",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     tooltipAnchor: [0, size / 2 - 2],
-    html: `<div class="zk-m zk-m-driver${dim ? " is-dim" : ""}"><span class="zk-ring"></span><div class="zk-dot"><svg class="zk-arrow" viewBox="0 0 24 24" width="${Math.round(size * 0.5)}" height="${Math.round(size * 0.5)}" aria-hidden="true"><path d="M12 3.2 19.2 20 12 16.4 4.8 20Z" fill="currentColor"/></svg></div></div>`,
+    html: `<div class="zk-m zk-m-driver${dim ? " is-dim" : ""}" style="--car-w:${w}px;--car-h:${h}px"><span class="zk-ring"></span><span class="zk-car-shade"></span><svg class="zk-car" viewBox="0 0 28 48" width="${w}" height="${h}" aria-hidden="true">${CAR}</svg></div>`,
   });
 }
 
-const tip = (marker: L.Marker, label?: string) => (label ? marker.bindTooltip(label, { permanent: true, direction: "bottom", className: "zk-tip", opacity: 1 }) : marker);
+/** The name under a marker, in the marker's own colour. */
+const tip = (marker: L.Marker, label: string | undefined, who: "rest" | "you" | "car" | "stop", tone?: MapTone) =>
+  label ? marker.bindTooltip(label, { permanent: true, direction: "bottom", className: `zk-tip zk-tip-${who}${tone ? ` zk-tone-${tone}` : ""}`, opacity: 1 }) : marker;
+/** Turns the car of a driver marker to a compass heading. */
+const point = (marker: L.Marker, heading: number) => marker.getElement()?.querySelector<HTMLElement>(".zk-m-driver")?.style.setProperty("--h", `${heading}deg`);
 const routeKey = (r?: Route | null) => (r && r.length ? `${r.length}:${r[0][0].toFixed(5)},${r[0][1].toFixed(5)}:${r[r.length - 1][0].toFixed(5)},${r[r.length - 1][1].toFixed(5)}` : "");
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -125,11 +141,36 @@ export default function LeafletMap(props: LiveMapProps) {
   /* ── the map itself (once) ── */
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current, { center: [center.lat, center.lng], zoom, zoomControl: false, scrollWheelZoom: wheelZoom && !still, dragging: !still, touchZoom: !still, doubleClickZoom: !still, boxZoom: !still, keyboard: !still, zoomSnap: 0.25, attributionControl: true, worldCopyJump: false });
+    const calm = reducedMotion();
+    const m = L.map(el.current, {
+      center: [center.lat, center.lng],
+      zoom,
+      // the basemap is a cut-out of the region: the view stays inside it
+      minZoom: MAP_MIN_ZOOM,
+      maxZoom: MAP_MAX_ZOOM,
+      maxBounds: MAP_BOUNDS,
+      maxBoundsViscosity: 0.85,
+      zoomControl: false,
+      scrollWheelZoom: wheelZoom && !still,
+      dragging: !still,
+      touchZoom: !still,
+      doubleClickZoom: !still,
+      boxZoom: !still,
+      keyboard: !still,
+      zoomSnap: 0.25,
+      attributionControl: true,
+      worldCopyJump: false,
+      zoomAnimation: !calm,
+      fadeAnimation: !calm,
+      markerZoomAnimation: !calm,
+    });
     m.attributionControl.setPrefix(false);
-    if (zoomControl) L.control.zoom({ position: "topright" }).addTo(m);
+    if (zoomControl) L.control.zoom({ position: "topright", zoomInTitle: "+", zoomOutTitle: "−" }).addTo(m);
     new GridFallback({ zIndex: 1, tileSize: 256 }).addTo(m);
-    L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19, zIndex: 2 }).addTo(m);
+    let gone = false;
+    void createBasemap(el.current).then((layer) => {
+      if (layer && !gone) layer.addTo(m);
+    });
     m.on("dragstart", () => {
       userMovedAt.current = Date.now();
     });
@@ -138,6 +179,7 @@ export default function LeafletMap(props: LiveMapProps) {
     fitted.current = false;
     setMap(m);
     return () => {
+      gone = true;
       ro.disconnect();
       m.remove();
       setMap(null);
@@ -175,7 +217,15 @@ export default function LeafletMap(props: LiveMapProps) {
     const edge = Math.round(Math.min(size.x, size.y) * 0.14) + 14;
     const extra = scene.current.pad ?? {};
     if (b.getNorthEast().equals(b.getSouthWest())) m.setView(b.getCenter(), Math.max(m.getZoom(), 15), { animate });
-    else m.fitBounds(b, { paddingTopLeft: [edge + (extra.left ?? 0), edge + 8 + (extra.top ?? 0)], paddingBottomRight: [edge + (extra.right ?? 0), edge + (extra.bottom ?? 0)], maxZoom: 16.5, animate });
+    else {
+      const tl: [number, number] = [edge + (extra.left ?? 0), edge + 8 + (extra.top ?? 0)];
+      const br: [number, number] = [edge + (extra.right ?? 0), edge + (extra.bottom ?? 0)];
+      // the basemap is painted for whole zoom levels and stretched in between: half-way is where its
+      // lettering is at its smallest, so a fit never stops there
+      const best = m.getBoundsZoom(b, false, L.point(tl[0] + br[0], tl[1] + br[1]));
+      const snug = Math.abs((best % 1) - 0.5) < 0.01 ? best - 0.25 : best;
+      m.fitBounds(b, { paddingTopLeft: tl, paddingBottomRight: br, maxZoom: Math.min(16.25, snug), animate });
+    }
     fitted.current = true;
   };
 
@@ -197,7 +247,7 @@ export default function LeafletMap(props: LiveMapProps) {
   const rLng = restaurant?.lng;
   useEffect(() => {
     if (!map || rLat === undefined || rLng === undefined) return;
-    const m = tip(L.marker([rLat, rLng], { icon: dropIcon("zk-m-rest", "tower"), interactive: false, keyboard: false, zIndexOffset: 200 }), labels?.restaurant).addTo(map);
+    const m = tip(L.marker([rLat, rLng], { icon: dropIcon("zk-m-rest", "tower"), interactive: false, keyboard: false, zIndexOffset: 200 }), labels?.restaurant, "rest").addTo(map);
     return () => {
       m.remove();
     };
@@ -241,7 +291,7 @@ export default function LeafletMap(props: LiveMapProps) {
   const cLng = customer?.lng;
   useEffect(() => {
     if (!map || cLat === undefined || cLng === undefined) return;
-    const m = tip(L.marker([cLat, cLng], { icon: dropIcon(`zk-m-you${pick ? " is-pick" : ""}`, "house", pick ? 1.15 : 1), draggable: pick, interactive: pick, keyboard: false, autoPan: true, zIndexOffset: 400 }), labels?.customer).addTo(map);
+    const m = tip(L.marker([cLat, cLng], { icon: dropIcon(`zk-m-you${pick ? " is-pick" : ""}`, "house", pick ? 1.15 : 1), draggable: pick, interactive: pick, keyboard: false, autoPan: true, zIndexOffset: 400 }), labels?.customer, "you").addTo(map);
     if (pick) {
       m.on("dragstart", () => {
         userMovedAt.current = Date.now();
@@ -260,7 +310,7 @@ export default function LeafletMap(props: LiveMapProps) {
   const stopsKey = stops?.map((s) => `${s.id}:${s.lat.toFixed(5)},${s.lng.toFixed(5)}:${s.label}:${s.tone ?? ""}`).join("|") ?? "";
   useEffect(() => {
     if (!map || !stops?.length) return;
-    const ms = stops.map((s) => tip(L.marker([s.lat, s.lng], { icon: dropIcon("zk-m-stop", "dot", 0.85, s.tone), interactive: false, keyboard: false, zIndexOffset: 300 }), s.label).addTo(map));
+    const ms = stops.map((s) => tip(L.marker([s.lat, s.lng], { icon: dropIcon("zk-m-stop", "dot", 0.85, s.tone), interactive: false, keyboard: false, zIndexOffset: 300 }), s.label, "stop", s.tone).addTo(map));
     return () => {
       for (const m of ms) m.remove();
     };
@@ -270,7 +320,7 @@ export default function LeafletMap(props: LiveMapProps) {
   const driversKey = drivers?.map((d) => `${d.id}:${d.lat.toFixed(5)},${d.lng.toFixed(5)}:${d.label}:${d.dim ? 1 : 0}`).join("|") ?? "";
   useEffect(() => {
     if (!map || !drivers?.length) return;
-    const ms = drivers.map((d) => tip(L.marker([d.lat, d.lng], { icon: driverIcon(d.dim, 44), interactive: false, keyboard: false, zIndexOffset: d.dim ? 500 : 900 }), d.label).addTo(map));
+    const ms = drivers.map((d) => tip(L.marker([d.lat, d.lng], { icon: driverIcon(d.dim, 44), interactive: false, keyboard: false, zIndexOffset: d.dim ? 500 : 900 }), d.label, "car").addTo(map));
     return () => {
       for (const m of ms) m.remove();
     };
@@ -285,10 +335,9 @@ export default function LeafletMap(props: LiveMapProps) {
   useEffect(() => {
     if (!map || !hasDriver || dLat === undefined || dLng === undefined) return;
     const start = { lat: dLat, lng: dLng };
-    const marker = tip(L.marker([start.lat, start.lng], { icon: driverIcon(), interactive: false, keyboard: false, zIndexOffset: 1000 }), labels?.driver).addTo(map);
+    const marker = tip(L.marker([start.lat, start.lng], { icon: driverIcon(), interactive: false, keyboard: false, zIndexOffset: 1000 }), labels?.driver, "car").addTo(map);
     glide.current = { marker, from: start, to: start, cur: start, start: 0, ms: 0, raf: 0, heading: dHeading ?? 0 };
-    const arrow = marker.getElement()?.querySelector<SVGElement>(".zk-arrow");
-    if (arrow) arrow.style.transform = `rotate(${glide.current.heading}deg)`;
+    point(marker, glide.current.heading);
     return () => {
       if (glide.current) cancelAnimationFrame(glide.current.raf);
       marker.remove();
@@ -306,8 +355,7 @@ export default function LeafletMap(props: LiveMapProps) {
     // the arrow: the phone's own heading, or the direction of the last move
     const target = typeof dHeading === "number" ? dHeading : moved > 4 ? bearing(g.cur, to) : g.heading;
     g.heading = turn(g.heading, target);
-    const arrow = g.marker.getElement()?.querySelector<SVGElement>(".zk-arrow");
-    if (arrow) arrow.style.transform = `rotate(${g.heading}deg)`;
+    point(g.marker, g.heading);
 
     cancelAnimationFrame(g.raf);
     g.from = g.cur;

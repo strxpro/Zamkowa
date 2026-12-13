@@ -1,15 +1,26 @@
 "use client";
 /**
- * The guest's tracking screen. Polls /api/track/<token> every 4 s; the headline, the colour of the
- * screen, the progress rail and the big minutes morph from state to state, and while the driver is
- * on the way the map shows the car gliding between the polled positions.
+ * The guest's tracking screen: one window, as tall as the screen, that never scrolls.
+ *
+ * The map is the page: the restaurant and the door while the kitchen works, the car gliding
+ * between the polled positions once the driver has set off. Over it hangs the lintel of the site
+ * with the way back, and the order rides on one card: a sheet at the bottom edge of a phone
+ * (pulled up for the order's lines, the bill and the history) or a panel at the left of a wide
+ * screen. The colour of its head, the headline, the four bricks and the big minutes follow the
+ * state, polled from /api/track/<token> every 4 s.
+ *
+ * The first paint needs no script: the sheet lies at the bottom with its details left out. Then
+ * the page measures itself, makes the sheet as tall as it may get and from there on moves it by
+ * transform only. The same measure tells the map which part of it is uncovered (track.css lays
+ * the map out around that part, `pad` keeps the pins inside it).
  */
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, animate, motion, MotionConfig, useDragControls, useMotionValue, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { useI18n } from "@/components/i18n";
-import { LiveMap } from "@/components/map";
+import { LiveMap, type FitTarget } from "@/components/map";
 import { remainingRoute, type Route } from "@/components/map/geometry";
+import { markRated, rememberTracked } from "@/components/order/active-order";
 import { fill, km } from "@/components/order/text";
 import { Logo } from "@/components/site/logo";
 import { Mark, type Mood } from "@/components/ui/mark";
@@ -19,6 +30,7 @@ import { useToast } from "@/components/ui/toast";
 import type { TrackView } from "@/lib/orders";
 import { api, useLive } from "@/lib/use-live";
 import { clock, telHref } from "@/lib/util";
+import "./track.css";
 
 type Phase = "new" | "unpaid" | "accepted" | "preparing" | "readyDelivery" | "readyPickup" | "on_the_way" | "delivered" | "picked_up" | "cancelled";
 
@@ -28,26 +40,33 @@ function phaseOf(v: TrackView): Phase {
   return v.status;
 }
 
-/** colour of the screen, the mark's mood and how far the rail is filled (index of the reached step) */
+/** colour of the card's head, the sign shown when there are no minutes, and how many bricks are laid */
 const look: Record<Phase, { theme: string; mood: Mood; step: number }> = {
-  new: { theme: "cream", mood: "idle", step: -1 },
-  unpaid: { theme: "cream", mood: "shy", step: -1 },
-  accepted: { theme: "saffron", mood: "wave", step: 0 },
-  preparing: { theme: "saffron", mood: "idle", step: 1 },
-  readyDelivery: { theme: "tomato", mood: "wave", step: 1 },
-  readyPickup: { theme: "forest", mood: "happy", step: 2 },
-  on_the_way: { theme: "plum", mood: "happy", step: 2 },
-  delivered: { theme: "forest", mood: "happy", step: 3 },
-  picked_up: { theme: "forest", mood: "happy", step: 3 },
+  new: { theme: "cream", mood: "sleep", step: -1 },
+  unpaid: { theme: "cream", mood: "oops", step: -1 },
+  accepted: { theme: "sand", mood: "idle", step: 0 },
+  preparing: { theme: "sand", mood: "idle", step: 1 },
+  readyDelivery: { theme: "brick", mood: "sleep", step: 1 },
+  readyPickup: { theme: "navy", mood: "happy", step: 2 },
+  on_the_way: { theme: "navy", mood: "sleep", step: 2 },
+  delivered: { theme: "oxblood", mood: "happy", step: 3 },
+  picked_up: { theme: "oxblood", mood: "happy", step: 3 },
   cancelled: { theme: "ink", mood: "oops", step: -1 },
 };
 
 const soft = [0.22, 1, 0.36, 1] as const;
+const spring = { type: "spring", stiffness: 380, damping: 38, mass: 0.9 } as const;
+
+/** the clear band around a scene: a share of the smaller side of a box, plus room for a pin */
+const margin = (w: number, h: number, share: number, pin: number) => Math.round(Math.min(w, h) * share) + pin;
+/** the page's own measures in pixels; null until the first layout in the browser */
+type Geo = { phone: boolean; w: number; h: number; peek: number; top: number; side: number; travel: number; /** height of the map left uncovered */ room: number; /** layouts measured so far */ turn: number };
 
 export function Tracker({ token, initial, paid }: { token: string; initial: TrackView; paid?: "1" | "0" }) {
   const { d, money, locale } = useI18n();
   const T = d.track;
   const toast = useToast();
+  const reduce = useReducedMotion();
   const { data, error, refresh } = useLive<TrackView>(`/api/track/${token}`, 4000, initial);
   const v = data ?? initial;
   const phase = phaseOf(v);
@@ -55,6 +74,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
   const done = phase === "delivered" || phase === "picked_up";
   const cancelled = phase === "cancelled";
   const moving = phase === "on_the_way";
+  const pickup = v.type === "pickup";
 
   /* the server's clock, ticking: a phone with a wrong time still counts the minutes right */
   const offset = useRef(0);
@@ -79,36 +99,39 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
     window.history.replaceState(null, "", window.location.pathname);
   }, [paid, initial.payment.status, toast, T]);
 
+  /* the site's main button leads back here while the order is alive (never for a sample order) */
+  useEffect(() => {
+    rememberTracked(token, v);
+    // only when the state changes: the view itself is a new object on every poll
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, v.status, v.demo]);
+
   /* minutes left */
   const eta = useMemo(() => {
-    if (done || cancelled) return null;
+    // waiting at the bar is not counted down
+    if (done || cancelled || phase === "readyPickup") return null;
     if (moving && typeof v.delivery?.etaMin === "number") return { min: v.delivery.etaMin, at: v.promisedAt };
     if (v.promisedAt) return { min: Math.ceil((Date.parse(v.promisedAt) - now) / 60000), at: v.promisedAt };
     return null;
-  }, [done, cancelled, moving, v.delivery?.etaMin, v.promisedAt, now]);
+  }, [done, cancelled, phase, moving, v.delivery?.etaMin, v.promisedAt, now]);
+  const usual = !eta && !done && !cancelled && phase !== "unpaid" && v.estimateMin ? v.estimateMin : null;
+  // the one big thing: the minutes; an order for later today shows its hour instead of "310"
+  const big = eta && eta.min > 0 ? (eta.min < 100 ? { text: String(eta.min), unit: T.eta.min, clock: false, sure: true } : eta.at ? { text: clock(eta.at), unit: "", clock: true, sure: true } : null) : usual ? { text: String(usual), unit: T.eta.min, clock: false, sure: false } : null;
+  const left = moving && typeof v.delivery?.distanceM === "number" && v.delivery.distanceM > 0 ? (v.delivery.distanceM >= 950 ? fill(T.eta.left, { km: km(v.delivery.distanceM, locale) }) : fill(T.eta.leftM, { m: Math.round(v.delivery.distanceM / 10) * 10 })) : null;
+  const when = eta ? (eta.min > 0 ? [eta.at && !big?.clock ? fill(T.eta.at, { time: clock(eta.at) }) : null, left] : [moving ? T.eta.atDoor : T.eta.soon]).filter((x): x is string => Boolean(x)) : usual ? [T.eta.usual] : [];
+  const late = !moving && eta !== null && eta.min < -8;
+  const status = T.status[phase];
+  // the line under the headline; while the car is on the map the map says it better
+  const text = done ? T.done.text : late ? T.eta.late : moving ? null : status.text;
 
-  const steps = [T.steps.accepted, T.steps.kitchen, v.type === "pickup" ? T.steps.pickupReady : T.steps.way, v.type === "pickup" ? T.steps.pickedUp : T.steps.delivered];
-  const firstName = v.customer.name.split(/\s+/)[0];
+  const steps = [T.steps.accepted, T.steps.kitchen, pickup ? T.steps.pickupReady : T.steps.way, pickup ? T.steps.pickedUp : T.steps.delivered];
 
-  /* map */
-  const dest = v.address && typeof v.address.lat === "number" && typeof v.address.lng === "number" ? { lat: v.address.lat, lng: v.address.lng } : null;
-  const car = moving && v.delivery && typeof v.delivery.lat === "number" && typeof v.delivery.lng === "number" ? { lat: v.delivery.lat, lng: v.delivery.lng, heading: v.delivery.heading } : null;
-  const fullRoute = v.delivery?.route;
-  const ahead: Route | null = useMemo(() => {
-    if (!car || !dest) return null;
-    return fullRoute && fullRoute.length > 1 ? remainingRoute(fullRoute, car) : [[car.lat, car.lng], [dest.lat, dest.lng]];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [car?.lat, car?.lng, dest?.lat, dest?.lng, fullRoute?.length]);
-  const staleMin = moving && v.delivery?.updatedAt ? Math.floor((now - Date.parse(v.delivery.updatedAt)) / 60000) : 0;
-  const showMap = moving && car && dest;
-
-  /* payment line */
+  /* payment */
   const amount = money(v.total);
   const unpaidOnline = v.payment.method === "online" && v.payment.status === "unpaid";
   const payText = (() => {
     if (v.payment.method === "online") return v.payment.status === "paid" ? fill(v.payment.demo ? T.pay.demo : T.pay.online, { amount }) : T.pay.unpaid;
     if (v.payment.status === "paid") return fill(T.pay.paid, { amount });
-    const pickup = v.type === "pickup";
     return fill(v.payment.method === "cash" ? (pickup ? T.pay.cashPickup : T.pay.cashDelivery) : pickup ? T.pay.cardPickup : T.pay.cardDelivery, { amount });
   })();
   const [paying, setPaying] = useState(false);
@@ -128,264 +151,390 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
     setPaying(false);
   };
 
-  const status = T.status[phase];
+  /* ── the page measures itself ── */
+  const root = useRef<HTMLElement>(null);
+  const probe = useRef<HTMLElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const sum = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [geo, setGeo] = useState<Geo | null>(null);
+  useLayoutEffect(() => {
+    const wide = window.matchMedia("(min-width: 768px)");
+    const measure = () => {
+      if (!root.current || !probe.current || !head.current || !sum.current) return;
+      const phone = !wide.matches;
+      const top = probe.current.offsetTop;
+      const peek = phone ? head.current.offsetHeight + sum.current.offsetHeight : 0;
+      const h = root.current.offsetHeight;
+      const next = { phone, w: root.current.offsetWidth, h, peek, top, side: phone ? 0 : probe.current.offsetWidth, travel: phone ? Math.max(0, h - top - probe.current.offsetHeight - peek) : 0, room: h - top - peek };
+      setGeo((g) => (g && g.phone === next.phone && g.w === next.w && g.h === next.h && g.peek === next.peek && g.top === next.top && g.side === next.side && g.travel === next.travel ? g : { ...next, turn: (g?.turn ?? 0) + 1 }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const el of [root.current, head.current, sum.current]) if (el) ro.observe(el);
+    wide.addEventListener("change", measure);
+    // a browser without :has() still must not scroll the document
+    document.documentElement.classList.add("trk-lock");
+    return () => {
+      ro.disconnect();
+      wide.removeEventListener("change", measure);
+      document.documentElement.classList.remove("trk-lock");
+    };
+  }, []);
+
+  /* ── the sheet (phone): down it shows the state, pulled up the whole order ── */
+  const lifted = geo?.phone === true;
+  const travel = geo?.travel ?? 0;
+  const [open, setOpen] = useState(false);
+  const isOpen = lifted && open;
+  const y = useMotionValue(0);
+  const drag = useDragControls();
+  const dragging = useRef(false);
+  const dragged = useRef(false);
+  const openNow = useRef(false);
+  openNow.current = isOpen;
+  // the measure changed (another state, a turned phone): the sheet stays where it belongs
+  useLayoutEffect(() => {
+    if (!dragging.current) y.set(lifted && !openNow.current ? travel : 0);
+  }, [lifted, travel, y]);
+
+  const settle = (next: boolean) => {
+    setOpen(next);
+    if (!next && scroller.current) scroller.current.scrollTop = 0;
+    const to = next ? 0 : travel;
+    if (reduce) y.set(to);
+    else void animate(y, to, spring);
+  };
+  const toggle = () => {
+    if (lifted) settle(!isOpen);
+  };
+  // a finger on the head or on the handle pulls the sheet; a control under it keeps its own tap
+  const grab = (e: PointerEvent<HTMLElement>) => {
+    if (!lifted || (e.target as HTMLElement).closest("a, button")) return;
+    drag.start(e);
+  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && settle(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, travel]);
+
+  /* ── the map ── */
+  const dest = !pickup && v.address && typeof v.address.lat === "number" && typeof v.address.lng === "number" ? { lat: v.address.lat, lng: v.address.lng } : null;
+  const car = moving && v.delivery && typeof v.delivery.lat === "number" && typeof v.delivery.lng === "number" ? { lat: v.delivery.lat, lng: v.delivery.lng, heading: v.delivery.heading } : null;
+  const fullRoute = car ? v.delivery?.route : undefined;
+  const ahead: Route | null = useMemo(() => {
+    if (!car || !dest) return null;
+    return fullRoute && fullRoute.length > 1 ? remainingRoute(fullRoute, car) : [[car.lat, car.lng], [dest.lat, dest.lng]];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [car?.lat, car?.lng, dest?.lat, dest?.lng, fullRoute?.length]);
+  const staleMin = moving && v.delivery?.updatedAt ? Math.floor((now - Date.parse(v.delivery.updatedAt)) / 60000) : 0;
+  // what the map keeps in view: the car and the door on the way, the door once it is there, else the
+  // whole trip (on a very short screen two pins would not fit into the strip that is left: the door alone)
+  const scene: FitTarget[] = !dest ? ["restaurant"] : car ? ["driver", "customer"] : done || (geo !== null && geo.room < 210) ? ["customer"] : ["restaurant", "customer"];
+  // the same targets in the other order make the map fit again: after every change of the layout
+  // (the first measure, a taller card, a turned tablet), because the room around the scene has changed
+  const fitTo = geo && geo.turn % 2 === 1 ? [...scene].reverse() : scene;
+  // the map is laid out with its middle in the middle of the uncovered part (track.css): what it
+  // has to keep clear is the same on both sides. LiveMap adds a margin of its own, a share of its
+  // smaller side; beside the panel our map is far larger than what is left free, so there that
+  // margin is traded for one measured on the free part (or a narrow tablet would show half of Silesia)
+  const trade = geo && !geo.phone ? margin(geo.w - geo.side, geo.h - geo.top, 0.1, 24) - margin(geo.w + geo.side, geo.h + geo.top, 0.14, 14) : 0;
+  const pad = !geo ? undefined : geo.phone ? { top: Math.max(geo.top, geo.peek) - 16, bottom: Math.max(0, geo.peek - 10) } : { top: geo.top - 20 + trade, bottom: geo.top + trade, left: geo.side + trade, right: geo.side + trade };
+  const start = car ?? dest ?? v.restaurant;
+
+  /* the way back: to the page of this site the guest came from, else to the first page */
+  const home = `/${locale}`;
+  const back = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    try {
+      const from = document.referrer ? new URL(document.referrer) : null;
+      // the ordering page is empty by now, and a payment page is not ours
+      if (!from || from.origin !== window.location.origin || /\/(zamow|track)(\/|$)/.test(from.pathname) || window.history.length < 2) return;
+      e.preventDefault();
+      window.history.back();
+    } catch {
+      /* the plain link does it */
+    }
+  };
+
+  const alive = !done && !cancelled;
+  const vars = geo ? ({ "--trk-peek": `${geo.peek}px` } as CSSProperties) : undefined;
 
   return (
-    <main className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-      {/* ───────── live part: colour, headline, rail, minutes, map ───────── */}
-      <section data-theme={theme} className="relative overflow-hidden bg-bg text-fg transition-colors duration-700 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto">
-        <div className="mx-auto flex min-h-[72dvh] w-full max-w-2xl flex-col px-5 pb-8 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-8 lg:min-h-full lg:px-12 lg:py-10">
-          <header className="flex items-center justify-between gap-3">
-            <Link href={`/${locale}`} aria-label="Zamkowa" className="shrink-0">
-              <Logo tone="mono" className="h-9 w-auto" />
+    <MotionConfig reducedMotion="user">
+      <main ref={root} className="trk" data-phase={phase} data-open={isOpen || undefined} style={vars}>
+        <i ref={probe} aria-hidden className="trk-probe" />
+
+        <div className="trk-map">
+          <LiveMap
+            center={start}
+            zoom={15}
+            restaurant={v.restaurant}
+            customer={dest}
+            driver={car}
+            route={ahead}
+            trail={fullRoute && fullRoute.length > 1 ? fullRoute : null}
+            fitTo={fitTo}
+            pad={pad}
+            follow={moving}
+            glideMs={4200}
+            labels={{ customer: T.map.you, driver: v.driver?.name ?? T.map.driver, restaurant: v.restaurant.name }}
+          />
+        </div>
+        <div aria-hidden className="trk-wash" data-on={phase === "unpaid" || cancelled} />
+
+        <header data-theme="paper" className="trk-bar">
+          <div aria-hidden className="lintel">
+            <div className="lintel-beam wall" />
+            <div className="lintel-teeth wall" />
+            <div className="lintel-plate wall" />
+          </div>
+          <div className="trk-bar-row">
+            <Link href={home} onClick={back} aria-label={d.common.cta.back} className="trk-back">
+              <Icon name="arrowLeft" size={19} strokeWidth={2.1} />
+              <span>{d.common.cta.back}</span>
             </Link>
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-              {v.demo && <span className="chip">{d.common.demo}</span>}
-              <span className="chip tnum" title={fill(T.order, { code: v.code })}>
-                {v.code}
-              </span>
-              {!done && !cancelled && (
-                <span className="chip chip-accent">
-                  <span className="dot dot-live" /> {T.live}
+            <Link href={home} aria-label="Zamkowa" className="trk-logo">
+              <Logo tone="brand" />
+            </Link>
+            <p className="trk-id" aria-label={fill(T.order, { code: v.code })}>
+              {alive && (
+                <span className="trk-id-word">
+                  <i aria-hidden className="trk-live" />
+                  {T.live}
                 </span>
               )}
-            </div>
-          </header>
+              <span className="trk-id-code tnum">{v.code}</span>
+            </p>
+          </div>
+          {v.demo && <span className="chip trk-demo">{d.common.demo}</span>}
+        </header>
 
-          <motion.div layout="position" className="mt-8 lg:mt-12">
-            <p className="eyebrow text-muted">{fill(T.hello, { name: firstName })}</p>
-            <div className="relative mt-3">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.h1 key={phase} className="display t-2" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -22 }} transition={{ duration: 0.55, ease: soft }}>
-                  {status.title}
-                </motion.h1>
-              </AnimatePresence>
-            </div>
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.p key={phase} className="lead mt-4 max-w-xl text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>
-                {status.text}
-              </motion.p>
-            </AnimatePresence>
-          </motion.div>
+        <motion.section
+          className={`trk-sheet ${lifted ? "is-lifted" : ""} ${isOpen ? "is-open" : ""}`}
+          style={{ y }}
+          drag={lifted ? "y" : false}
+          dragControls={drag}
+          dragListener={false}
+          dragConstraints={{ top: 0, bottom: travel }}
+          dragElastic={0.05}
+          dragMomentum={false}
+          onDragStart={() => {
+            dragging.current = true;
+            dragged.current = true;
+          }}
+          onDragEnd={(_, info) => {
+            dragging.current = false;
+            // a flick decides by its direction (it has to be a real one: fast and more than a twitch), a slow pull by where it stops
+            const flick = Math.abs(info.velocity.y) > 400 && Math.abs(info.offset.y) > 16;
+            settle(flick ? info.velocity.y < 0 : y.get() < travel / 2);
+          }}
+          onPointerDownCapture={() => {
+            dragged.current = false;
+          }}
+          onClickCapture={(e) => {
+            // the finger that pulled the sheet did not mean to press what it let go of
+            if (!dragged.current) return;
+            dragged.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
+          <div ref={scroller} className="trk-scroll">
+            {/* ───────── the state: headline, minutes, bricks, the one thing to do ───────── */}
+            <div ref={head} data-theme={theme} className="trk-head" onPointerDown={isOpen ? undefined : grab}>
+              <div aria-hidden className="trk-grab" onPointerDown={grab} onClick={toggle}>
+                <i />
+              </div>
 
-          {/* progress rail */}
-          {!cancelled && (
-            <motion.ol layout="position" className="relative mt-8 grid grid-cols-4" aria-label={status.title}>
-              <span className="absolute left-[12.5%] right-[12.5%] top-[13px] h-[3px] rounded-full bg-fg/15" aria-hidden="true">
-                <motion.span className="absolute inset-0 origin-left rounded-full bg-accent" initial={false} animate={{ scaleX: Math.max(0, step) / 3 }} transition={{ type: "spring", stiffness: 90, damping: 20 }} />
-              </span>
-              {steps.map((label, i) => {
-                const reached = i <= step;
-                const current = i === step && !done;
-                const next = i === step + 1 && !done;
-                return (
-                  <li key={label} className="relative flex flex-col items-center gap-2 text-center" aria-current={current ? "step" : undefined}>
-                    <span className={`relative grid size-7 place-items-center rounded-full transition-colors duration-500 ${reached ? "bg-accent text-on-accent" : "bg-bg text-muted shadow-[inset_0_0_0_2px_var(--line)]"}`}>
-                      {current && <motion.span layoutId="rail-pulse" className="absolute -inset-1.5 rounded-full border-2 border-accent" transition={{ type: "spring", stiffness: 300, damping: 26 }} />}
-                      {next && <span className="absolute inset-0 animate-ping rounded-full bg-accent/40" />}
-                      {reached ? <Icon name="check" size={15} strokeWidth={2.8} /> : <span className="size-1.5 rounded-full bg-current" />}
-                    </span>
-                    <span className={`text-[0.78rem] font-semibold leading-tight ${reached ? "" : "text-muted"}`}>{label}</span>
-                  </li>
-                );
-              })}
-            </motion.ol>
-          )}
-
-          {/* minutes */}
-          <motion.div layout="position" className="mt-8">
-            {eta ? (
-              <div>
-                <p className="eyebrow text-muted">{v.type === "pickup" ? T.eta.pickup : T.eta.delivery}</p>
-                <div className="display tnum mt-1 flex items-baseline gap-3 text-[clamp(4.2rem,24vw,8.5rem)] leading-[0.9]">
-                  {eta.min > 0 ? (
+              <div className="trk-status">
+                <div className="min-w-0" aria-live="polite">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.div key={phase} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.5, ease: soft }}>
+                      <h1 className="display trk-title">{status.title}</h1>
+                      {when.length > 0 && (
+                        <p className="trk-when">
+                          {when.map((w) => (
+                            <span key={w}>{w}</span>
+                          ))}
+                        </p>
+                      )}
+                      {text && <p className={`trk-text ${cancelled || late || phase === "unpaid" ? "" : "is-extra"}`}>{text}</p>}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+                <div className="trk-num">
+                  {big ? (
                     <>
-                      <span className="text-[0.3em] tracking-normal text-muted">{T.eta.about}</span>
-                      <span className="relative inline-flex overflow-hidden">
+                      <span className={`display tnum trk-digits ${big.clock ? "is-clock" : ""} ${big.sure ? "" : "type-outline"}`}>
                         <AnimatePresence mode="popLayout" initial={false}>
-                          <motion.span key={eta.min} initial={{ y: "70%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-70%", opacity: 0 }} transition={{ duration: 0.45, ease: soft }}>
-                            {eta.min}
+                          <motion.span key={big.text} initial={{ y: "70%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-70%", opacity: 0 }} transition={{ duration: 0.45, ease: soft }}>
+                            {big.text}
                           </motion.span>
                         </AnimatePresence>
                       </span>
-                      <span className="text-[0.3em] tracking-normal">{T.eta.min}</span>
+                      {big.unit && <span className="trk-unit">{big.unit}</span>}
                     </>
                   ) : (
-                    <span className="text-[0.5em] leading-none">{moving ? T.eta.atDoor : T.eta.soon}</span>
+                    <Mark mood={mood} className="trk-mark" />
                   )}
                 </div>
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
-                  {eta.at && eta.min > 0 && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon name="clock" size={18} /> {fill(T.eta.at, { time: clock(eta.at) })}
-                    </span>
-                  )}
-                  {moving && typeof v.delivery?.distanceM === "number" && v.delivery.distanceM > 0 && (
-                    <span className="inline-flex items-center gap-1.5 text-muted">
-                      <Icon name="navigation" size={16} /> {v.delivery.distanceM >= 950 ? fill(T.eta.left, { km: km(v.delivery.distanceM, locale) }) : fill(T.eta.leftM, { m: Math.round(v.delivery.distanceM / 10) * 10 })}
-                    </span>
-                  )}
-                </p>
-                {!moving && eta.min < -8 && <p className="mt-2 text-muted">{T.eta.late}</p>}
               </div>
-            ) : !done && !cancelled && v.estimateMin ? (
-              <div>
-                <p className="eyebrow text-muted">{v.type === "pickup" ? T.eta.pickup : T.eta.delivery}</p>
-                <p className="display t-3 mt-2">{fill(T.eta.usual, { min: v.estimateMin })}</p>
-              </div>
-            ) : null}
-          </motion.div>
 
-          {/* map while the driver is on the way; the mark stands in otherwise */}
-          <AnimatePresence mode="popLayout" initial={false}>
-            {showMap ? (
-              <motion.div key="map" layout className="relative mt-7 h-[46dvh] min-h-[300px] overflow-hidden rounded-[var(--r-lg)] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.6)] lg:h-auto lg:min-h-[340px] lg:flex-1" initial={{ opacity: 0, scale: 0.94, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 160, damping: 22 }}>
-                <LiveMap center={car} restaurant={v.restaurant} customer={dest} driver={car} route={ahead} trail={fullRoute && fullRoute.length > 1 ? fullRoute : null} fitTo={["driver", "customer"]} pad={{ bottom: 84 }} follow glideMs={4200} labels={{ customer: T.map.you, driver: v.driver?.name ?? T.map.driver, restaurant: v.restaurant.name }} />
-                <div data-theme="paper" className="glass absolute inset-x-3 bottom-3 z-[500] flex items-center gap-3 rounded-[1.4rem] p-2.5 pl-3 text-fg">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-saffron text-ink">
-                    <Icon name="scooter" size={22} />
-                  </span>
-                  <div className="min-w-0 flex-1 leading-tight">
-                    <p className="text-xs font-semibold text-muted">{T.driver.label}</p>
-                    <p className="truncate font-semibold">
-                      {v.driver?.name ?? T.map.driver}
-                      {v.driver?.vehicle ? <span className="font-normal text-muted"> · {v.driver.vehicle}</span> : null}
-                    </p>
-                    {staleMin >= 2 && <p className="truncate text-xs text-muted">{fill(T.driver.stale, { min: staleMin })}</p>}
+              {!cancelled && (
+                <ol className="trk-rail">
+                  {steps.map((label, i) => (
+                    <li key={label} className={`trk-step ${i <= step ? "is-laid" : i === step + 1 && phase !== "unpaid" ? "is-next" : ""}`} aria-current={i === step && !done ? "step" : undefined}>
+                      <span aria-hidden className="trk-brick" />
+                      <span>{label}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              {moving && v.driver && (
+                <div className="trk-act">
+                  <div className="trk-driver">
+                    <span className="trk-driver-pic">
+                      <Icon name="car" size={24} />
+                    </span>
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <p className="truncate font-semibold">{v.driver.name}</p>
+                      <p className="truncate text-muted">{staleMin >= 2 ? fill(T.driver.stale, { min: staleMin }) : (v.driver.vehicle ?? T.map.driver)}</p>
+                    </div>
+                    {v.driver.phone && (
+                      <a href={telHref(v.driver.phone)} className="btn btn-sm !min-h-11 shrink-0">
+                        <Icon name="phone" size={17} /> {T.driver.call}
+                      </a>
+                    )}
                   </div>
-                  {v.driver?.phone && (
-                    <a href={telHref(v.driver.phone)} className="btn btn-sm shrink-0">
-                      <Icon name="phone" size={17} /> {T.driver.call}
-                    </a>
-                  )}
                 </div>
-              </motion.div>
-            ) : (
-              <motion.div key="mascot" layout className="mt-6 flex flex-1 items-end justify-center" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.5, ease: soft }}>
-                <div className="relative w-44 sm:w-52">
-                  {(phase === "preparing" || phase === "accepted") && <Steam />}
-                  <Mark mood={mood} />
+              )}
+              {phase === "unpaid" && (
+                <div className="trk-act">
+                  <button type="button" onClick={payNow} disabled={paying} className="btn btn-lg btn-block">
+                    {paying ? <Dots /> : fill(T.pay.payNow, { amount })}
+                  </button>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {done && (
-            <motion.div className="mt-7 grid gap-2.5 sm:grid-cols-2" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.5, ease: soft }}>
-              <p className="lead sm:col-span-2">{T.done.text}</p>
-              <Link href={`/${locale}/opinie?z=${encodeURIComponent(v.code)}`} className="btn btn-lg btn-block">
-                <Icon name="star" size={20} /> {T.done.rate}
-              </Link>
-              <Link href="/t/zespol" className="btn btn-lg btn-ghost btn-block">
-                <Icon name="heart" size={20} /> {T.done.tip}
-              </Link>
-            </motion.div>
-          )}
-          {cancelled && (
-            <a href={telHref(v.restaurant.phone)} className="btn btn-lg btn-block mt-7">
-              <Icon name="phone" size={20} /> {T.call}
-            </a>
-          )}
-
-          {!done && !cancelled && (
-            <p className="mt-6 flex items-start gap-2 text-sm text-muted">
-              <Icon name="info" size={18} className="mt-0.5 shrink-0" /> {T.notice}
-            </p>
-          )}
-          {error && (
-            <p className="mt-3 flex items-center gap-2 text-sm font-semibold" role="status">
-              <Icon name="alert" size={18} /> {T.offline}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* ───────── the order itself ───────── */}
-      <section data-theme="paper" className="bg-bg text-fg">
-        <div className="mx-auto w-full max-w-2xl px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-8 sm:px-8 lg:px-10 lg:py-12">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="display t-3">{T.summary.title}</h2>
-            <span className="text-sm text-muted">{fill(T.summary.placed, { time: clock(v.createdAt) })}</span>
-          </div>
-
-          <ul className="mt-5">
-            {v.lines.map((l, i) => (
-              <li key={i} className="flex items-start gap-3 border-b border-line py-3">
-                <span className="tnum grid size-8 shrink-0 place-items-center rounded-full bg-fg/8 text-sm font-bold">{l.qty}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold leading-snug">{l.name}</p>
-                  {l.note && <p className="text-sm text-muted">{l.note}</p>}
+              )}
+              {done && (
+                <div className="trk-act">
+                  <Link href={`/${locale}/opinie?z=${encodeURIComponent(v.code)}`} onClick={() => markRated(v.code)} className="btn btn-lg btn-block">
+                    <Icon name="star" size={20} /> {T.done.rate}
+                  </Link>
+                  <Link href="/t/zespol" className="btn btn-ghost btn-block">
+                    <Icon name="heart" size={19} /> {T.done.tip}
+                  </Link>
                 </div>
-                <span className="tnum shrink-0 font-semibold">{money(l.unitPrice * l.qty)}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="mt-3 space-y-1.5 text-muted">
-            {v.packagingFee > 0 && <Line label={T.summary.packaging} value={money(v.packagingFee)} />}
-            {v.type === "delivery" && <Line label={T.summary.delivery} value={v.deliveryFee > 0 ? money(v.deliveryFee) : T.summary.deliveryFree} />}
-            {v.tip > 0 && <Line label={T.summary.tip} value={money(v.tip)} />}
-          </dl>
-          <div className="mt-3 flex items-baseline justify-between border-t border-line pt-4">
-            <span className="font-semibold">{T.summary.total}</span>
-            <span className="display tnum text-4xl">{amount}</span>
-          </div>
+              )}
+              {cancelled && (
+                <div className="trk-act">
+                  <a href={telHref(v.restaurant.phone)} className="btn btn-lg btn-block">
+                    <Icon name="phone" size={20} /> {T.call}
+                  </a>
+                </div>
+              )}
 
-          <div className={`mt-5 flex items-start gap-3 rounded-[var(--r-md)] p-4 ${unpaidOnline && !cancelled ? "bg-warn/15" : "bg-fg/6"}`}>
-            <Icon name={v.payment.method === "cash" ? "cash" : "card"} size={22} className="mt-0.5 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold leading-snug">{payText}</p>
-              {unpaidOnline && !cancelled && (
-                <button type="button" onClick={payNow} disabled={paying} className="btn btn-sm mt-3">
-                  {paying ? <Dots /> : fill(T.pay.payNow, { amount })}
-                </button>
+              {error && (
+                <p className="trk-note" role="status">
+                  <Icon name="alert" size={19} className="mt-0.5 shrink-0" /> {T.offline}
+                </p>
               )}
             </div>
-          </div>
 
-          <div className="mt-3 flex items-start gap-3 rounded-[var(--r-md)] bg-fg/6 p-4">
-            <Icon name={v.type === "pickup" ? "bag" : "pin"} size={22} className="mt-0.5 shrink-0" />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-muted">{v.type === "pickup" ? T.summary.pickupAt : T.summary.address}</p>
-              <p className="font-semibold leading-snug">{v.type === "pickup" ? `${v.restaurant.name}, ${v.restaurant.street}, ${v.restaurant.city}` : `${v.address?.street ?? ""}, ${v.address?.city ?? ""}`}</p>
-              {v.address?.note && <p className="text-sm text-muted">{v.address.note}</p>}
-              {v.when !== "asap" && <p className="mt-1 text-sm font-semibold">{fill(T.eta.scheduled, { time: clock(v.when) })}</p>}
-            </div>
-          </div>
-          {v.note && (
-            <div className="mt-3 flex items-start gap-3 rounded-[var(--r-md)] bg-fg/6 p-4">
-              <Icon name="chat" size={22} className="mt-0.5 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-muted">{T.summary.note}</p>
-                <p className="leading-snug">{v.note}</p>
+            {/* ───────── the order itself ───────── */}
+            <div data-theme="paper" className="trk-rest">
+              <div ref={sum} className="trk-sum" onPointerDown={grab} onClick={toggle}>
+                <h2>{T.summary.title}</h2>
+                <span className="trk-sum-amount tnum">{amount}</span>
+                <button type="button" className="trk-toggle" aria-expanded={isOpen} aria-controls="trk-order" aria-label={isOpen ? T.sheet.close : T.sheet.open}>
+                  <Icon name="chevronDown" size={22} />
+                </button>
+              </div>
+
+              <div id="trk-order" className="trk-body" inert={lifted && !isOpen}>
+                <ul>
+                  {v.lines.map((l, i) => (
+                    <li key={i} className="flex items-start gap-3 border-b border-line py-3 first:border-t">
+                      <span className="tnum grid size-8 shrink-0 place-items-center rounded-[0.5rem] bg-fg/8 text-sm font-bold">{l.qty}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold leading-snug">{l.name}</p>
+                        {l.note && <p className="text-muted">{l.note}</p>}
+                      </div>
+                      <span className="tnum shrink-0 font-semibold">{money(l.unitPrice * l.qty)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <dl className="mt-3 space-y-1.5 text-muted">
+                  {v.packagingFee > 0 && <Line label={T.summary.packaging} value={money(v.packagingFee)} />}
+                  {!pickup && <Line label={T.summary.delivery} value={v.deliveryFee > 0 ? money(v.deliveryFee) : T.summary.deliveryFree} />}
+                  {v.tip > 0 && <Line label={T.summary.tip} value={money(v.tip)} />}
+                  <div className="flex items-baseline justify-between gap-3 pt-1 text-fg">
+                    <dt className="font-semibold">{T.summary.total}</dt>
+                    <dd className="tnum text-xl font-bold">{amount}</dd>
+                  </div>
+                </dl>
+
+                <div className={`trk-box mt-5 ${unpaidOnline && !cancelled ? "is-warn" : ""}`}>
+                  <Icon name={v.payment.method === "cash" ? "cash" : "card"} size={22} className="mt-0.5 shrink-0" />
+                  <p className="min-w-0 font-semibold leading-snug">{payText}</p>
+                </div>
+                <div className="trk-box">
+                  <Icon name={pickup ? "bag" : "pin"} size={22} className="mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-snug">{pickup ? `${v.restaurant.name}, ${v.restaurant.street}, ${v.restaurant.city}` : `${v.address?.street ?? ""}, ${v.address?.city ?? ""}`}</p>
+                    {v.address?.note && <p className="text-muted">{v.address.note}</p>}
+                    <p className="text-muted">
+                      {pickup ? T.summary.pickupAt : T.summary.address}
+                      {v.when !== "asap" && ` · ${fill(T.eta.scheduled, { time: clock(v.when) })}`}
+                    </p>
+                  </div>
+                </div>
+                {v.note && (
+                  <div className="trk-box">
+                    <Icon name="chat" size={22} className="mt-0.5 shrink-0" />
+                    <p className="min-w-0 leading-snug">{v.note}</p>
+                  </div>
+                )}
+
+                {alive && (
+                  <p className="mt-4 flex items-start gap-2 text-muted">
+                    <Icon name="info" size={19} className="mt-0.5 shrink-0" /> {T.notice}
+                  </p>
+                )}
+                {!cancelled && (
+                  <a href={telHref(v.restaurant.phone)} className="btn btn-ghost btn-block mt-5">
+                    <Icon name="phone" size={19} /> {T.call}
+                  </a>
+                )}
+                {!alive && (
+                  <Link href={`/${locale}/zamow`} className="btn btn-soft btn-block mt-2.5">
+                    <Icon name="refresh" size={19} /> {T.again}
+                  </Link>
+                )}
+
+                <h3 className="eyebrow mt-8 text-muted">
+                  {T.history} · {fill(T.summary.placed, { time: clock(v.createdAt) })}
+                </h3>
+                <ol className="mt-3">
+                  {v.history.map((h, i) => (
+                    <li key={`${h.status}-${h.at}`} className="relative flex items-center gap-3 pb-3.5 last:pb-0">
+                      {i < v.history.length - 1 && <span className="absolute bottom-0 left-[5px] top-4 w-px bg-line" aria-hidden="true" />}
+                      <span className={`relative h-[7px] w-[11px] shrink-0 rounded-[1px] ${i === v.history.length - 1 ? "bg-accent" : "bg-fg/25"}`} />
+                      <span className={`flex-1 ${i === v.history.length - 1 ? "font-semibold" : "text-muted"}`}>{T.historyLabels[h.status]}</span>
+                      <span className="tnum text-muted">{clock(h.at)}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
             </div>
-          )}
-
-          {!cancelled && (
-            <a href={telHref(v.restaurant.phone)} className="btn btn-ghost btn-block mt-5">
-              <Icon name="phone" size={19} /> {T.call}
-            </a>
-          )}
-          {(done || cancelled) && (
-            <Link href={`/${locale}/zamow`} className="btn btn-soft btn-block mt-2.5">
-              <Icon name="refresh" size={19} /> {T.again}
-            </Link>
-          )}
-
-          <h3 className="eyebrow mt-9 text-muted">{T.history}</h3>
-          <ol className="mt-3">
-            {v.history.map((h, i) => (
-              <li key={`${h.status}-${h.at}`} className="relative flex items-center gap-3 pb-3.5 last:pb-0">
-                {i < v.history.length - 1 && <span className="absolute bottom-0 left-[5px] top-4 w-px bg-line" aria-hidden="true" />}
-                <span className={`relative size-[11px] shrink-0 rounded-full ${i === v.history.length - 1 ? "bg-accent" : "bg-fg/25"}`} />
-                <span className={`flex-1 ${i === v.history.length - 1 ? "font-semibold" : "text-muted"}`}>{T.historyLabels[h.status]}</span>
-                <span className="tnum text-sm text-muted">{clock(h.at)}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-    </main>
+          </div>
+        </motion.section>
+      </main>
+    </MotionConfig>
   );
 }
 
@@ -395,16 +544,5 @@ function Line({ label, value }: { label: string; value: string }) {
       <dt>{label}</dt>
       <dd className="tnum font-semibold text-fg">{value}</dd>
     </div>
-  );
-}
-
-/** Three wisps of steam over the mark while the kitchen works. */
-function Steam() {
-  return (
-    <svg viewBox="0 0 60 40" className="absolute left-[4%] top-[26%] w-[27%] text-fg/45" aria-hidden="true">
-      {[12, 30, 48].map((x, i) => (
-        <motion.path key={x} d={`M${x} 38 C ${x - 7} 28, ${x + 7} 20, ${x} 8`} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: [0, 1, 1], opacity: [0, 0.9, 0], y: [6, 0, -8] }} transition={{ duration: 2.6, repeat: Infinity, delay: i * 0.45, ease: "easeInOut" }} />
-      ))}
-    </svg>
   );
 }

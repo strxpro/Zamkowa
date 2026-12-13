@@ -1,0 +1,555 @@
+/* The tracking screen (tracker.tsx): one window, exactly as tall as the screen, that never scrolls.
+   The map is the page. Over it hangs the site's own lintel (back, logo, order code) and the order
+   rides on a sheet that is pulled up from the bottom edge (phone) or on a panel at the left (wide). */
+html:has(.trk),
+html.trk-lock {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.trk {
+  --trk-t: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 0.8rem); /* where the lintel's teeth end */
+  --trk-top: calc(var(--trk-t) + 1.3rem); /* where the pulled-up sheet stops: clear of the logo plate */
+  --trk-r: 1.75rem;
+  --trk-side: 26rem; /* wide screens: the panel and its margin */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  background: var(--bg);
+  color: var(--fg);
+}
+/* measures the three lengths above in pixels for the map's padding */
+.trk-probe {
+  position: absolute;
+  left: 0;
+  top: var(--trk-t);
+  width: var(--trk-side);
+  height: calc(var(--trk-top) - var(--trk-t));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ── the map: laid out so that its middle is the middle of the part left uncovered ── */
+.trk-map {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  top: min(0px, calc(var(--trk-t) - var(--trk-peek, var(--trk-t))));
+}
+.trk-map .leaflet-bottom {
+  bottom: var(--trk-peek, 0px);
+}
+/* a veil over the map while nothing moves on it (waiting for a payment, cancelled) */
+.trk-wash {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--c-paper) 66%, transparent);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-soft);
+}
+.trk-wash[data-on="true"] {
+  opacity: 1;
+}
+
+/* ── the lintel: the header of the site, with a way back where the site says open / closed ── */
+.trk-bar {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  color: var(--fg);
+}
+.trk-bar-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  height: 100%;
+  padding: env(safe-area-inset-top, 0px) max(var(--pad), env(safe-area-inset-right, 0px)) 0 max(var(--pad), env(safe-area-inset-left, 0px));
+}
+.trk-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.75rem;
+  padding: 0 1.05rem 0 0.8rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: transform 0.35s var(--ease-expo);
+}
+.trk-back:active {
+  transform: scale(0.95);
+}
+.trk-back svg {
+  transition: transform 0.35s var(--ease-expo);
+}
+@media (hover: hover) {
+  .trk-back:hover svg {
+    transform: translateX(-3px);
+  }
+}
+.trk-logo {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: clamp(8.2rem, 32vw, 11rem);
+  padding-top: 0.55rem;
+}
+.trk-logo svg {
+  height: 3.35rem;
+  width: auto;
+}
+.trk-id {
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.trk-id-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* the small brick of the header's open sign; here it blinks while the page is fed live */
+.trk-live {
+  width: 0.62rem;
+  height: 0.36rem;
+  border-radius: 1px;
+  background: var(--c-ok);
+  animation: trk-blink 1.8s var(--ease-in-out) infinite;
+}
+.trk-id-code {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+/* a sample order says so: a tag hanging under the lintel, at its right end */
+.trk-demo {
+  position: absolute;
+  top: calc(100% + 1.25rem);
+  right: max(var(--pad), env(safe-area-inset-right, 0px));
+  background: var(--fg);
+  color: var(--bg);
+  transition: opacity 0.2s;
+}
+/* the pulled-up sheet takes its place */
+.trk[data-open] .trk-demo {
+  opacity: 0;
+}
+@media (max-width: 379px) {
+  /* the narrowest phones: both sides must end before the logo plate begins */
+  .trk-back {
+    width: 2.75rem;
+    padding: 0;
+    justify-content: center;
+  }
+  .trk-back span {
+    display: none;
+  }
+  .trk-id-word {
+    gap: 0.3rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+  }
+  .trk-id-code {
+    font-size: 0.86rem;
+  }
+}
+@media (min-width: 1024px) {
+  .trk-logo svg {
+    height: 3.9rem;
+  }
+  .trk-id {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.9rem;
+  }
+}
+
+/* ── the sheet ── */
+.trk-sheet {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--trk-r) var(--trk-r) 0 0;
+  box-shadow: 0 -16px 44px -20px rgb(20 10 10 / 0.5);
+}
+/* once the page has measured itself the sheet is as tall as it can get and hangs out below the
+   screen; only its transform moves from then on */
+.trk-sheet.is-lifted {
+  top: var(--trk-top);
+}
+.trk-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.trk-sheet.is-open .trk-scroll {
+  overflow-y: auto;
+}
+.trk-head {
+  flex: none;
+  padding: 0 1rem 1rem;
+  background: var(--bg);
+  color: var(--fg);
+  transition: background-color 0.6s var(--ease-soft), color 0.6s var(--ease-soft);
+}
+.trk-sheet:not(.is-open) .trk-head {
+  touch-action: none;
+}
+.trk-grab {
+  display: grid;
+  place-items: center;
+  height: 1.7rem;
+  margin: 0 -1rem;
+  cursor: grab;
+  touch-action: none;
+}
+.trk-grab i {
+  width: 2.5rem;
+  height: 0.3rem;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--fg) 28%, transparent);
+}
+
+/* what is happening, and the minutes: the one big thing of the screen */
+.trk-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.9rem;
+}
+.trk .trk-title {
+  font-size: clamp(1.4rem, 6.3vw, 1.85rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+.trk-when {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.trk-when span + span {
+  color: var(--muted);
+}
+.trk-text {
+  margin-top: 0.4rem;
+  color: var(--muted);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.trk-num {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 4.5rem;
+  line-height: 1;
+}
+.trk .trk-digits {
+  display: inline-flex;
+  overflow: hidden;
+  /* room for the digits' own overshoot, so the clip never cuts a curve */
+  padding: 0.06em 0.02em 0.04em;
+  margin: -0.06em 0 -0.04em;
+  font-size: clamp(4.5rem, 22vw, 5.75rem);
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+}
+/* minutes nobody has promised yet are drawn in outline; outlines must not cross */
+.trk .trk-digits.type-outline {
+  letter-spacing: 0.01em;
+  -webkit-text-stroke-width: 0.022em;
+}
+.trk .trk-digits.is-clock {
+  font-size: clamp(2.4rem, 11vw, 3rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.trk-unit {
+  margin-top: 0.3rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.trk-mark {
+  width: 4.5rem;
+}
+
+/* four bricks, laid one after another */
+.trk-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: 1rem;
+}
+.trk-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--muted);
+}
+.trk-step.is-laid {
+  color: var(--fg);
+}
+.trk-brick {
+  position: relative;
+  height: 0.55rem;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--fg) 15%, transparent);
+}
+.trk-brick::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s var(--ease-expo);
+}
+.trk-step.is-laid .trk-brick::after {
+  transform: scaleX(1);
+}
+/* the brick being laid right now */
+.trk-step.is-next .trk-brick::after {
+  transform: scaleX(1);
+  animation: trk-lay 1.9s var(--ease-in-out) infinite;
+}
+
+.trk-act {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+/* radius = the sheet's radius − the 1rem between them */
+.trk-driver {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.6rem;
+  border-radius: calc(var(--trk-r) - 1rem);
+  background: var(--card);
+}
+.trk-driver-pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.trk-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* the order itself: a paper slip under the coloured head */
+.trk-rest {
+  flex: 1 0 auto;
+  background: var(--bg);
+  color: var(--fg);
+}
+.trk-sum {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.4rem;
+  padding: 0.2rem 0.4rem calc(0.2rem + env(safe-area-inset-bottom, 0px)) 1rem;
+  cursor: pointer;
+  touch-action: none;
+}
+.trk-sum h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.trk-sum-amount {
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.trk-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+}
+.trk-toggle svg {
+  transform: rotate(180deg);
+  transition: transform 0.5s var(--ease-expo);
+}
+.trk-sheet.is-open .trk-toggle svg {
+  transform: rotate(0deg);
+}
+.trk-body {
+  display: none;
+  padding: 0 1rem calc(1.75rem + env(safe-area-inset-bottom, 0px));
+}
+.trk-sheet.is-lifted .trk-body {
+  display: block;
+}
+.trk-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: calc(var(--trk-r) - 1rem);
+  background: color-mix(in oklab, var(--fg) 6%, transparent);
+}
+.trk-box.is-warn {
+  background: color-mix(in oklab, var(--c-warn) 16%, transparent);
+}
+
+/* a short screen: the map keeps its strip, the sheet gives up what the headline already says */
+@media (max-height: 700px) and (max-width: 767px) {
+  .trk .trk-digits {
+    font-size: clamp(3.6rem, 18vw, 4.4rem);
+  }
+  .trk-mark {
+    width: 3.6rem;
+  }
+  .trk-text.is-extra {
+    display: none;
+  }
+  .trk-step span:last-child {
+    display: none;
+  }
+  .trk-rail,
+  .trk-act {
+    margin-top: 0.8rem;
+  }
+  .trk-head {
+    padding-bottom: 0.85rem;
+  }
+  .trk-sum {
+    min-height: 3rem;
+  }
+}
+
+/* ── wide screens: a panel floats at the left, everything in it is in view ── */
+@media (min-width: 768px) {
+  .trk-map {
+    top: 0;
+    right: calc(-1 * var(--trk-side));
+    bottom: calc(-1 * var(--trk-t));
+  }
+  .trk-map .leaflet-bottom {
+    bottom: var(--trk-t);
+  }
+  .trk-map .leaflet-right {
+    right: var(--trk-side);
+  }
+  .trk-sheet,
+  .trk-sheet.is-lifted {
+    inset: var(--trk-top) auto auto 1rem;
+    width: calc(var(--trk-side) - 1rem);
+    max-height: calc(100% - var(--trk-top) - 1rem);
+    border-radius: var(--trk-r);
+    box-shadow: 10px 28px 54px -26px rgb(20 10 10 / 0.6);
+    /* the phone's pull-up never applies here */
+    transform: none !important;
+  }
+  .trk-scroll,
+  .trk-sheet.is-open .trk-scroll {
+    overflow-y: auto;
+  }
+  .trk-head,
+  .trk-sheet:not(.is-open) .trk-head {
+    padding: 1.4rem 1.25rem 1.25rem;
+    touch-action: auto;
+  }
+  .trk-grab,
+  .trk-toggle {
+    display: none;
+  }
+  .trk .trk-title {
+    font-size: 1.9rem;
+  }
+  .trk .trk-digits {
+    font-size: 6rem;
+  }
+  .trk-sum {
+    min-height: 0;
+    padding: 1.1rem 1.25rem 0.4rem;
+    cursor: auto;
+    touch-action: auto;
+  }
+  .trk-body {
+    display: block;
+    padding: 0 1.25rem 1.5rem;
+  }
+}
+
+@keyframes trk-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes trk-lay {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trk-live,
+  .trk-step.is-next .trk-brick::after {
+    animation: none;
+  }
+  .trk-step.is-next .trk-brick::after {
+    opacity: 0.4;
+  }
+  .trk-brick::after,
+  .trk-toggle svg,
+  .trk-back svg {
+    transition: none;
+  }
+}

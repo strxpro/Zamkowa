@@ -2,7 +2,6 @@
 const pl = {
   meta: { title: "Zamówienie {code}" },
   order: "Zamówienie {code}",
-  hello: "Cześć, {name}!",
   live: "na żywo",
   offline: "Brak połączenia — pokazujemy ostatni znany stan.",
   status: {
@@ -21,18 +20,17 @@ const pl = {
   eta: {
     delivery: "Przewidywana dostawa",
     pickup: "Do odbioru",
-    about: "ok.",
     min: "min",
     at: "około {time}",
     soon: "lada chwila",
     atDoor: "pod drzwiami",
-    usual: "zwykle ok. {min} min",
+    usual: "Tyle to u nas zwykle trwa.",
     scheduled: "na {time}",
     late: "Trwa to dłużej, niż obiecaliśmy — przepraszamy, już kończymy.",
     left: "zostało {km} km",
     leftM: "zostało {m} m",
   },
-  driver: { label: "Twój kierowca", call: "Zadzwoń", stale: "ostatnia pozycja sprzed {min} min" },
+  driver: { call: "Zadzwoń", stale: "ostatnia pozycja sprzed {min} min" },
   map: { you: "Ty", restaurant: "Zamkowa", driver: "Kierowca" },
   summary: { title: "Twoje zamówienie", packaging: "Opakowania", delivery: "Dostawa", deliveryFree: "gratis", tip: "Napiwek dla kierowcy", total: "Razem", address: "Adres dostawy", pickupAt: "Odbiór osobisty", note: "Uwagi", placed: "złożone o {time}" },
   pay: {
@@ -52,6 +50,7 @@ const pl = {
   call: "Zadzwoń do restauracji",
   done: { text: "Daj znać, jak smakowało — jedno kliknięcie.", rate: "Oceń zamówienie", tip: "Zostaw napiwek zespołowi" },
   again: "Zamów ponownie",
+  sheet: { open: "Pokaż zamówienie", close: "Zwiń zamówienie" },
   history: "Co się działo",
   historyLabels: { new: "Zamówienie złożone", accepted: "Przyjęte przez kuchnię", preparing: "W przygotowaniu", ready: "Gotowe", on_the_way: "Kierowca wyruszył", delivered: "Dostarczone", picked_up: "Odebrane", cancelled: "Anulowane" },
 };
@@ -59,7 +58,6 @@ const pl = {
 const en: typeof pl = {
   meta: { title: "Order {code}" },
   order: "Order {code}",
-  hello: "Hi {name}!",
   live: "live",
   offline: "No connection — showing the last state we know.",
   status: {
@@ -78,18 +76,17 @@ const en: typeof pl = {
   eta: {
     delivery: "Estimated delivery",
     pickup: "Ready to collect",
-    about: "about",
     min: "min",
     at: "around {time}",
     soon: "any minute now",
     atDoor: "at your door",
-    usual: "usually about {min} min",
+    usual: "That's how long it usually takes.",
     scheduled: "for {time}",
     late: "This is taking longer than we promised — sorry, we're nearly there.",
     left: "{km} km to go",
     leftM: "{m} m to go",
   },
-  driver: { label: "Your driver", call: "Call", stale: "last position {min} min ago" },
+  driver: { call: "Call", stale: "last position {min} min ago" },
   map: { you: "You", restaurant: "Zamkowa", driver: "Driver" },
   summary: { title: "Your order", packaging: "Packaging", delivery: "Delivery", deliveryFree: "free", tip: "Tip for the driver", total: "Total", address: "Delivery address", pickupAt: "Pickup", note: "Notes", placed: "placed at {time}" },
   pay: {
@@ -109,6 +106,7 @@ const en: typeof pl = {
   call: "Call the restaurant",
   done: { text: "Tell us how it was — it takes one tap.", rate: "Rate your order", tip: "Leave a tip for the team" },
   again: "Order again",
+  sheet: { open: "Show your order", close: "Hide your order" },
   history: "What happened",
   historyLabels: { new: "Order placed", accepted: "Accepted by the kitchen", preparing: "Being prepared", ready: "Ready", on_the_way: "Driver set off", delivered: "Delivered", picked_up: "Collected", cancelled: "Cancelled" },
 };
@@ -116,7 +114,6 @@ const en: typeof pl = {
 const it: typeof pl = {
   meta: { title: "Ordine {code}" },
   order: "Ordine {code}",
-  hello: "Ciao {name}!",
   live: "in diretta",
   offline: "Nessuna connessione: mostriamo l'ultimo stato noto.",
   status: {
@@ -135,18 +132,17 @@ const it: typeof pl = {
   eta: {
     delivery: "Consegna prevista",
     pickup: "Pronto per il ritiro",
-    about: "circa",
     min: "min",
     at: "verso le {time}",
     soon: "a momenti",
     atDoor: "alla tua porta",
-    usual: "di solito circa {min} min",
+    usual: "Di solito ci vuole così.",
     scheduled: "per le {time}",
     late: "Ci stiamo mettendo più del previsto: scusaci, ci siamo quasi.",
     left: "mancano {km} km",
     leftM: "mancano {m} m",
   },
-  driver: { label: "Il tuo corriere", call: "Chiama", stale: "ultima posizione {min} min fa" },
+  driver: { call: "Chiama", stale: "ultima posizione {min} min fa" },
   map: { you: "Tu", restaurant: "Zamkowa", driver: "Corriere" },
   summary: { title: "Il tuo ordine", packaging: "Confezioni", delivery: "Consegna", deliveryFree: "gratis", tip: "Mancia per il corriere", total: "Totale", address: "Indirizzo di consegna", pickupAt: "Ritiro", note: "Note", placed: "inviato alle {time}" },
   pay: {
@@ -166,6 +162,7 @@ const it: typeof pl = {
   call: "Chiama il ristorante",
   done: { text: "Dicci com'era: basta un tocco.", rate: "Valuta l'ordine", tip: "Lascia una mancia al team" },
   again: "Ordina di nuovo",
+  sheet: { open: "Mostra l'ordine", close: "Nascondi l'ordine" },
   history: "Com'è andata",
   historyLabels: { new: "Ordine inviato", accepted: "Accettato dalla cucina", preparing: "In preparazione", ready: "Pronto", on_the_way: "Il corriere è partito", delivered: "Consegnato", picked_up: "Ritirato", cancelled: "Annullato" },
 };

@@ -1,15 +1,14 @@
-import { Fraunces, Instrument_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 
 /**
- * Headlines: a soft old-style serif, set in sentence case, heavy and round. One variable family
- * does all of it: the SOFT axis rounds every corner and terminal, and the optical size is held at
- * a low value so the strokes stay thick and even at any size (see globals.css `.display`); the
- * italic is kept for the few places that ask for it. The WONK axis is left out: it is not used.
+ * Headlines: a heavy grotesque with ink traps and a hand-cut feel, set in sentence case. One variable
+ * file: the weight is 800 everywhere and the optical size is held at its largest value whatever the
+ * size on screen (see globals.css `.display`), so a letter is always the same width in em, which
+ * lib/fit.ts counts on. The face has no italic: emphasis is a colour, never a slant.
  */
-export const display = Fraunces({
+export const display = Bricolage_Grotesque({
   subsets: ["latin", "latin-ext"],
-  style: ["normal", "italic"],
-  axes: ["opsz", "SOFT"],
+  axes: ["opsz"],
   variable: "--font-display-face",
   display: "swap",
 });

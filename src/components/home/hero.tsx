@@ -27,6 +27,18 @@ const img = (src: string, first: boolean) => getImageProps({ src: render(src), a
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 /** a half changes by itself this often */
 const AUTO = 4300;
+/** the letter-spacing of the title, in em (the same number sizes it: lib/fit.ts) */
+const TRACK = -0.03;
+/** the full stop that ends a line is the one red brick of the screen */
+const stop = (line: string) =>
+  line.endsWith(".") ? (
+    <>
+      {line.slice(0, -1)}
+      <span className="hero-stop">.</span>
+    </>
+  ) : (
+    line
+  );
 
 /**
  * First screen: two words and one pizza far too big for the screen. The pizza is two halves of two
@@ -139,7 +151,7 @@ export function Hero({ pizzas }: { pizzas: HeroPizza[] }) {
 
   const [L, R] = [pizzas[pair[0]], pizzas[pair[1]]];
   // the widest line decides the size of both: together they fill the column (lib/fit.ts)
-  const fit = (Math.max(lineEm(h.title1), lineEm(h.title2, true)) * 1.04).toFixed(3);
+  const fit = (Math.max(lineEm(h.title1, TRACK), lineEm(h.title2, TRACK)) * 1.03).toFixed(3);
   const price = L && R ? Math.max(L.price, R.price) : 0;
 
   const half = (side: Side) => {
@@ -172,26 +184,26 @@ export function Hero({ pizzas }: { pizzas: HeroPizza[] }) {
       </motion.span>
     </AnimatePresence>
   );
-  const tag = "hero-tag hero-rise grid -rotate-12 place-items-center rounded-full bg-accent text-center text-on-accent shadow-[4px_8px_18px_-4px_rgb(0_0_0/0.6)] transition-[scale] duration-200 active:scale-95";
+  const tag = "hero-tag hero-rise grid -rotate-12 place-items-center rounded-full text-center transition-[scale] duration-200 active:scale-95";
   const tagText = (
     <span className="leading-none">
       <span className="block text-[0.7em] font-semibold uppercase tracking-[0.12em]">{split ? h.half : d.common.from}</span>
-      <span className="display tnum mt-[0.2em] block text-[1.5em]">{money(price)}</span>
+      <span className="hero-tag-price display tnum mt-[0.18em] block text-[1.62em]">{money(price)}</span>
     </span>
   );
 
   return (
-    <section ref={ref} data-theme="brick" className="hero hero-wall relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg" style={{ "--fit": fit } as React.CSSProperties}>
+    <section ref={ref} data-theme="navy" className="hero hero-wall relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg" style={{ "--fit": fit } as React.CSSProperties}>
       <div className="wrap relative z-[2] flex flex-col pt-[calc(var(--header-h)+1.1rem)] lg:pointer-events-none lg:flex-1 lg:justify-center lg:pb-10 lg:pt-[calc(var(--header-h)+1rem)]">
-        <h1 className="display hero-title flex flex-col !leading-[0.86] !tracking-[-0.03em]">
+        <h1 className="display hero-title flex flex-col !leading-[0.84] !tracking-[-0.03em]">
           {/* each line rises from behind its own baseline; the padding keeps accents and descenders inside the mask */}
           <span className="-my-[0.12em] block self-start overflow-hidden py-[0.12em]">
-            <span className="hero-line block">{h.title1}</span>
+            <span className="hero-line block">{stop(h.title1)}</span>
           </span>
           <span className="-mb-[0.26em] -mt-[0.12em] block self-start overflow-hidden pb-[0.26em] pt-[0.12em]">
-            <em className="hero-line block" style={{ "--d": "0.09s" } as React.CSSProperties}>
-              {h.title2}
-            </em>
+            <span className="hero-line block" style={{ "--d": "0.09s" } as React.CSSProperties}>
+              {stop(h.title2)}
+            </span>
           </span>
         </h1>
 

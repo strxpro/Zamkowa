@@ -1,19 +1,25 @@
 /* The first screen (components/home/hero.tsx): two words and one pizza far too big for the screen,
-   made of two halves that keep being swapped. The wall is the red brick after dark, out of focus,
-   with a warm pool where the pizza lies. Plain layers, transforms only: it must be cheap to paint. */
+   made of two halves that keep being swapped. The wall is brick painted in the navy of the logo:
+   the pizza is all warm colours, so it stands off it, and the red of the logo is kept for the three
+   things that matter (the button, the full stop, the price). A pool of light lies where the pizza is.
+   Plain layers, transforms only: it must be cheap to paint. */
 .hero-wall {
-  --pool: 96% 50% at 50% 100%;
-  background-color: #2a0d0b;
+  --pool: 110% 62% at 50% 100%;
+  background-color: var(--bg);
   background-image:
-    radial-gradient(var(--pool), rgb(255 176 112 / 0.34), transparent 72%),
-    linear-gradient(rgb(16 6 7 / 0.62), rgb(16 6 7 / 0.42) 45%, rgb(16 6 7 / 0.78)),
-    url("/media/brick/red-soft.webp");
-  background-size: auto, auto, calc(var(--wall-size) * 1.2) auto;
+    radial-gradient(var(--pool), rgb(255 255 255 / 0.3), transparent 70%),
+    linear-gradient(color-mix(in srgb, var(--bg) 38%, transparent) 0 0),
+    url("/media/brick/relief.webp");
+  background-size: auto, auto, var(--wall-size) auto;
+  background-blend-mode: soft-light, normal, multiply;
+}
+.hero-stop {
+  color: var(--accent);
 }
 /* --fit is the widest line of the title in em (lib/fit.ts): the two lines fill the column whatever
    the language, but never take more than a quarter of the screen's height each */
 .hero {
-  --hero-fs: min(calc((100vw - 2 * var(--pad)) / var(--fit)), 13svh, 9rem);
+  --hero-fs: min(calc((100vw - 2 * var(--pad)) / var(--fit)), 14.5svh, 9rem);
   /* the pizza's box; the pizza itself is 83% of it (the render's own margin) */
   --hero-d: min(172vw, 60rem);
 }
@@ -179,6 +185,22 @@
   height: var(--tag);
   /* its lines are set in em, so the sticker scales as one piece */
   font-size: calc(var(--tag) / 6);
+  /* a paper price sticker: cream, the navy of the wall for its words, the red of the logo for the sum */
+  background: var(--c-paper);
+  color: var(--c-navy);
+  box-shadow: 4px 8px 16px -4px rgb(0 0 0 / 0.55);
+}
+.hero-tag::before {
+  /* the printed ring of a sticker */
+  content: "";
+  position: absolute;
+  inset: 0.34em;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+  opacity: 0.32;
+}
+.hero-tag-price {
+  color: var(--c-wine);
 }
 @media (max-height: 640px) {
   .hero-tag {
@@ -188,7 +210,7 @@
 
 @media (min-width: 1024px) {
   .hero-wall {
-    --pool: 40% 78% at 77% 56%;
+    --pool: 44% 80% at 78% 56%;
   }
   .hero {
     --hero-d: min(calc((100svh - var(--header-h)) * 1.3), 70vw, 76rem);

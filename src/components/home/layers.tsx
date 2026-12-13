@@ -106,7 +106,7 @@ export function Layers() {
   const down = reduce ? 3 : step;
   const shown = Math.max(0, down);
   // the four names share one size: the longest of them is as wide as the column
-  const fit = (Math.max(...l.steps.map((w) => lineEm(w, false, -0.04))) * 1.05).toFixed(3);
+  const fit = (Math.max(...l.steps.map((w) => lineEm(w, -0.03))) * 1.05).toFixed(3);
   const no = (i: number) => String(i + 1).padStart(2, "0");
 
   return (
@@ -162,7 +162,7 @@ export function Layers() {
               {l.steps[0]}
             </p>
             <AnimatePresence initial={false}>
-              <motion.p key={shown} className="display fit-line absolute inset-0 !leading-[1.06] !tracking-[-0.04em] [--fit-max:9rem]" initial={{ y: "92%" }} animate={{ y: "0%" }} exit={{ y: "-104%" }} transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}>
+              <motion.p key={shown} className="display fit-line absolute inset-0 !leading-[1.06] !tracking-[-0.03em] [--fit-max:9rem]" initial={{ y: "92%" }} animate={{ y: "0%" }} exit={{ y: "-104%" }} transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}>
                 {l.steps[shown]}
               </motion.p>
             </AnimatePresence>
