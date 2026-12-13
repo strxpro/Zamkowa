@@ -5,8 +5,10 @@
  * by the owner a minute ago is the price the guest pays.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { halfPair, lineKey } from "./pricing";
 
-export type CartLine = { key: string; itemId: string; variantId?: string; qty: number; note?: string };
+/** `halfId`: a half-and-half pizza, the pizza on the other half (`itemId` is the smaller id of the two, see lineKey). */
+export type CartLine = { key: string; itemId: string; variantId?: string; halfId?: string; qty: number; note?: string };
 
 type Cart = {
   lines: CartLine[];
@@ -14,18 +16,17 @@ type Cart = {
   count: number;
   /** false until the saved basket has been read (avoid flashing "empty") */
   ready: boolean;
-  add: (itemId: string, variantId?: string, qty?: number) => void;
+  add: (itemId: string, variantId?: string, qty?: number, halfId?: string) => void;
   setQty: (key: string, qty: number) => void;
   setNote: (key: string, note: string) => void;
   remove: (key: string) => void;
   clear: () => void;
-  /** pieces of one menu item (all variants) — for the counter on a menu card */
+  /** pieces of one menu item (all variants; half-and-half pizzas are lines of their own) — for the counter on a menu card */
   qtyOf: (itemId: string) => number;
 };
 
 const KEY = "zk_cart";
 const Ctx = createContext<Cart | null>(null);
-const keyOf = (itemId: string, variantId?: string) => (variantId ? `${itemId}:${variantId}` : itemId);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -52,9 +53,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (ready) localStorage.setItem(KEY, JSON.stringify(lines));
   }, [lines, ready]);
 
-  const add = useCallback((itemId: string, variantId?: string, qty = 1) => {
-    const key = keyOf(itemId, variantId);
-    setLines((list) => (list.some((l) => l.key === key) ? list.map((l) => (l.key === key ? { ...l, qty: Math.min(30, l.qty + qty) } : l)) : [...list, { key, itemId, variantId, qty }]));
+  const add = useCallback((itemId: string, variantId?: string, qty = 1, halfId?: string) => {
+    // the same pizza on both halves is just that pizza; the pair is kept in one order
+    const [first, second] = halfId && halfId !== itemId ? halfPair(itemId, halfId) : [itemId, undefined];
+    const key = lineKey(first, variantId, second);
+    setLines((list) => (list.some((l) => l.key === key) ? list.map((l) => (l.key === key ? { ...l, qty: Math.min(30, l.qty + qty) } : l)) : [...list, { key, itemId: first, variantId, ...(second ? { halfId: second } : {}), qty }]));
   }, []);
   const setQty = useCallback((key: string, qty: number) => setLines((list) => (qty <= 0 ? list.filter((l) => l.key !== key) : list.map((l) => (l.key === key ? { ...l, qty: Math.min(30, qty) } : l)))), []);
   const setNote = useCallback((key: string, note: string) => setLines((list) => list.map((l) => (l.key === key ? { ...l, note: note.slice(0, 140) || undefined } : l))), []);
@@ -71,7 +74,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setNote,
       remove,
       clear,
-      qtyOf: (itemId) => lines.reduce((n, l) => (l.itemId === itemId ? n + l.qty : n), 0),
+      qtyOf: (itemId) => lines.reduce((n, l) => (l.itemId === itemId && !l.halfId ? n + l.qty : n), 0),
     }),
     [lines, ready, add, setQty, setNote, remove, clear],
   );

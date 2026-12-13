@@ -1,0 +1,294 @@
+/* The first screen (components/home/hero.tsx): two words and one pizza far too big for the screen,
+   made of two halves that keep being swapped. The wall is the red brick after dark, out of focus,
+   with a warm pool where the pizza lies. Plain layers, transforms only: it must be cheap to paint. */
+.hero-wall {
+  --pool: 96% 50% at 50% 100%;
+  background-color: #2a0d0b;
+  background-image:
+    radial-gradient(var(--pool), rgb(255 176 112 / 0.34), transparent 72%),
+    linear-gradient(rgb(16 6 7 / 0.62), rgb(16 6 7 / 0.42) 45%, rgb(16 6 7 / 0.78)),
+    url("/media/brick/red-soft.webp");
+  background-size: auto, auto, calc(var(--wall-size) * 1.2) auto;
+}
+/* --fit is the widest line of the title in em (lib/fit.ts): the two lines fill the column whatever
+   the language, but never take more than a quarter of the screen's height each */
+.hero {
+  --hero-fs: min(calc((100vw - 2 * var(--pad)) / var(--fit)), 13svh, 9rem);
+  /* the pizza's box; the pizza itself is 83% of it (the render's own margin) */
+  --hero-d: min(172vw, 60rem);
+}
+.hero-title {
+  font-size: var(--hero-fs);
+}
+
+/* where the pizza lies: on a phone everything under the buttons, cut by the bottom and both sides */
+.hero-stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 12.5rem;
+  margin-top: 1rem;
+}
+.hero-pie {
+  position: absolute;
+  /* the board's upper edge comes right under the names */
+  top: calc(2.8rem - var(--hero-d) * 0.055);
+  left: calc(50% - var(--hero-d) / 2);
+  width: var(--hero-d);
+  height: var(--hero-d);
+}
+/* the board under it: dark iron, lit from the upper left; it shows while a half is away */
+.hero-board {
+  position: absolute;
+  inset: 5.5%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 222 190 / 0.13), transparent 46%),
+    radial-gradient(closest-side, #1c1210 93%, #37261f 96%, #120b0a 100%);
+}
+.hero-board::after {
+  /* its shadow on the wall falls down and to the right */
+  content: "";
+  position: absolute;
+  inset: -3%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.6) 78%, transparent);
+  transform: translate(2.6%, 4.2%);
+}
+/* one half: a window half as wide as the pizza with the whole picture inside. The window is what
+   moves, so the half travels as a piece. A sliver stays free between the two: the cut.
+   One whole pizza (.hero-pie-whole) is the same two windows of one picture, lapping a little so no seam shows. */
+.hero-pie-whole {
+  --half: 0.503;
+}
+.hero-half {
+  position: absolute;
+  top: 0;
+  width: calc(var(--half, 0.4972) * 100%);
+  height: 100%;
+  overflow: hidden;
+  will-change: transform;
+  /* where it comes from, in its own size (--fx, --fy), and whether it leaves the same way (1) or the other (-1) */
+  --back: 1;
+}
+.hero-half[data-side="0"] {
+  left: 0;
+  --fx: -113%;
+  --fy: 0%;
+}
+.hero-half[data-side="1"] {
+  right: 0;
+  --fx: 113%;
+  --fy: 0%;
+}
+.hero-half img {
+  position: absolute;
+  top: 0;
+  width: calc(100% / var(--half, 0.4972));
+  max-width: none;
+  height: 100%;
+  user-select: none;
+}
+.hero-half[data-side="0"] img {
+  left: 0;
+}
+.hero-half[data-side="1"] img {
+  right: 0;
+}
+/* a half is tapped to change it: the hit areas are the two half discs */
+.hero-tap {
+  position: absolute;
+  top: 8.5%;
+  bottom: 8.5%;
+  width: 41.5%;
+  -webkit-tap-highlight-color: transparent;
+}
+.hero-tap[data-side="0"] {
+  left: 8.5%;
+  border-radius: 100% 0 0 100% / 50% 0 0 50%;
+}
+.hero-tap[data-side="1"] {
+  right: 8.5%;
+  border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+}
+.hero-tap[data-side="2"] {
+  left: 8.5%;
+  width: 83%;
+  border-radius: 50%;
+}
+.hero-tap:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: -6px;
+}
+
+/* the two names stand over their halves, meeting at the cut */
+.hero-names {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1.1rem;
+  height: 2.1rem;
+  align-items: center;
+  font-size: 1.22rem;
+  line-height: 1.3;
+}
+.hero-names::before {
+  /* the cut goes on up between them */
+  content: "";
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 0.35rem;
+  bottom: -0.5rem;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.32;
+}
+.hero-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hero-name[data-side="0"] {
+  text-align: right;
+}
+/* one whole pizza: its name alone, in the middle */
+.hero-names-one {
+  grid-template-columns: 1fr;
+}
+.hero-names-one::before {
+  display: none;
+}
+.hero-names-one .hero-name {
+  text-align: center;
+}
+
+/* the price of this pair: a sticker on the pizza that opens the builder */
+.hero-tag {
+  --tag: 6rem;
+  position: absolute;
+  z-index: 3;
+  left: calc(50% + var(--hero-d) * 0.085);
+  top: calc(2.8rem + var(--hero-d) * 0.075);
+  width: var(--tag);
+  height: var(--tag);
+  /* its lines are set in em, so the sticker scales as one piece */
+  font-size: calc(var(--tag) / 6);
+}
+@media (max-height: 640px) {
+  .hero-tag {
+    --tag: 5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-wall {
+    --pool: 40% 78% at 77% 56%;
+  }
+  .hero {
+    --hero-d: min(calc((100svh - var(--header-h)) * 1.3), 70vw, 76rem);
+    --hero-left: calc((100vw - min(100vw, 82rem)) / 2 + var(--pad));
+    /* the column of the title ends where the board begins, whatever the window's shape */
+    --hero-fs: min(calc((100vw - var(--hero-left) - var(--hero-d) * 0.79) / var(--fit)), calc((100svh - var(--header-h) - 15rem) / 1.9), 14rem);
+  }
+  .hero-stage {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    margin: 0;
+  }
+  .hero-pie {
+    top: calc(50% + var(--header-h) / 2 - var(--hero-d) / 2);
+    left: auto;
+    right: calc(var(--hero-d) * -0.2);
+  }
+  /* on a wide screen the halves come and go up and down, past the header and the bottom edge:
+     never across the words */
+  .hero-half {
+    /* the old half goes down as the next comes from above */
+    --back: -1;
+  }
+  .hero-half[data-side="0"] {
+    --fx: 0%;
+    --fy: -108%;
+  }
+  .hero-half[data-side="1"] {
+    --fx: 0%;
+    --fy: 108%;
+  }
+  .hero-tag {
+    --tag: 8rem;
+    left: auto;
+    top: auto;
+    right: calc(var(--hero-d) * 0.5);
+    bottom: 8%;
+  }
+}
+
+/* how a half arrives, with the page and at every change: it flies in fast, hangs for a moment a
+   finger's width away, then slams shut. Leaving, it just shoots out. */
+@keyframes hero-half {
+  0% {
+    transform: translate3d(var(--fx), var(--fy), 0);
+  }
+  34% {
+    transform: translate3d(calc(var(--fx) * 0.05), calc(var(--fy) * 0.05), 0);
+    animation-timing-function: linear;
+  }
+  84% {
+    transform: translate3d(calc(var(--fx) * 0.024), calc(var(--fy) * 0.024), 0);
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.55);
+  }
+}
+@keyframes hero-half-out {
+  to {
+    transform: translate3d(calc(var(--fx) * var(--back)), calc(var(--fy) * var(--back)), 0);
+  }
+}
+@keyframes hero-clack {
+  30% {
+    transform: scale(0.984);
+  }
+  68% {
+    transform: scale(1.008);
+  }
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hero-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.hero-half-in {
+  animation: hero-half 1.2s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
+}
+.hero-half-swap {
+  animation: hero-half 1s var(--ease-expo) both;
+}
+.hero-half-out {
+  animation: hero-half-out 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+.hero-clack {
+  animation: hero-clack 0.5s var(--ease-soft) calc(var(--intro, 0s) + 1.26s) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-half-in,
+  .hero-clack {
+    animation: none;
+  }
+  .hero-half-swap {
+    animation: hero-fade 0.3s both;
+  }
+  .hero-half-out {
+    animation: hero-fade-out 0.2s both;
+  }
+}

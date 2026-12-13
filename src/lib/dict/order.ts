@@ -63,6 +63,24 @@ const pl = {
     loadFail: "Nie udało się wczytać koszyka.",
   },
   suggest: { title: "Może coś jeszcze?" },
+  /** a pizza of two halves: the builder (components/order/half-builder.tsx) and the ways into it */
+  half: {
+    title: "Pół na pół",
+    /** the rule, said once at the top of the builder */
+    rule: "Dwa smaki, jedna pizza. Płacisz za droższą połowę.",
+    /** the entry on the menu and on the ordering list */
+    teaser: "Dwa smaki na jednej pizzy. Złóż swoją.",
+    /** the quiet button in a pizza's own sheet */
+    withOther: "Pół na pół z inną pizzą",
+    left: "Lewa połowa",
+    right: "Prawa połowa",
+    /** the main button while a half is still missing */
+    choose: "Wybierz połowy",
+    /** a pizza that already lies on the other half */
+    taken: "jest na drugiej połowie",
+    loadFail: "Nie udało się wczytać pizz.",
+    off: "Pół na pół jest teraz wyłączone.",
+  },
   address: {
     title: "Dokąd jedziemy?",
     street: "Ulica i numer domu",
@@ -224,6 +242,18 @@ const en: typeof pl = {
     loadFail: "We couldn't load your basket.",
   },
   suggest: { title: "Anything else?" },
+  half: {
+    title: "Half and half",
+    rule: "Two flavours, one pizza. You pay for the pricier half.",
+    teaser: "Two flavours on one pizza. Build your own.",
+    withOther: "Go half and half with another pizza",
+    left: "Left half",
+    right: "Right half",
+    choose: "Pick two halves",
+    taken: "already on the other half",
+    loadFail: "We couldn't load the pizzas.",
+    off: "Half and half is switched off right now.",
+  },
   address: {
     title: "Where to?",
     street: "Street and house number",
@@ -384,6 +414,18 @@ const it: typeof pl = {
     loadFail: "Non siamo riusciti a caricare il carrello.",
   },
   suggest: { title: "Qualcos'altro?" },
+  half: {
+    title: "Metà e metà",
+    rule: "Due gusti, una pizza. Paghi la metà più cara.",
+    teaser: "Due gusti su una pizza sola. Componi la tua.",
+    withOther: "Metà e metà con un'altra pizza",
+    left: "Metà sinistra",
+    right: "Metà destra",
+    choose: "Scegli due metà",
+    taken: "è già sull'altra metà",
+    loadFail: "Non siamo riusciti a caricare le pizze.",
+    off: "Per ora la metà e metà non è disponibile.",
+  },
   address: {
     title: "Dove ti portiamo l'ordine?",
     street: "Via e numero civico",

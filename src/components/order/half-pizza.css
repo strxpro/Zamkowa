@@ -1,0 +1,101 @@
+/* A pizza of two halves (components/order/half-pizza.tsx). Colours are theme tokens only. The clip
+   that makes a half never moves: what slides behind it is a whole picture, on a transform. */
+
+.half-pizza {
+  --cut: 2.4%; /* the knife's width, of the picture's width */
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+
+/* one half: a window as wide as half the picture and open above and below, so a half that slides
+   along the cut comes from outside the picture (the place that holds it decides how far it shows) */
+.half-pizza-side {
+  position: absolute;
+  inset: 0;
+}
+.half-pizza-side[data-side="left"] {
+  clip-path: inset(-130% calc(50% + var(--cut) / 2) -130% -8%);
+}
+.half-pizza-side[data-side="right"] {
+  clip-path: inset(-130% -8% -130% calc(50% + var(--cut) / 2));
+}
+
+.half-pizza-pic {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+/* the cheap dish shadow (globals.css .dish-shadow), per half: it travels with its half */
+.half-pizza-pic::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(40 10 12 / 0.3) 62%, transparent);
+  transform: translate(4%, 8%);
+}
+.half-pizza-pic > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* a half nobody has chosen yet: the outline of the pizza that will lie there */
+.half-pizza-empty,
+.half-pizza-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.half-pizza-empty {
+  color: var(--fg);
+}
+/* the half that is being filled: an arc along its crust */
+.half-pizza-ring {
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-soft);
+}
+.half-pizza-ring[data-on] {
+  opacity: 1;
+}
+
+/* each half is a button when the picture is a control */
+.half-pizza-tap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  border-radius: 999px 0 0 999px;
+  -webkit-tap-highlight-color: transparent;
+}
+.half-pizza-tap[data-side="left"] {
+  left: 0;
+}
+.half-pizza-tap[data-side="right"] {
+  right: 0;
+  border-radius: 0 999px 999px 0;
+}
+.half-pizza-plus {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.half-pizza-tap[data-side="left"] .half-pizza-plus {
+  left: 54%;
+}
+.half-pizza-tap[data-side="right"] .half-pizza-plus {
+  left: 46%;
+}

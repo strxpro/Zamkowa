@@ -289,14 +289,18 @@ textarea {
 }
 
 /* ───────────────────────── typography ─────────────────────────
-   Headlines are a soft serif in sentence case, tight and large, and roman: italic (<em>, .display-italic)
-   is kept for the few places that ask for it. Small labels (.eyebrow) are the sans in spaced capitals. */
+   Headlines are a soft, heavy serif in sentence case: round corners, thick even strokes, no hairlines
+   (Fraunces with SOFT at its maximum and a low optical size, whatever the size on screen: the letter
+   widths stay the same in em, which lib/fit.ts counts on). They are roman: italic (<em>,
+   .display-italic) is kept for the few places that ask for it. Small labels (.eyebrow) are the sans
+   in spaced capitals. */
 .display {
   font-family: var(--font-display);
-  font-weight: 560;
-  font-optical-sizing: auto;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  font-weight: 640;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 60, "SOFT" 100;
+  letter-spacing: -0.03em;
+  line-height: 1;
   text-wrap: balance;
   font-variant-numeric: lining-nums;
 }
@@ -306,9 +310,10 @@ textarea {
 .script {
   font-family: var(--font-display);
   font-style: italic;
-  font-weight: 420;
-  font-optical-sizing: auto;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 60, "SOFT" 100;
+  letter-spacing: -0.025em;
   text-transform: none;
 }
 /* hovering a headline puts weight on its letters */
@@ -317,42 +322,31 @@ textarea {
 }
 @media (hover: hover) {
   .display-morph:hover {
-    font-weight: 700;
+    font-weight: 800;
   }
 }
-/* big headlines always use the display cut of the face (its largest optical size): finer joins, and
-   letter widths that stay the same in em at every size, which lib/fit.ts counts on */
-.t-hero,
-.t-1,
-.t-2,
-.hero-title {
-  font-variation-settings: "opsz" 144;
-  /* the display cut has a narrow space; tight tracking would close it */
-  word-spacing: 0.07em;
-}
 .t-hero {
-  font-size: clamp(3.4rem, 15.5vw, 11.5rem);
-  line-height: 0.9;
-  letter-spacing: -0.045em;
-}
-.t-1 {
-  font-size: clamp(3rem, 1.6rem + 6.2vw, 6.6rem);
-  line-height: 0.94;
+  font-size: clamp(3.2rem, 14.5vw, 11rem);
+  line-height: 0.92;
   letter-spacing: -0.04em;
 }
+.t-1 {
+  font-size: clamp(2.8rem, 1.5rem + 5.8vw, 6.2rem);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
 .t-2 {
-  font-size: clamp(2.3rem, 1.45rem + 3.6vw, 4.2rem);
+  font-size: clamp(2.15rem, 1.4rem + 3.3vw, 3.9rem);
 }
 .t-3 {
-  font-size: clamp(1.5rem, 3.4vw, 2.4rem);
-  line-height: 1.04;
-  letter-spacing: -0.028em;
+  font-size: clamp(1.45rem, 3.2vw, 2.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.022em;
 }
 .t-4 {
-  font-size: clamp(1.22rem, 2.1vw, 1.55rem);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  line-height: 1.14;
+  letter-spacing: -0.015em;
 }
 /* a category heading on the menu card shares its row with the dish picture: it is as big as its
    widest word allows there (--fit in em, components/menu/view.tsx), never bigger than .t-1 */
@@ -368,8 +362,6 @@ textarea {
 }
 .fit-line {
   font-size: clamp(1.9rem, 9.4vw, var(--fit-max, 5.6rem));
-  font-variation-settings: "opsz" 144;
-  word-spacing: 0.07em;
   white-space: nowrap;
 }
 @supports (width: 1cqw) {
@@ -381,9 +373,7 @@ textarea {
 /* a name set as big as its widest word allows in its box (--fit in em), never bigger than --fit-max */
 .fit-word {
   font-size: clamp(1.25rem, 7vw, var(--fit-max, 2.9rem));
-  font-variation-settings: "opsz" 144;
-  letter-spacing: -0.04em;
-  word-spacing: 0.07em;
+  letter-spacing: -0.035em;
 }
 @supports (width: 1cqw) {
   .fit-word {
@@ -399,7 +389,7 @@ textarea {
 }
 /* lettering painted on a wall or chalked on a board: the same serif, a little heavier */
 .sign {
-  font-weight: 640;
+  font-weight: 700;
 }
 .lead {
   font-size: clamp(1.15rem, 2.1vw, 1.5rem);
@@ -770,117 +760,12 @@ textarea.input {
   box-shadow: inset 0 22px 26px -24px rgb(0 0 0 / 0.5);
 }
 
-/* the first screen: the same red wall after dark and out of focus, with a warm pool where the dish
-   hangs (components/home/hero.tsx). Plain layers, no blending: it must be cheap to paint. */
-.hero-wall {
-  --pool: 78% 42% at 55% 58%;
-  background-color: #2a0d0b;
-  background-image:
-    radial-gradient(var(--pool), rgb(255 176 112 / 0.36), transparent 72%),
-    linear-gradient(rgb(16 6 7 / 0.6), rgb(16 6 7 / 0.4) 45%, rgb(16 6 7 / 0.8)),
-    url("/media/brick/red-soft.webp");
-  background-size: auto, auto, calc(var(--wall-size) * 1.2) auto;
-}
-/* The poster: --fit is the widest line of the title in em (lib/fit.ts), so the two words fill the
-   column whatever the language. The dish sits on top of their last letters and runs off the edge. */
-.hero {
-  --hero-fs: min(calc((100vw - 2 * var(--pad)) / var(--fit)), 25svh, 9.75rem);
-}
-.hero-title {
-  font-size: var(--hero-fs);
-}
-.hero-stage {
-  position: relative;
-  z-index: 2;
-  flex: 1 1 0;
-  min-height: 9.5rem;
-  margin-top: calc(var(--hero-fs) * -0.19);
-  container-type: size;
-}
-.hero-dish {
-  --dish: min(88vw, 38svh);
-  position: absolute;
-  top: 0;
-  left: calc(54% - var(--dish) / 2);
-  width: var(--dish);
-  height: var(--dish);
-}
-@supports (width: 1cqh) {
-  .hero-dish {
-    --dish: min(100cqh, 116vw);
-  }
-}
-.hero-tag {
-  --tag: 5.4rem;
-  position: absolute;
-  left: max(5%, calc(50% - 50vw + var(--pad)));
-  bottom: 7%;
-  width: var(--tag);
-  height: var(--tag);
-  /* its two lines of text are set in em, so the sticker scales as one piece */
-  font-size: calc(var(--tag) / 5.4);
-}
-@media (max-height: 660px) {
-  .hero-tag {
-    --tag: 4.3rem;
-  }
-}
-@media (min-width: 1024px) {
-  .hero-wall {
-    --pool: 38% 74% at 80% 55%;
-  }
-  .hero {
-    /* the column of the title ends a little inside the dish, whatever the window's shape */
-    --hero-left: calc((100vw - min(100vw, 82rem)) / 2 + var(--pad));
-    --hero-d: min(calc(100svh - var(--header-h) - 2.25rem), 62vw, 64rem);
-    --hero-fs: min(calc((100vw - var(--hero-left) - var(--hero-d) * 0.77) / var(--fit)), calc((100svh - var(--header-h) - 17rem) / 1.72), 27rem);
-  }
-  .hero-stage {
-    position: absolute;
-    inset: var(--header-h) 0 0 0;
-    min-height: 0;
-    margin: 0;
-    container-type: normal;
-    pointer-events: none;
-  }
-  .hero-dish {
-    --dish: var(--hero-d);
-    top: calc(50% - var(--dish) / 2);
-    left: auto;
-    right: calc(var(--dish) * -0.14);
-    pointer-events: auto;
-  }
-  .hero-tag {
-    --tag: 7.2rem;
-    left: 3%;
-    bottom: 13%;
-  }
-}
-.hero-shadow-round {
-  position: absolute;
-  inset: 3%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.62) 74%, transparent);
-  transform: translate(3.5%, 6%) scale(1.04);
-}
-.hero-shadow-stand {
-  position: absolute;
-  inset: auto 8% 4% 12%;
-  height: 15%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent);
-}
+/* the first screen has its own sheet: components/home/hero.css */
 /* what happens when a page opens. --intro is the time the first page of a visit spends behind the
    preloader (0 otherwise); --d staggers the pieces. */
 @keyframes hero-rise {
   from {
     transform: translateY(0.45em);
-    opacity: 0;
-  }
-}
-@keyframes hero-in {
-  from {
-    transform: scale(0.8) rotate(-26deg);
     opacity: 0;
   }
 }
@@ -891,9 +776,6 @@ textarea.input {
 }
 .hero-rise {
   animation: hero-rise 0.9s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
-}
-.hero-in {
-  animation: hero-in 1.15s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
 }
 .hero-line {
   animation: hero-line 1.05s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
@@ -1373,7 +1255,6 @@ html[data-lite] .animate-float {
   .turn-slow,
   .turn-badge,
   .hero-rise,
-  .hero-in,
   .hero-line {
     animation: none;
   }

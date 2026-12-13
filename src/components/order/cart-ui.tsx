@@ -40,7 +40,7 @@ type State = {
   pending: string[];
   /** the request failed while some lines have no price */
   failed: boolean;
-  /** the sum of the dishes; null until every line has a price */
+  /** the dishes with their packaging, the sum the sheet's way to the till names; null until every line has a price */
   amount: number | null;
   local: LocalCart | null;
 };
@@ -99,7 +99,7 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!cart.ready || hasLocal || !sig) return;
     const ctrl = new AbortController();
-    const body = JSON.stringify({ locale, lines: lines.current.map((l) => ({ itemId: l.itemId, variantId: l.variantId, qty: l.qty })) });
+    const body = JSON.stringify({ locale, lines: lines.current.map((l) => ({ itemId: l.itemId, variantId: l.variantId, halfId: l.halfId, qty: l.qty })) });
     // the first answer is asked for at once; later ones wait until the tapping has stopped
     const id = setTimeout(
       () => {
@@ -136,7 +136,7 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
       hide: () => setOpen(false),
       add: (item, qty = 1) => {
         setHints((h) => (h.has(item.key) ? h : new Map(h).set(item.key, item)));
-        cartAdd(item.itemId, item.variantId, qty);
+        cartAdd(item.itemId, item.variantId, qty, item.halfId);
       },
       retry: () => {
         setFailed(false);
@@ -148,10 +148,10 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
   );
 
   const state = useMemo<State>(() => {
-    if (local) return { open, view: local.view, pending: [], failed: false, amount: local.view.subtotal, local };
+    if (local) return { open, view: local.view, pending: [], failed: false, amount: local.view.subtotal + local.view.packagingFee, local };
     if (!cart.lines.length) return { open, view: EMPTY_VIEW, pending: [], failed: false, amount: 0, local };
     const { view, pending } = priced(cart.lines, server, hints);
-    return { open, view, pending, failed: failed && pending.length > 0, amount: pending.length ? null : view.subtotal, local };
+    return { open, view, pending, failed: failed && pending.length > 0, amount: pending.length ? null : view.subtotal + view.packagingFee, local };
   }, [open, local, cart.lines, server, hints, failed]);
 
   return (

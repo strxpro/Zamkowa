@@ -131,6 +131,8 @@ export type PaymentMethod = "cash" | "card_on_delivery" | "online";
 export type OrderLine = {
   itemId: string;
   variantId?: string;
+  /** half-and-half pizza: the pizza on the other half (same size; `itemId` is the smaller id of the two) */
+  halfId?: string;
   /** snapshot of the Polish name (+ variant) at order time */
   name: string;
   qty: number;
@@ -384,6 +386,8 @@ export type Settings = {
     payments: PaymentMethod[];
     /** last moment an order is accepted, "21:30" */
     lastOrderTime: string;
+    /** half-and-half pizzas can be ordered (missing = yes) */
+    halves?: boolean;
   };
   pickup: { enabled: boolean; prepMin: number };
   reservations: {

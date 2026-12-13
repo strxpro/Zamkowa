@@ -5,7 +5,7 @@
  */
 import { openState } from "@/lib/hours";
 import { packagingOf } from "@/lib/menu";
-import type { DeliveryZone, MenuItem, PaymentMethod, Settings } from "@/lib/types";
+import type { DeliveryZone, MenuItem, MenuVariant, PaymentMethod, Settings } from "@/lib/types";
 import { clamp, haversine, local, toMin, fromMin } from "@/lib/util";
 
 /** The slice of the settings the ordering page needs (nothing secret in it). */
@@ -28,14 +28,15 @@ export const orderSettings = (s: Settings): OrderSettings => ({
 });
 
 export type OrderType = "delivery" | "pickup";
-export type LineIn = { itemId: string; variantId?: string; qty: number; note?: string };
+/** `halfId` makes the line a half-and-half pizza: the pizza on the other half, in the size `variantId` names. */
+export type LineIn = { itemId: string; variantId?: string; halfId?: string; qty: number; note?: string };
 export type QuoteIn = { type: OrderType; lines: LineIn[]; lat?: number | null; lng?: number | null; tip?: number; /** "asap" or a slot "HH:mm" */ when?: string };
 
 /** Machine-readable reasons an order cannot be made; the page translates them (dict order.errors). */
 export const orderErrorCodes = ["paused", "delivery_off", "pickup_off", "closed", "too_late", "empty", "item_gone", "item_unavailable", "no_location", "out_of_zone", "min_order", "bad_time", "bad_payment", "bad_input", "rate_limited", "payment_failed", "server"] as const;
 export type OrderErrorCode = (typeof orderErrorCodes)[number];
 
-export type QuoteLine = { key: string; itemId: string; variantId?: string; /** Polish name + variant: the snapshot stored on the order */ name: string; qty: number; unitPrice: number; packaging: number; note?: string };
+export type QuoteLine = { key: string; itemId: string; variantId?: string; /** a half-and-half: the other pizza */ halfId?: string; /** Polish name + variant: the snapshot stored on the order */ name: string; qty: number; unitPrice: number; packaging: number; note?: string };
 
 export type Slot = { time: string; at: string };
 export type OrderWindow = {
@@ -57,7 +58,7 @@ export type OrderWindow = {
 export type Quote = {
   lines: QuoteLine[];
   /** basket lines that cannot be ordered any more (taken off the menu, sold out) */
-  gone: { key: string; itemId: string; reason: "item_gone" | "item_unavailable" }[];
+  gone: { key: string; itemId: string; halfId?: string; reason: "item_gone" | "item_unavailable" }[];
   subtotal: number;
   packagingFee: number;
   deliveryFee: number;
@@ -76,7 +77,31 @@ export type Quote = {
   problems: OrderErrorCode[];
 };
 
-export const lineKey = (itemId: string, variantId?: string) => (variantId ? `${itemId}:${variantId}` : itemId);
+/**
+ * A basket line's name for itself: "pizza-roma:b", and for a half-and-half "pizza-fungi+pizza-roma:b".
+ * The two pizzas of a half-and-half always stand in one order (the smaller id first), so
+ * "½ A + ½ B" and "½ B + ½ A" are the same line.
+ */
+export const lineKey = (itemId: string, variantId?: string, halfId?: string) => {
+  const id = halfId && halfId !== itemId ? halfPair(itemId, halfId).join("+") : itemId;
+  return variantId ? `${id}:${variantId}` : id;
+};
+export const halfPair = <T extends string | { id: string }>(a: T, b: T): [T, T] => ((typeof a === "string" ? a : a.id) <= (typeof b === "string" ? b : b.id) ? [a, b] : [b, a]);
+
+/* ── half-and-half pizzas ──
+   Two pizzas on one base. The rule, the same in the builder and on the server: both halves in the
+   same size, the price of the dearer half, the higher of the two packaging charges. */
+
+/** Half-and-half pizzas are sold (the owner can switch them off in the panel). */
+export const halvesOn = (s: Pick<OrderSettings, "delivery">) => s.delivery.halves !== false;
+/** A pizza that may be one half: a real pizza with sizes that can be ordered online. */
+export const canHalve = (item: MenuItem | undefined | null): item is MenuItem => !!item && item.categoryId === "pizza" && item.art?.kind === "pizza" && item.orderable && Boolean(item.variants?.length);
+/** What makes two sizes the same size: their Polish label ("ø 40 cm"), whatever the ids are. */
+export const sizeKey = (v: Pick<MenuVariant, "label">) => (v.label.pl ?? "").trim().toLowerCase();
+/** The variant of `item` that is the same size as `like`. */
+export const sameSize = (item: MenuItem, like: MenuVariant) => item.variants?.find((v) => sizeKey(v) === sizeKey(like));
+/** "½ Margharita + ½ Capriciossa ø 40 cm": the Polish snapshot stored on the order. */
+const halfName = (a: MenuItem, b: MenuItem, variant: MenuVariant) => `½ ${a.name.pl || a.name.en || ""} + ½ ${b.name.pl || b.name.en || ""} ${variant.label.pl ?? ""}`.trim();
 
 /** "Prosciutto ø 40 cm", "Zbójnicki — zestaw z frytkami", "Coca-Cola 0,85 l" */
 export function lineName(item: MenuItem, variantId?: string): string {
@@ -143,6 +168,40 @@ export function orderWindow(s: OrderSettings, type: OrderType, at: number = Date
   return out;
 }
 
+/**
+ * One basket line with today's name, price and packaging, or the reason it cannot be ordered.
+ * A half-and-half needs two different pizzas that both come in the asked size; the same pizza on
+ * both halves is just that pizza.
+ */
+function priceLine(l: LineIn, byId: Map<string, MenuItem>, halves: boolean): Omit<QuoteLine, "qty" | "note"> | "item_gone" | "item_unavailable" {
+  const item = byId.get(l.itemId);
+  const hasVariants = Boolean(item?.variants?.length);
+  const variant = hasVariants ? item!.variants!.find((v) => v.id === l.variantId) : undefined;
+  if (!item || !item.orderable || (hasVariants && !variant)) return "item_gone";
+
+  if (!l.halfId || l.halfId === item.id) {
+    if (!item.available) return "item_unavailable";
+    return { key: lineKey(item.id, variant?.id), itemId: item.id, variantId: variant?.id, name: lineName(item, variant?.id), unitPrice: variant?.price ?? item.price, packaging: packagingOf(item, variant?.id) };
+  }
+
+  const other = byId.get(l.halfId);
+  const otherVariant = variant && other ? sameSize(other, variant) : undefined;
+  if (!halves || !variant || !canHalve(item) || !canHalve(other) || !otherVariant) return "item_gone";
+  if (!item.available || !other.available) return "item_unavailable";
+  // one order for the pair, and the size named by the first pizza's own variant
+  const [a, b] = halfPair(item, other);
+  const size = a === item ? variant : otherVariant;
+  return {
+    key: lineKey(a.id, size.id, b.id),
+    itemId: a.id,
+    variantId: size.id,
+    halfId: b.id,
+    name: halfName(a, b, size),
+    unitPrice: Math.max(variant.price, otherVariant.price),
+    packaging: Math.max(packagingOf(item, variant.id), packagingOf(other, otherVariant.id)),
+  };
+}
+
 /** Everything about a basket: lines with today's prices, fees, the zone, the time window, what is wrong. */
 export function computeQuote(input: QuoteIn, s: OrderSettings, items: MenuItem[], at: number = Date.now(), graceMin = 0): Quote {
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -150,26 +209,20 @@ export function computeQuote(input: QuoteIn, s: OrderSettings, items: MenuItem[]
   const gone: Quote["gone"] = [];
 
   for (const l of input.lines) {
-    const item = byId.get(l.itemId);
-    const hasVariants = Boolean(item?.variants?.length);
-    const variant = hasVariants ? item!.variants!.find((v) => v.id === l.variantId) : undefined;
-    const key = lineKey(l.itemId, l.variantId);
-    if (!item || !item.orderable || (hasVariants && !variant)) {
-      gone.push({ key, itemId: l.itemId, reason: "item_gone" });
-      continue;
-    }
-    if (!item.available) {
-      gone.push({ key, itemId: l.itemId, reason: "item_unavailable" });
+    const priced = priceLine(l, byId, halvesOn(s));
+    if (typeof priced === "string") {
+      // a half is reported in the basket's own order (smaller id first), like a priced line
+      const [itemId, halfId] = l.halfId && l.halfId !== l.itemId ? halfPair(l.itemId, l.halfId) : [l.itemId, undefined];
+      gone.push({ key: lineKey(itemId, l.variantId, halfId), itemId, ...(halfId ? { halfId } : {}), reason: priced });
       continue;
     }
     const qty = clamp(Math.round(Number(l.qty) || 0), 1, 30);
-    const variantId = variant?.id;
-    const existing = lines.find((x) => x.key === lineKey(item.id, variantId));
+    const existing = lines.find((x) => x.key === priced.key);
     if (existing) {
       existing.qty = Math.min(30, existing.qty + qty);
       continue;
     }
-    lines.push({ key: lineKey(item.id, variantId), itemId: item.id, variantId, name: lineName(item, variantId), qty, unitPrice: variant?.price ?? item.price, packaging: packagingOf(item, variantId), note: l.note?.trim().slice(0, 140) || undefined });
+    lines.push({ ...priced, qty, note: l.note?.trim().slice(0, 140) || undefined });
   }
 
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0);

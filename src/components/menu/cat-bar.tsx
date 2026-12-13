@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
+import { render } from "@/lib/photos";
 import { getImageProps } from "next/image";
 
 export type Cat = { id: string; name: string; count: number; /** picture of the category (a cut-out) */ src?: string };
@@ -15,7 +16,7 @@ export function CatPic({ src, size = 56 }: { src?: string; size?: number }) {
         <Icon name="utensils" size={Math.round(size * 0.42)} />
       </span>
     );
-  const { props } = getImageProps({ src, alt: "", width: size * 2, height: size * 2, sizes: `${size}px` });
+  const { props } = getImageProps({ src: render(src), alt: "", width: size * 2, height: size * 2, sizes: `${size}px` });
   return <img {...props} alt="" loading="lazy" decoding="async" className="shrink-0 object-contain" style={{ width: size, height: size }} />;
 }
 

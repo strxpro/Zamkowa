@@ -206,6 +206,8 @@ export type DeliveryInput = {
   pickupPrepMin: number;
   /** grosze; 0 = never free */
   freeFrom: number;
+  /** half-and-half pizzas can be ordered */
+  halves: boolean;
   zones: { id?: string; name: string; radiusKm: number; fee: number; minOrder: number; etaMin: number }[];
 };
 
@@ -218,6 +220,7 @@ const deliverySchema = z.object({
   pickupEnabled: z.boolean(),
   pickupPrepMin: minutes("Czas przygotowania odbioru", 5),
   freeFrom: grosze("Darmowa dostawa"),
+  halves: z.boolean(),
   zones: z
     .array(
       z.object({
@@ -256,6 +259,7 @@ export async function saveDelivery(raw: DeliveryInput): Promise<Result> {
     s.delivery.lastOrderTime = v.lastOrderTime;
     s.delivery.prepMin = v.prepMin;
     s.delivery.freeFrom = v.freeFrom;
+    s.delivery.halves = v.halves;
     s.delivery.zones = zones;
     s.pickup = { ...s.pickup, enabled: v.pickupEnabled, prepMin: v.pickupPrepMin };
   });

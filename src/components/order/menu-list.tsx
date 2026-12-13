@@ -7,10 +7,12 @@
 import { LayoutGroup } from "motion/react";
 import { useI18n } from "@/components/i18n";
 import { CatBar, useActiveCat, type Cat } from "@/components/menu/cat-bar";
+import { sizeLabel } from "@/lib/menu";
 import type { MenuItem, MenuVariant } from "@/lib/types";
 import { AddButton } from "./add-button";
 import { LineThumb } from "./basket";
 import { useAddToCart } from "./cart-ui";
+import { HalfTeaser } from "./half-teaser";
 
 export type MenuGroup = { id: string; name: string; items: MenuItem[] };
 
@@ -34,7 +36,9 @@ export function MenuList({ groups, locked }: { groups: MenuGroup[]; /** nothing 
           <h3 id={`${anchor(g.id)}-h`} className="display t-3">
             {g.name}
           </h3>
-          <ul className="mt-2">
+          {/* a pizza of two halves is ordered from here too */}
+          {g.id === "pizza" && !locked && <HalfTeaser items={g.items} look="row" className="mt-2" />}
+          <ul className={g.id === "pizza" && !locked ? "" : "mt-2"}>
             {g.items.map((item) => (
               <Row key={item.id} item={item} locked={locked} />
             ))}
@@ -77,9 +81,9 @@ function Row({ item, locked }: { item: MenuItem; locked?: boolean }) {
 
 /** "ø 30 cm · 32 zł (+)" → "(−) 2 (+) ø 30 cm · 32 zł": the shared add button in its stepper look. */
 function AddPill({ item, variant, locked }: { item: MenuItem; variant?: MenuVariant; locked?: boolean }) {
-  const { t, money } = useI18n();
+  const { t, money, locale } = useI18n();
   const add = useAddToCart();
-  const label = variant ? t(variant.label) : item.size;
+  const label = sizeLabel(item, variant, locale);
   const price = variant?.price ?? item.price;
 
   if (locked)

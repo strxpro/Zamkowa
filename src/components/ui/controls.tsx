@@ -4,21 +4,21 @@ import { useId, type ReactNode } from "react";
 import { Icon } from "./icon";
 
 /** − 2 + quantity stepper; the number rolls when it changes. */
-export function Stepper({ value, onChange, min = 0, max = 99, size = "md" }: { value: number; onChange: (v: number) => void; min?: number; max?: number; size?: "sm" | "md" }) {
+export function Stepper({ value, onChange, min = 0, max = 99, size = "md", labels }: { value: number; onChange: (v: number) => void; min?: number; max?: number; size?: "sm" | "md"; /** what the two buttons are called for screen readers ("Mniej: Margharita ø 30 cm") */ labels?: { less: string; more: string } }) {
   const s = size === "sm" ? "size-9" : "size-11";
   return (
     <div className="inline-flex items-center gap-1 rounded-full bg-fg/8 p-1">
-      <button type="button" aria-label="−" disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} className={`grid ${s} place-items-center rounded-full bg-card transition active:scale-90 disabled:opacity-40`}>
+      <button type="button" aria-label={labels?.less ?? "−"} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} className={`grid ${s} place-items-center rounded-full bg-card transition active:scale-90 disabled:opacity-40`}>
         <Icon name="minus" size={18} />
       </button>
-      <span className="tnum relative grid h-8 w-8 place-items-center overflow-hidden font-semibold">
+      <span className="tnum relative grid h-8 w-8 place-items-center overflow-hidden font-semibold" aria-live={labels ? "polite" : undefined}>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={value} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
             {value}
           </motion.span>
         </AnimatePresence>
       </span>
-      <button type="button" aria-label="+" disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} className={`grid ${s} place-items-center rounded-full bg-accent text-on-accent transition active:scale-90 disabled:opacity-40`}>
+      <button type="button" aria-label={labels?.more ?? "+"} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} className={`grid ${s} place-items-center rounded-full bg-accent text-on-accent transition active:scale-90 disabled:opacity-40`}>
         <Icon name="plus" size={18} />
       </button>
     </div>

@@ -26,6 +26,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { Icon } from "@/components/ui/icon";
 import { partSrc, type DishParts, type PizzaLayer } from "@/lib/parts";
+import { render } from "@/lib/photos";
 
 /* ───────────────────────── geometry of the exploded pizza ───────────────────────── */
 
@@ -55,8 +56,11 @@ const MOST = 0.84;
 /** px: names are left out when layers come closer than this (names of parts that float at one height are pushed NAME_PITCH apart instead); the gap between dish and names; kept free at the screen edge and under the close button */
 const MIN_PITCH = 15;
 const NAME_PITCH = 18;
-/** px: the height of a name's line of text (0.8rem × 1.15) */
-const TAG_LINE = 14.72;
+/** a name may stand this far above its part (in picture widths) when the names below push it up: further than that and the names are left out */
+const FAR = 0.16;
+/** px: the height of a name's line of text (0.8125rem × 1.15); the least width a name is broken into lines for */
+const TAG_LINE = 14.95;
+const TAG_LEAST = 88;
 const LEAD = 12;
 const EDGE = 12;
 const CLEAR = 72;
@@ -473,7 +477,63 @@ function pizzaRig(dom: PizzaDom): Rig {
 
 type StackDom = { box: HTMLElement; /** the shadow on the card */ under: HTMLElement | null; /** the shadow on the table, alone */ ground: HTMLElement; /** the dish as one picture */ whole: HTMLElement; /** what holds the parts: unseen while the whole picture is all there is */ stack: HTMLElement; layers: HTMLElement[]; tags: HTMLElement[] };
 /** the exploded pose, in px of the picture box: how big the dish is, how far it moves aside and down, how far two levels part, where the names stand */
-type StackPose = { w: number; scale: number; x: number; sink: number; gap: number; tags: boolean; tagX: number; pad: number; /** px: the distance a name keeps from the one below, when their parts float closer than that */ room: number };
+type StackPose = { w: number; scale: number; x: number; sink: number; gap: number; tags: boolean; tagX: number; pad: number; /** px, per name: the distance the name above it keeps from it, when their parts float closer than that */ rooms: number[] };
+
+/** How the names are set: the widest of them, the height of each one's text, the width of each one that was broken into lines (null: one line), the width each takes on one line. */
+type Names = { w: number; hs: number[]; ws: (number | null)[]; full: number[] };
+
+/** Sets the names as `ws` says and measures them (the text alone, without the padding above and under it). `full` is known when they were measured on one line before. */
+function setNames(tags: HTMLElement[], ws: (number | null)[], full?: number[]): Names {
+  tags.forEach((el, k) => {
+    const w = ws[k] ?? null;
+    el.style.whiteSpace = w === null ? "" : "normal";
+    el.style.width = w === null ? "" : `${w}px`;
+    el.style.borderRadius = w === null ? "" : "0.8rem";
+    el.style.paddingBlock = "0px";
+  });
+  const out: Names = { w: 0, hs: [], ws, full: full ?? [] };
+  for (const el of tags) {
+    out.w = Math.max(out.w, el.offsetWidth);
+    out.hs.push(el.offsetHeight);
+    if (!full) out.full.push(el.offsetWidth);
+  }
+  for (const el of tags) el.style.paddingBlock = "";
+  return out;
+}
+
+/**
+ * The names for `most` px of width: each on one line when that fits; otherwise the long ones go onto
+ * two lines (three at most), each as narrow as its lines allow, so a long name ("salsa di yogurt e
+ * mirtilli rossi") still stands beside a small dish on a narrow phone. A name that cannot be made to
+ * fit stays as wide as it is: the caller then leaves the names out.
+ */
+function fitNames(tags: HTMLElement[], most: number): Names {
+  const none = tags.map(() => null);
+  const flat = setNames(tags, none);
+  if (flat.w <= most || most < TAG_LEAST) return flat;
+  const natural = flat.full;
+  const ws: (number | null)[] = [...none];
+  tags.forEach((el, k) => {
+    if (natural[k] <= most) return;
+    el.style.whiteSpace = "normal";
+    el.style.paddingBlock = "0px";
+    for (const lines of [2, 3]) {
+      // from an even split of the text upwards, until it takes no more than that many lines
+      for (let w = Math.max(TAG_LEAST, Math.ceil(natural[k] / lines) + 6); w <= most; w += 6) {
+        el.style.width = `${w}px`;
+        if (el.offsetHeight <= lines * TAG_LINE + 1 && el.scrollWidth <= el.clientWidth) {
+          ws[k] = w;
+          break;
+        }
+      }
+      if (ws[k] !== null) break;
+    }
+    el.style.width = "";
+    el.style.whiteSpace = "";
+    el.style.paddingBlock = "";
+  });
+  return setNames(tags, ws, natural);
+}
 
 /**
  * Fits the dish and its names into what is free on screen. The dish shrinks towards its foot and
@@ -488,7 +548,6 @@ function fitStack(dom: StackDom, parts: DishParts, named: number[]): StackPose {
   const rect = dom.box.getBoundingClientRect();
   const vw = document.documentElement.clientWidth;
   const [l, t, r, b] = parts.box;
-  const tagW = dom.tags.reduce((m, el) => Math.max(m, el.offsetWidth), 0);
   const wide = (r - l) * w;
   // the highest a part may get (px from the top of the box, mostly above it), the height that leaves above the foot, how far the foot may sink
   const ceil = Math.min(t * w, HEAD - rect.top);
@@ -501,6 +560,9 @@ function fitStack(dom: StackDom, parts: DishParts, named: number[]): StackPose {
   const lay = (tags: boolean, narrow: boolean) => {
     const right = vw - (narrow ? BUTTON : EDGE);
     const room = Math.min(right - EDGE, 640);
+    // the names get what the dish leaves at its smallest; long ones are broken into lines for that
+    const names = tags ? fitNames(dom.tags, Math.floor(room - LEAD - LEAST * wide)) : null;
+    const tagW = names ? names.w : 0;
     const big = Math.min(MOST, tags ? (room - LEAD - tagW) / wide : MOST);
     const sink = clamp(big * w * reach - tall, 0, low);
     const scale = clamp(Math.min(big, (tall + sink) / (w * reach)), LEAST, MOST);
@@ -510,27 +572,49 @@ function fitStack(dom: StackDom, parts: DishParts, named: number[]): StackPose {
     const total = scale * wide + (tags ? LEAD + tagW : 0);
     const left = clamp(rect.left + w / 2 - total / 2, EDGE, Math.max(EDGE, right - total));
     const at = (y: number, level: number) => b * w + sink - scale * (b - y) * w - level * gap;
-    return { tags, scale, sink, gap, left, fits: big >= LEAST, top: parts.layers.reduce((m, p) => Math.min(m, at(p.box[1], p.level)), w), /* a name stands beside the middle of its part */ ys: named.map((i) => at((parts.layers[i].box[1] + parts.layers[i].box[3]) / 2, parts.layers[i].level)) };
+    return { tags, narrow, names, tagW, scale, sink, gap, left, fits: big >= LEAST - 0.001, top: parts.layers.reduce((m, p) => Math.min(m, at(p.box[1], p.level)), w), /* a name stands beside the middle of its part */ ys: named.map((i) => at((parts.layers[i].box[1] + parts.layers[i].box[3]) / 2, parts.layers[i].level)) };
   };
   const place = (tags: boolean) => {
     const f = lay(tags, false);
     return rect.top + f.top - (tags ? TAG_LINE : 0) < CLEAR ? lay(tags, true) : f;
   };
 
-  let f = place(tagW > 0);
+  let f = place(dom.tags.length > 0);
   let pitch = 2 * MIN_PITCH;
-  if (f.tags) {
-    // names keep their order and a line's distance: parts that float at one height push their names apart (stackRig does that while it draws)
-    const ys = [...f.ys];
-    for (let k = 1; k < ys.length; k++) ys[k] = Math.min(ys[k], ys[k - 1] - NAME_PITCH);
-    for (let k = 1; k < ys.length; k++) pitch = Math.min(pitch, ys[k - 1] - ys[k]);
+  if (f.tags && f.names) {
+    // names keep their order and a line's distance: parts that float at one height push their names apart (stackRig does that while it draws);
+    // a name of two lines takes a line more of that distance, half of it on either side
+    const settle = (hs: number[]) => {
+      const ys = [...f.ys];
+      for (let k = 1; k < ys.length; k++) ys[k] = Math.min(ys[k], ys[k - 1] - NAME_PITCH - ((hs[k - 1] + hs[k]) / 2 - TAG_LINE));
+      return ys;
+    };
+    let set = f.names;
+    if (f.narrow && set.ws.some((x) => x !== null)) {
+      // only the names up beside the close button have to stay left of it: one that stands under it and was
+      // broken for its sake goes back onto one line (the names above come down by that, never up)
+      const at = settle(set.hs);
+      const long = vw - EDGE - (f.left + f.scale * wide + LEAD);
+      const ws = set.ws.map((x, k) => (x !== null && set.full[k] <= long && rect.top + at[k] - set.hs[k] / 2 - 4 >= CLEAR ? null : x));
+      if (ws.some((x, k) => x !== set.ws[k])) {
+        set = setNames(dom.tags, ws, set.full);
+        f = { ...f, names: set };
+      }
+    }
+    const hs = set.hs;
+    const more = (k: number) => (hs[k - 1] + hs[k]) / 2 - TAG_LINE;
+    const ys = settle(hs);
+    for (let k = 1; k < ys.length; k++) pitch = Math.min(pitch, ys[k - 1] - ys[k] - more(k));
     const pushed = ys.reduce((m, y, k) => Math.min(m, y - f.ys[k]), 0);
+    const last = ys.length - 1;
     // no names when there is no width for them, when the parts hardly part, or when a name would stand far from its part or leave the screen
-    if (!f.fits || f.gap < 8 || rect.top + ys[ys.length - 1] - TAG_LINE < EDGE || pushed < -0.12 * w) f = place(false);
+    if (!f.fits || f.gap < 8 || rect.top + ys[last] - TAG_LINE - (hs[last] - TAG_LINE) / 2 < EDGE || pushed < -FAR * w) f = place(false);
   }
+  // the names stay as the chosen layout set them (a try for another width may have set them differently)
+  const names = f.tags && f.names ? setNames(dom.tags, f.names.ws) : setNames(dom.tags, dom.tags.map(() => null));
   // a name is as high as fits between its neighbours at the end of the burst, where the slow motion begins
   const pad = clamp((BURST * pitch - TAG_LINE - 1) / 2, 1, 3.2);
-  return { w, scale: f.scale, sink: f.sink, gap: f.gap, tags: f.tags, x: f.left + (f.scale * wide) / 2 - (rect.left + ((l + r) / 2) * w), tagX: f.left + f.scale * wide + LEAD - rect.left, pad, room: TAG_LINE + 2 * pad + 1 };
+  return { w, scale: f.scale, sink: f.sink, gap: f.gap, tags: f.tags, x: f.left + (f.scale * wide) / 2 - (rect.left + ((l + r) / 2) * w), tagX: f.left + f.scale * wide + LEAD - rect.left, pad, rooms: names.hs.map((h, k) => (h + (names.hs[k + 1] ?? h)) / 2 + 2 * pad + 1) };
 }
 
 function stackRig(dom: StackDom, parts: DishParts, named: number[]): Rig {
@@ -555,7 +639,12 @@ function stackRig(dom: StackDom, parts: DishParts, named: number[]): Rig {
         el.style.transform = "";
         el.style.opacity = "";
       }
-      for (const el of dom.tags) el.style.paddingBlock = "";
+      for (const el of dom.tags) {
+        el.style.paddingBlock = "";
+        el.style.whiteSpace = "";
+        el.style.width = "";
+        el.style.borderRadius = "";
+      }
     },
     draw(shot) {
       if (!pose) return;
@@ -584,7 +673,7 @@ function stackRig(dom: StackDom, parts: DishParts, named: number[]): Rig {
         const part = parts.layers[named[k]];
         const a = ramp(shot.gaps[Math.min(levels - 1, Math.max(1, part.level))], NAMED[0], NAMED[1]) * ramp(e, 0.5, 0.85);
         const ty = Math.min(floor, b * p.w + y - sy * (b - (part.box[1] + part.box[3]) / 2) * p.w - zs[part.level]);
-        floor = ty - p.room * a;
+        floor = ty - p.rooms[k] * a;
         dom.tags[k].style.transform = `translate3d(${Math.round((p.tagX + (1 - a) * 12) * px) / px}px,${Math.round(ty * px) / px}px,0) translateY(-50%)`;
         dom.tags[k].style.opacity = String(n4(a));
       }
@@ -597,9 +686,9 @@ function stackRig(dom: StackDom, parts: DishParts, named: number[]): Rig {
 /** how long the dish stays apart: longer when there are more names to read, shorter when nobody asked */
 const holdFor = (n: number, auto: boolean) => (auto ? 1000 + 130 * n : 1500 + 260 * n);
 
-const pic = (src: string, sizes: string) => getImageProps({ src, alt: "", width: 900, height: 900, sizes }).props;
+const pic = (src: string, sizes: string) => getImageProps({ src: render(src), alt: "", width: 900, height: 900, sizes }).props;
 const FILL = "absolute inset-0 h-full w-full object-contain";
-const TAG = "absolute left-0 top-0 whitespace-nowrap rounded-full bg-ink px-2.5 py-[0.2rem] text-[0.8rem] font-semibold leading-[1.15] text-paper opacity-0";
+const TAG = "absolute left-0 top-0 whitespace-nowrap rounded-full bg-ink px-2.5 py-[0.2rem] text-[0.8125rem] font-semibold leading-[1.15] text-paper opacity-0 [text-wrap:balance]";
 const decoded = (im: HTMLImageElement) => im.decode().then(() => true, () => false);
 
 /**

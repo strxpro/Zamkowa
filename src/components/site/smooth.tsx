@@ -11,10 +11,14 @@ import { useLive } from "@/lib/use-live";
 export function SmoothScroll() {
   const pathname = usePathname();
 
-  // an old or small phone: mark the page "lite", CSS then stops the decorative loops
+  // an old or small phone: mark the page "lite", CSS then stops the decorative loops.
+  // Little memory decides (Android reports it); the number of cores alone only when it is two or
+  // fewer, because Safari reports a low, rounded number on fast iPhones too.
   useEffect(() => {
     const nav = navigator as Navigator & { deviceMemory?: number };
-    if ((nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4)) document.documentElement.dataset.lite = "";
+    const cores = nav.hardwareConcurrency || 8;
+    const memory = nav.deviceMemory;
+    if (cores <= 2 || (memory !== undefined && (memory <= 2 || (memory <= 4 && cores <= 4)))) document.documentElement.dataset.lite = "";
   }, []);
 
   // the intro has played (see Preloader): later pages of this visit open without the wait

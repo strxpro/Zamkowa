@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { AddButton } from "@/components/order/add-button";
 import { useAddToCart } from "@/components/order/cart-ui";
+import { HalfTeaser } from "@/components/order/half-teaser";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
 import { lineEm } from "@/lib/fit";
-import { priceOf } from "@/lib/menu";
+import { priceOf, sizeLabel } from "@/lib/menu";
 import type { MenuItem } from "@/lib/types";
 import { CatBar, CatGrid, CatPic, useActiveCat, type Cat } from "./cat-bar";
 import { DishZoom, type Zoomed } from "./dish-zoom";
@@ -17,7 +18,7 @@ export type MenuGroup = { id: string; name: string; note?: string; /** picture o
 const ease = [0.16, 1, 0.3, 1] as const;
 
 /** the widest word of a heading in em: the heading is sized so that this word fits beside the picture */
-const wordEm = (name: string) => Math.max(...name.split(/[ \n\t]+/).map((w) => lineEm(w, false, -0.04) * 1.04)).toFixed(3);
+const wordEm = (name: string) => Math.max(...name.split(/[ \n\t]+/).map((w) => lineEm(w, false, -0.035) * 1.04)).toFixed(3);
 /** lower-case, no diacritics, plain spaces: "Sałatka" matches "salatka", and a tied "z burratą" matches as typed */
 const plain = (s: string) =>
   s
@@ -127,6 +128,8 @@ export function MenuView({ groups, pickId }: { groups: MenuGroup[]; pickId?: str
                       </motion.div>
                     )}
                   </header>
+                  {/* the pizza card also offers a pizza of two halves (shows nothing when that is switched off) */}
+                  {g.id === "pizza" && <HalfTeaser items={g.items} look="card" className="mt-5" />}
                   {asTiles(g) ? (
                     <ul className="mt-6 grid grid-cols-2 gap-x-2.5 gap-y-9 max-[349px]:grid-cols-1 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
                       {g.items.map((item, i) => (
@@ -221,7 +224,7 @@ function Tile({ item, i, pick, big = false, onAdd, onZoom }: { item: MenuItem; i
  * `quiet` leaves out "on site only" when the whole card already says so.
  */
 function Line({ item, pick, onAdd, onZoom, quiet = false }: { item: MenuItem; pick: boolean; onAdd: Add; onZoom: Zoom; quiet?: boolean }) {
-  const { d, t, money } = useI18n();
+  const { d, t, money, locale } = useI18n();
   const desc = t(item.description);
   const pic = !!(item.image || item.photo);
   const printed = item.available && !item.orderable;
@@ -249,7 +252,7 @@ function Line({ item, pick, onAdd, onZoom, quiet = false }: { item: MenuItem; pi
             {printed && (
               <p className="tnum shrink-0 text-right font-semibold leading-snug">
                 {(item.variants?.length ? item.variants : [undefined]).map((v) => {
-                  const label = v ? t(v.label) : item.size;
+                  const label = sizeLabel(item, v, locale);
                   return (
                     <span key={v?.id ?? "one"} className="block whitespace-nowrap">
                       {label && <span className="font-medium text-muted">{label} · </span>}
@@ -276,12 +279,12 @@ function Line({ item, pick, onAdd, onZoom, quiet = false }: { item: MenuItem; pi
 
 /** The price of each size as a button that drops the dish into the basket. */
 function Prices({ item, onAdd, full = false }: { item: MenuItem; onAdd: Add; full?: boolean }) {
-  const { d, t, money } = useI18n();
+  const { d, t, money, locale } = useI18n();
   if (!item.available) return <span className="chip justify-self-start">{d.common.unavailable}</span>;
   return (
     <>
       {(item.variants?.length ? item.variants : [undefined]).map((v) => {
-        const label = v ? t(v.label) : item.size;
+        const label = sizeLabel(item, v, locale);
         return <AddButton key={v?.id ?? "one"} look="price" full={full} itemId={item.id} variantId={v?.id} name={`${t(item.name)}${label ? ` ${label}` : ""}`} label={label} price={money(priceOf(item, v?.id))} onAdd={() => onAdd(item, v?.id)} />;
       })}
     </>

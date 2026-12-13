@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Daily, type DayPick } from "@/components/home/daily";
-import { Hero, type HeroSlide } from "@/components/home/hero";
+import { Hero, type HeroPizza } from "@/components/home/hero";
 import { Layers } from "@/components/home/layers";
 import { MenuBoard, type BoardRow } from "@/components/home/board";
 import { Gallery } from "@/components/home/gallery";
@@ -17,13 +17,15 @@ import { getDict } from "@/lib/dict";
 import { week } from "@/lib/hours";
 import { isLocale, t as l10n } from "@/lib/i18n";
 import { byOrder, dailyPick, priceOf } from "@/lib/menu";
-import { categoryPhoto, GALLERY } from "@/lib/photos";
+import { GALLERY } from "@/lib/photos";
 import { publishedReviews, reviewStats, toPublic } from "@/lib/reviews";
 import { addDays, local, prettyPhone, telHref } from "@/lib/util";
 
 const INTERIOR = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/media/interior/0${n}.webp`);
 /** categories that get a big row on the home page; the rest are listed as chips under them */
 const BIG = 6;
+/** the pizzas of the first screen, in the order they come: each has a big render in public/media/3d/hero/ */
+const HERO = ["prosciutto", "kapitanska", "verde", "pepperoni", "mozzarella", "vegetarian", "margherita", "capricciosa"];
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -51,18 +53,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const typical = (list: typeof items) => list.map((i) => priceOf(i)).sort((a, b) => a - b)[Math.floor(list.length / 2)];
   const top = Math.max(0, ...cats.map((x) => typical(x.list)));
   const main = cats.filter((x) => typical(x.list) * 2 >= top).slice(0, BIG);
-  const dayNo = Math.floor(Date.parse(`${now.date}T12:00:00Z`) / 86400000);
   // the board shows the 3D picture of one dish of the category: every picture in a list is a render
   const rows: BoardRow[] = main.map(({ c, list }) => ({ id: c.id, name: l10n(c.name, locale), count: list.length, price: Math.min(...list.map((i) => priceOf(i))), src: (list.find((i) => i.featured && i.image) ?? list.find((i) => i.image))?.image }));
   const more = cats.filter((x) => !main.includes(x)).map(({ c }) => ({ id: c.id, name: l10n(c.name, locale) }));
 
-  // the first screen: one cut-out photo per main category; the pizza is a different one every day
-  const slides: HeroSlide[] = main
-    .flatMap(({ c, list }) => {
-      const photo = categoryPhoto(c.id, dayNo);
-      return photo ? [{ id: c.id, name: l10n(c.name, locale), price: Math.min(...list.map((i) => priceOf(i))), src: photo.cut, flat: photo.flat }] : [];
-    })
-    .slice(0, 4);
+  // the first screen: a pizza made of two halves of these, swapped as the guest watches
+  const heroPizzas: HeroPizza[] = HERO.flatMap((slug) => {
+    const item = items.find((i) => i.image === `/media/3d/pizza/${slug}.webp` && i.available && i.orderable && i.variants?.length);
+    return item ? [{ id: item.id, name: l10n(item.name, locale), price: priceOf(item), src: `/media/3d/hero/${slug}.webp` }] : [];
+  });
 
   const pizzas = items.filter((i) => i.categoryId === "pizza" && i.available).length;
   const stats = reviewStats(reviews);
@@ -72,7 +71,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   return (
     <>
-      <Hero slides={slides} />
+      <Hero pizzas={heroPizzas} />
       <Ticker lastOrder={settings.delivery.lastOrderTime} />
       {days.length > 0 && <Daily days={days} />}
       <MenuBoard rows={rows} more={more} />

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getImageProps } from "next/image";
 import { partSrc, pizzaStack } from "@/lib/parts";
-import { isCutout } from "@/lib/photos";
+import { isCutout, render } from "@/lib/photos";
 import type { DishArt as Art, MenuItem } from "@/lib/types";
 
 type Rng = () => number;
@@ -539,7 +539,7 @@ export function DishThumb({ item, size, className = "", eager = false, sizes, vi
   // our own files go through the image optimizer (a 900 px render is not sent to an 80 px thumbnail);
   // anything else (an absolute URL from external storage) is used as it is
   const local = src.startsWith("/media/") || src.startsWith("/uploads/");
-  const opt = local ? getImageProps({ src, alt: "", width: 900, height: 900, sizes: sizes ?? (size ? `${size}px` : "(max-width: 768px) 60vw, 480px") }).props : null;
+  const opt = local ? getImageProps({ src: render(src), alt: "", width: 900, height: 900, sizes: sizes ?? (size ? `${size}px` : "(max-width: 768px) 60vw, 480px") }).props : null;
   const plate = !isCutout(src);
   return (
     // eslint-disable-next-line @next/next/no-img-element

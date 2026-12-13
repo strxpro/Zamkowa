@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-13T12:49:57",
- "count": 202,
- "total_bytes": 6827536,
+ "generated": "2026-12-13T14:10:05",
+ "count": 224,
+ "total_bytes": 8220512,
  "files": [
   {
    "file": "beer.webp",
@@ -13,31 +13,31 @@
    "file": "burger/chicken.webp",
    "width": 900,
    "height": 900,
-   "bytes": 48756
+   "bytes": 61094
   },
   {
    "file": "burger/spicy.webp",
    "width": 900,
    "height": 900,
-   "bytes": 54918
+   "bytes": 63064
   },
   {
    "file": "burger/vege.webp",
    "width": 900,
    "height": 900,
-   "bytes": 51664
+   "bytes": 56818
   },
   {
    "file": "burger/wolowy.webp",
    "width": 900,
    "height": 900,
-   "bytes": 57258
+   "bytes": 61936
   },
   {
    "file": "burger/zbojnicki.webp",
    "width": 900,
    "height": 900,
-   "bytes": 54132
+   "bytes": 61060
   },
   {
    "file": "coffee.webp",
@@ -46,16 +46,64 @@
    "bytes": 29256
   },
   {
+   "file": "cola.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 50566
+  },
+  {
    "file": "fries.webp",
    "width": 900,
    "height": 900,
    "bytes": 49874
   },
   {
-   "file": "hero-pizza.webp",
-   "width": 1600,
-   "height": 1600,
-   "bytes": 146602
+   "file": "hero/capricciosa.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 137358
+  },
+  {
+   "file": "hero/kapitanska.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 143832
+  },
+  {
+   "file": "hero/margherita.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 131446
+  },
+  {
+   "file": "hero/mozzarella.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 150096
+  },
+  {
+   "file": "hero/pepperoni.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 140002
+  },
+  {
+   "file": "hero/prosciutto.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 141906
+  },
+  {
+   "file": "hero/vegetarian.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 141934
+  },
+  {
+   "file": "hero/verde.webp",
+   "width": 1400,
+   "height": 1400,
+   "bytes": 149900
   },
   {
    "file": "kids.webp",
@@ -103,229 +151,271 @@
    "file": "parts/burger/chicken/bun-bottom.webp",
    "width": 900,
    "height": 900,
-   "bytes": 11218
+   "bytes": 11498
   },
   {
    "file": "parts/burger/chicken/bun-top.webp",
    "width": 900,
    "height": 900,
-   "bytes": 15696
+   "bytes": 15648
   },
   {
    "file": "parts/burger/chicken/chicken.webp",
    "width": 900,
    "height": 900,
-   "bytes": 19372
+   "bytes": 15020
   },
   {
    "file": "parts/burger/chicken/lettuce.webp",
    "width": 900,
    "height": 900,
-   "bytes": 13998
+   "bytes": 14462
+  },
+  {
+   "file": "parts/burger/chicken/onion.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 27462
   },
   {
    "file": "parts/burger/chicken/sauce.webp",
    "width": 900,
    "height": 900,
-   "bytes": 10936
+   "bytes": 11074
   },
   {
    "file": "parts/burger/chicken/shadow.webp",
    "width": 900,
    "height": 900,
-   "bytes": 23556
+   "bytes": 26018
   },
   {
-   "file": "parts/burger/chicken/tomato.webp",
+   "file": "parts/burger/chicken/vegetables.webp",
    "width": 900,
    "height": 900,
-   "bytes": 11862
+   "bytes": 15976
+  },
+  {
+   "file": "parts/burger/spicy/bacon.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 19644
   },
   {
    "file": "parts/burger/spicy/bun-bottom.webp",
    "width": 900,
    "height": 900,
-   "bytes": 11770
+   "bytes": 10706
   },
   {
    "file": "parts/burger/spicy/bun-top.webp",
    "width": 900,
    "height": 900,
-   "bytes": 15660
-  },
-  {
-   "file": "parts/burger/spicy/cheese.webp",
-   "width": 900,
-   "height": 900,
-   "bytes": 13376
+   "bytes": 14392
   },
   {
    "file": "parts/burger/spicy/jalapeno.webp",
    "width": 900,
    "height": 900,
-   "bytes": 19064
+   "bytes": 16722
   },
   {
    "file": "parts/burger/spicy/lettuce.webp",
    "width": 900,
    "height": 900,
-   "bytes": 14056
+   "bytes": 13186
+  },
+  {
+   "file": "parts/burger/spicy/onion.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 21306
   },
   {
    "file": "parts/burger/spicy/patty.webp",
    "width": 900,
    "height": 900,
-   "bytes": 18648
+   "bytes": 17518
   },
   {
    "file": "parts/burger/spicy/sauce.webp",
    "width": 900,
    "height": 900,
-   "bytes": 20700
+   "bytes": 15932
   },
   {
    "file": "parts/burger/spicy/shadow.webp",
    "width": 900,
    "height": 900,
-   "bytes": 24344
+   "bytes": 27022
+  },
+  {
+   "file": "parts/burger/spicy/vegetables.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13802
   },
   {
    "file": "parts/burger/vege/bun-bottom.webp",
    "width": 900,
    "height": 900,
-   "bytes": 11544
+   "bytes": 10908
   },
   {
    "file": "parts/burger/vege/bun-top.webp",
    "width": 900,
    "height": 900,
-   "bytes": 15686
+   "bytes": 15036
   },
   {
    "file": "parts/burger/vege/camembert.webp",
    "width": 900,
    "height": 900,
-   "bytes": 14260
+   "bytes": 13012
   },
   {
    "file": "parts/burger/vege/cranberry.webp",
    "width": 900,
    "height": 900,
-   "bytes": 15726
+   "bytes": 14724
   },
   {
    "file": "parts/burger/vege/lettuce.webp",
    "width": 900,
    "height": 900,
-   "bytes": 14444
+   "bytes": 25624
+  },
+  {
+   "file": "parts/burger/vege/onion.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 28564
   },
   {
    "file": "parts/burger/vege/shadow.webp",
    "width": 900,
    "height": 900,
-   "bytes": 25804
+   "bytes": 25162
   },
   {
    "file": "parts/burger/vege/tomato.webp",
    "width": 900,
    "height": 900,
-   "bytes": 12380
+   "bytes": 11722
   },
   {
    "file": "parts/burger/wolowy/bun-bottom.webp",
    "width": 900,
    "height": 900,
-   "bytes": 11518
+   "bytes": 10972
   },
   {
    "file": "parts/burger/wolowy/bun-top.webp",
    "width": 900,
    "height": 900,
-   "bytes": 15228
-  },
-  {
-   "file": "parts/burger/wolowy/cheese.webp",
-   "width": 900,
-   "height": 900,
-   "bytes": 13346
+   "bytes": 14220
   },
   {
    "file": "parts/burger/wolowy/lettuce.webp",
    "width": 900,
    "height": 900,
-   "bytes": 14742
+   "bytes": 26530
   },
   {
-   "file": "parts/burger/wolowy/onion-pickle.webp",
+   "file": "parts/burger/wolowy/onion.webp",
    "width": 900,
    "height": 900,
-   "bytes": 14952
+   "bytes": 24674
   },
   {
    "file": "parts/burger/wolowy/patty.webp",
    "width": 900,
    "height": 900,
-   "bytes": 18758
+   "bytes": 17440
+  },
+  {
+   "file": "parts/burger/wolowy/pickle.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 11704
+  },
+  {
+   "file": "parts/burger/wolowy/sauce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 14618
   },
   {
    "file": "parts/burger/wolowy/shadow.webp",
    "width": 900,
    "height": 900,
-   "bytes": 26598
+   "bytes": 26860
   },
   {
    "file": "parts/burger/wolowy/tomato.webp",
    "width": 900,
    "height": 900,
-   "bytes": 12536
+   "bytes": 11254
   },
   {
    "file": "parts/burger/zbojnicki/bacon.webp",
    "width": 900,
    "height": 900,
-   "bytes": 20104
+   "bytes": 32036
   },
   {
    "file": "parts/burger/zbojnicki/bun-bottom.webp",
    "width": 900,
    "height": 900,
-   "bytes": 10560
+   "bytes": 10752
   },
   {
    "file": "parts/burger/zbojnicki/bun-top.webp",
    "width": 900,
    "height": 900,
-   "bytes": 14732
+   "bytes": 13576
   },
   {
    "file": "parts/burger/zbojnicki/cranberry.webp",
    "width": 900,
    "height": 900,
-   "bytes": 18604
+   "bytes": 19226
+  },
+  {
+   "file": "parts/burger/zbojnicki/lettuce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13318
   },
   {
    "file": "parts/burger/zbojnicki/oscypek.webp",
    "width": 900,
    "height": 900,
-   "bytes": 11662
+   "bytes": 11596
   },
   {
    "file": "parts/burger/zbojnicki/patty.webp",
    "width": 900,
    "height": 900,
-   "bytes": 17304
+   "bytes": 17328
   },
   {
    "file": "parts/burger/zbojnicki/pickle.webp",
    "width": 900,
    "height": 900,
-   "bytes": 13894
+   "bytes": 13760
+  },
+  {
+   "file": "parts/burger/zbojnicki/sauce.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10174
   },
   {
    "file": "parts/burger/zbojnicki/shadow.webp",
    "width": 900,
    "height": 900,
-   "bytes": 24588
+   "bytes": 25816
   },
   {
    "file": "parts/coffee/cup-front.webp",
@@ -356,6 +446,48 @@
    "width": 900,
    "height": 900,
    "bytes": 26838
+  },
+  {
+   "file": "parts/cola/drink.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 13382
+  },
+  {
+   "file": "parts/cola/glass-front.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 28744
+  },
+  {
+   "file": "parts/cola/glass.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 69646
+  },
+  {
+   "file": "parts/cola/ice.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 10624
+  },
+  {
+   "file": "parts/cola/lemon.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 6786
+  },
+  {
+   "file": "parts/cola/shadow.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 12664
+  },
+  {
+   "file": "parts/cola/straw.webp",
+   "width": 900,
+   "height": 900,
+   "bytes": 8680
   },
   {
    "file": "parts/fries/cone-front.webp",

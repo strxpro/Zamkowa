@@ -32,6 +32,11 @@ def mat_crispy():
                                                  bump_scale=22.0, sheen=0.3))
 
 
+def mat_grilled():
+    return _mat("B_grilled", lambda: kit.mat_vcol("B_grilled", rough=0.50, grain=0.12, grain_scale=30.0, bump=0.35,
+                                                  bump_scale=26.0, coat=0.12, coat_rough=0.3))
+
+
 def mat_sauce():
     return _mat("B_sauce", lambda: kit.mat_vcol("B_sauce", rough=0.22, coat=0.8, coat_rough=0.08))
 
@@ -145,17 +150,20 @@ def patty(z, parent, rs, seed=5):
 
 
 def chicken_fillet(z, parent, rs, seed=7):
-    ol = wobble(40, rx=1.10, ry=1.0, amp=0.10, freq=2.4, seed=seed)
+    ol = wobble(96, rx=1.10, ry=1.0, amp=0.10, freq=2.4, seed=seed)
 
     def zf(v, t):
         return 0.15 * (1 - t ** 2.6) ** 0.6 + 0.035 * fbm(v, seed + 1, 6.5, 3)
 
     def cf(v, t):
+        # a grilled fillet, not a breaded one: pale meat, browned at the rim, dark bars from the grill
         w = np.clip(0.5 + 1.0 * fbm(v, seed + 2, 8.0, 3), 0, 1)
-        c = mixc(C(0.97, 0.72, 0.28), C(0.76, 0.42, 0.10), w)
-        return c * (1 - 0.12 * smoothstep(0.7, 1.0, t))[:, None]
+        c = mixc(C(0.99, 0.80, 0.50), C(0.86, 0.56, 0.26), w)
+        c = c * (1 - 0.14 * smoothstep(0.7, 1.0, t))[:, None]
+        bars = smoothstep(0.25, 0.75, np.sin((v[:, 0] * 0.9 + v[:, 1] * 0.45) * 13))
+        return c * (1 - 0.72 * bars[:, None]) + C(0.30, 0.13, 0.05)[None] * 0.72 * bars[:, None]
 
-    o = slab("chicken_fillet", ol, 0.20, mat_crispy(), rings=7, zfun=zf, colfun=cf, power=0.85)
+    o = slab("chicken_fillet", ol, 0.20, mat_grilled(), rings=9, zfun=zf, colfun=cf, power=0.85)
     o.parent = parent
     o.location.z = z
     return z + 0.33
@@ -233,9 +241,40 @@ def _tpl(name):
     return vs
 
 
-def ring_of(z, parent, rs, name, n, scale, radius, start=-90.0, spread=360.0, tilt=5.0, h=0.07, droop=0.0, jitter=0.06):
-    """Place n copies of a topping around the axis so that they stick out of the bun."""
-    vs = _tpl(name)
+def _own(objs):
+    """Templates made here (not a pizza topping): baked and taken out of the scene, to be instanced."""
+    bpy.context.view_layer.update()
+    objs = [kit.bake(o) for o in objs]
+    for o in objs:
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+    return objs
+
+
+def t_cucumber(rs):
+    """Slices of fresh cucumber: pale watery flesh, a thin dark skin, a ring of soft seeds."""
+    out = []
+    for k in range(3):
+        n = 32
+        ol = wobble(n, 0.092 * rs.uniform(0.94, 1.06), amp=0.012, seed=730 + k)
+
+        def cf(v, t, n=n):
+            c = mixc(C(0.93, 0.98, 0.80), C(0.80, 0.93, 0.62), smoothstep(0.30, 0.80, t))
+            ang = np.arctan2(v[:, 1], v[:, 0])
+            seeds = smoothstep(0.55, 0.9, np.cos(ang * 9)) * np.exp(-((t - 0.42) / 0.13) ** 2)
+            c = c * (1 - 0.5 * seeds[:, None]) + C(0.97, 0.99, 0.88)[None] * 0.5 * seeds[:, None]
+            skin = smoothstep(0.88, 0.97, t)
+            return c * (1 - skin[:, None]) + C(0.13, 0.40, 0.14)[None] * skin[:, None]
+
+        out.append(slab("cucumber", ol, 0.020, tm("veg"), rings=7, colfun=cf, zfun=lambda v, t: 0.003 * (1 - t ** 2)))
+    return _own(out)
+
+
+def ring_of(z, parent, rs, name, n, scale, radius, start=-90.0, spread=360.0, tilt=5.0, h=0.07, droop=0.0, jitter=0.06,
+            vs=None):
+    """Place n copies of a topping around the axis so that they stick out of the bun.
+    vs: ready templates instead of the pizza topping `name`."""
+    vs = _tpl(name) if vs is None else vs
     for i in range(n):
         a = math.radians(start + spread * (i + 0.5) / n - spread / 2 + rs.uniform(-6, 6))
         r = radius * rs.uniform(1 - jitter, 1 + jitter)
@@ -343,6 +382,52 @@ def jalapenos(z, parent, rs, n=9):
     return z + 0.09
 
 
+def rocket(z, parent, rs, n=11, arcs=((-235.0, 55.0),)):
+    """Rocket leaves lying on the layer below, stems to the middle, tips out past the bun.
+    arcs: where around the burger they lie, in degrees (-90 is the side the camera looks at)."""
+    vs = _tpl("rocket")
+    total = sum(a1 - a0 for a0, a1 in arcs)
+    for i in range(n):
+        at = total * (i + 0.5) / n
+        for a0, a1 in arcs:
+            if at <= a1 - a0:
+                break
+            at -= a1 - a0
+        a = math.radians(a0 + at + rs.uniform(-7, 7))
+        r = 0.64 * rs.uniform(0.92, 1.08)
+        o = kit.instance(vs[i % len(vs)], (r * math.cos(a), r * math.sin(a), z + 0.014 + 0.007 * (i % 3)), (0, 0, 0),
+                         3.3 * rs.uniform(0.9, 1.12), parent, "rocket")
+        o.rotation_euler = (kit.Euler((0, 0, a + rs.uniform(-0.45, 0.45))).to_quaternion() @
+                            kit.Euler((rs.uniform(-0.3, 0.3), math.radians(rs.uniform(3, 15)), 0)).to_quaternion()).to_euler()
+    return z + 0.03
+
+
+def fried_onion(z, parent, rs, n=90, R=1.0):
+    """Crispy fried onion: small golden curls and crumbs strewn over the layer below, thickest at the rim."""
+    tpl = []
+    for k in range(6):
+        if k < 4:  # a curled sliver
+            rr = rs.uniform(0.045, 0.075)
+            v, f, ca = kit.ring_tube(rr, rs.uniform(0.013, 0.018), nmaj=10, nmin=6, squash=0.7, arc=math.radians(rs.uniform(110, 230)),
+                                     wob=0.25, seed=900 + k)
+            v[:, 0] -= rr * 0.5
+            v[:, 2] += 0.014 + 0.012 * np.sin(v[:, 0] * 40 + k)
+        else:      # a crumb
+            v, f = kit.blob(rs.uniform(0.026, 0.036), (1.3, 0.9, 0.6), noise=0.4, freq=2.6, seed=900 + k, nu=8, nv=5)
+            v[:, 2] += 0.02
+        w = np.clip(0.5 + 1.2 * fbm(v * 9.0, 910 + k, 3.0, 2), 0, 1)
+        col = mixc(C(0.99, 0.74, 0.30), C(0.62, 0.30, 0.07), w)
+        tpl.append(colored("fried_onion", v, f, mat_crispy(), col, sub=1))
+    tpl = _own(tpl)
+    for i in range(n):
+        a = rs.uniform(0, 2 * np.pi)
+        r = R * (0.30 + 0.72 * math.sqrt(rs.uniform(0, 1)))  # most of it near the rim, a few bits just past it
+        o = kit.instance(tpl[i % len(tpl)], (r * math.cos(a), r * math.sin(a), z + rs.uniform(0.0, 0.035)), (0, 0, 0),
+                         rs.uniform(0.85, 1.35), parent, "fried_onion")
+        o.rotation_euler = (rs.uniform(-0.5, 0.5), rs.uniform(-0.5, 0.5), rs.uniform(0, 6.28))
+    return z + 0.05
+
+
 def berries(z, parent, rs, n=9, R=0.86):
     vs = _tpl("cranberry")
     for i in range(n):
@@ -353,12 +438,23 @@ def berries(z, parent, rs, n=9, R=0.86):
     return z + 0.03
 
 
+# what the menu says is in each burger (src/lib/seed/menu.ts), bottom to top: nothing more, nothing less
 RECIPES = {
-    "wolowy": ["bun_bottom", "lettuce", "patty", "cheese", "tomato", "onion", "pickle", "bun_top"],
-    "chicken": ["bun_bottom", "lettuce", "chicken", "sauce_white", "tomato", "bun_top"],
-    "spicy": ["bun_bottom", "lettuce_small", "patty", "cheese", "sauce_red", "jalapeno", "bun_top"],
-    "vege": ["bun_bottom", "lettuce", "camembert", "sauce_cranberry_yogurt", "berries", "tomato", "bun_top"],
-    "zbojnicki": ["bun_bottom", "pickle_low", "patty", "oscypek", "bacon", "sauce_cranberry", "berries", "bun_top"],
+    # bułka, mięso wołowe grillowane, sałata lodowa, ogórek kiszony, rukola, pomidor, cebula świeża, cebulka prażona, sos
+    "wolowy": ["bun_bottom", "lettuce", "rocket", "patty", "sauce_house", "pickle", "tomato", "onion", "fried_onion",
+               "bun_top"],
+    # bułka, filet z kurczaka grillowany, sałata lodowa, ogórek, pomidor, cebula świeża, cebulka prażona, sos
+    "chicken": ["bun_bottom", "lettuce", "chicken", "sauce_white", "cucumber", "tomato", "onion", "fried_onion", "bun_top"],
+    # bułka, mięso wołowe grillowane, bekon, sałata lodowa, ogórek, jalapeño, pomidor, cebula świeża, cebulka prażona,
+    # sos barbecue
+    "spicy": ["bun_bottom", "lettuce_small", "patty", "bacon", "sauce_bbq", "cucumber", "tomato", "jalapeno", "onion",
+              "fried_onion", "bun_top"],
+    # bułka, ser camembert, sałata, pomidor, rukola, sos jogurtowo-żurawinowy, cebulka prażona
+    "vege": ["bun_bottom", "lettuce", "rocket", "camembert", "sauce_cranberry_yogurt", "berries", "tomato", "fried_onion",
+             "bun_top"],
+    # bułka, mięso wołowe, sałata lodowa, ser góralski, boczek, ogórek kiszony, cebulka prażona, żurawina, sos czosnkowy
+    "zbojnicki": ["bun_bottom", "lettuce", "pickle_low", "patty", "oscypek", "bacon", "fried_onion", "sauce_garlic",
+                  "sauce_cranberry", "berries", "bun_top"],
 }
 
 
@@ -383,6 +479,13 @@ def build(slug):
             z = camembert_round(z, root, rs)
         elif layer == "cheese":
             z = cheese_slice(z - 0.012, root, rs)
+        elif layer == "rocket":
+            # under the camembert the front is cut open: there the leaves lie at the two sides only
+            z = rocket(z, root, rs, 10, ((-40.0, 60.0), (120.0, 220.0))) if slug == "vege" else rocket(z, root, rs)
+        elif layer == "fried_onion":
+            z = fried_onion(z, root, rs)
+        elif layer == "cucumber":
+            z = ring_of(z, root, rs, "cucumber", 5, 3.0, 0.72, start=-90, spread=260, h=0.045, droop=5, vs=t_cucumber(rs))
         elif layer == "tomato":
             z = ring_of(z, root, rs, "tomato", 3, 3.5, 0.50, start=-90, h=0.085, droop=4)
         elif layer == "onion":
@@ -400,14 +503,20 @@ def build(slug):
         elif layer == "berries":
             z = berries(z, root, rs)
         elif layer == "sauce_white":
-            z = sauce(z - 0.06, root, rs, C(1.0, 0.99, 0.95), white=True, seed=21, R=1.07, length=0.20, drips=8)
-        elif layer == "sauce_red":
-            z = sauce(z - 0.05, root, rs, C(0.78, 0.06, 0.04), C(0.90, 0.18, 0.06), seed=23, drips=9, length=0.50, R=1.0)
+            z = sauce(z - 0.06, root, rs, C(1.0, 0.99, 0.95), white=True, seed=21, R=1.03, length=0.24, drips=6)
+        elif layer == "sauce_house":  # the burger sauce: creamy, a little orange
+            z = sauce(z - 0.05, root, rs, C(0.99, 0.60, 0.44), C(0.96, 0.46, 0.30), white=True, seed=29, R=0.97, length=0.36,
+                      drips=9)
+        elif layer == "sauce_bbq":
+            z = sauce(z - 0.04, root, rs, C(0.30, 0.055, 0.02), C(0.46, 0.11, 0.035), seed=23, drips=9, length=0.42, R=1.0)
+        elif layer == "sauce_garlic":
+            z = sauce(z - 0.03, root, rs, C(1.0, 0.99, 0.94), C(0.98, 0.96, 0.86), white=True, seed=33, R=1.0, length=0.30,
+                      drips=8)
         elif layer == "sauce_cranberry_yogurt":
             z = sauce(z - 0.02, root, rs, C(0.99, 0.70, 0.80), C(0.93, 0.48, 0.64), white=True, seed=25, R=0.93, length=0.18, drips=7,
                       front=False, ycut=-0.50)
         elif layer == "sauce_cranberry":
-            z = sauce(z, root, rs, C(0.50, 0.03, 0.08), C(0.66, 0.06, 0.12), seed=27, drips=7, length=0.30, R=0.9)
+            z = sauce(z - 0.01, root, rs, C(0.50, 0.03, 0.08), C(0.66, 0.06, 0.12), seed=27, drips=7, length=0.30, R=0.93)
         bpy.context.view_layer.update()
         kit.mark(layer)  # what this step made is one part of the burger (layers.py takes it apart)
     return root

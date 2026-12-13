@@ -6,6 +6,8 @@ import { I18nProvider } from "@/components/i18n";
 import { CartProvider } from "@/components/order/cart";
 import { CartSheet } from "@/components/order/cart-sheet";
 import { CartUiProvider } from "@/components/order/cart-ui";
+import { HalfBuilder, HalfBuilderProvider } from "@/components/order/half-builder";
+import { halvesOn } from "@/components/order/pricing";
 import { AnalyticsBeacon } from "@/components/site/analytics-beacon";
 import { Dock } from "@/components/site/dock";
 import { Footer } from "@/components/site/footer";
@@ -96,15 +98,19 @@ export default async function SiteLayout({ children, params }: Props) {
             <CartProvider>
               {/* the priced basket and its one sheet: the dock, the header and every add button talk to it */}
               <CartUiProvider>
-                <SmoothScroll />
-                <LiveRefresh />
-                <AnalyticsBeacon locale={locale} />
-                <Header info={info} phone={c.phone} address={`${c.street}, ${c.city}`} mapUrl={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`} />
-                <main>{children}</main>
-                <Footer settings={settings} d={d} locale={locale} />
-                <Dock phone={c.phone} />
-                <CartSheet />
-                {notice && <Notice text={notice} tone={n.tone} />}
+                {/* half-and-half pizzas: one builder sheet, opened from the menu, the ordering list and a pizza's own sheet */}
+                <HalfBuilderProvider enabled={halvesOn(settings)}>
+                  <SmoothScroll />
+                  <LiveRefresh />
+                  <AnalyticsBeacon locale={locale} />
+                  <Header info={info} phone={c.phone} address={`${c.street}, ${c.city}`} mapUrl={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`} />
+                  <main>{children}</main>
+                  <Footer settings={settings} d={d} locale={locale} />
+                  <Dock phone={c.phone} />
+                  <CartSheet />
+                  <HalfBuilder />
+                  {notice && <Notice text={notice} tone={n.tone} />}
+                </HalfBuilderProvider>
               </CartUiProvider>
             </CartProvider>
           </ToastProvider>

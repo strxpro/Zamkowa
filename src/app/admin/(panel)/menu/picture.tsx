@@ -17,7 +17,7 @@ import { GroupLabel } from "../form-kit";
 export type Picture = { photo: string; image: string; art: DishArt | null };
 
 /** ready 3D pictures a dish other than pizza can use (whole pizzas are listed too: a copy of a classic may keep its render) */
-const READY = renders.files.map((f) => f.file).filter((f) => !f.startsWith("seq/") && !f.startsWith("parts/") && !/^(castle|hero-pizza)\./.test(f));
+const READY = renders.files.map((f) => f.file).filter((f) => !f.startsWith("parts/") && !f.startsWith("hero/"));
 const readyName = (file: string) => file.replace(/\.webp$/, "").replace(/^(pizza|burger)\//, "").replace(/[-_]/g, " ");
 
 const small = (src: string, px: number) => getImageProps({ src, alt: "", width: px * 2, height: px * 2, sizes: `${px}px` }).props;

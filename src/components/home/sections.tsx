@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -47,12 +47,12 @@ export function Ticker({ lastOrder }: { lastOrder: string }) {
  * and straightens for a moment under the pointer.
  */
 function Hung({ src, sizes, ratio, tilt = 0, delay = 0, className = "" }: { src: string; sizes: string; ratio: string; /** how crooked it hangs, in degrees */ tilt?: number; delay?: number; className?: string }) {
-  const reduce = useReducedMotion();
   return (
+    <MotionConfig reducedMotion="user">
     <motion.div
       className={`frame ${className}`}
       style={{ transformOrigin: "50% -1.8rem" }}
-      initial={reduce ? { rotate: tilt } : { rotate: tilt - 9, opacity: 0 }}
+      initial={{ rotate: tilt - 9, opacity: 0 }}
       whileInView={{ rotate: tilt, opacity: 1 }}
       whileHover={{ rotate: 0 }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
@@ -62,6 +62,7 @@ function Hung({ src, sizes, ratio, tilt = 0, delay = 0, className = "" }: { src:
         <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
       </div>
     </motion.div>
+    </MotionConfig>
   );
 }
 

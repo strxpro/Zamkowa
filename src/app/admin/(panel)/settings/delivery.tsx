@@ -64,6 +64,7 @@ export function DeliverySection({ settings, open, onToggle }: Props) {
     pickupEnabled: settings.pickup.enabled,
     pickupPrepMin: String(settings.pickup.prepMin),
     freeFrom: zlText(d.freeFrom),
+    halves: d.halves !== false,
     zones: d.zones.map((z): ZoneDraft => ({ id: z.id, name: z.name, radius: km(z.radiusKm), fee: zlText(z.fee), minOrder: zlText(z.minOrder), eta: String(z.etaMin) })),
   });
   const { busy, run } = useSave();
@@ -99,7 +100,7 @@ export function DeliverySection({ settings, open, onToggle }: Props) {
       if (z.radiusKm === null || z.fee === null || z.minOrder === null || z.etaMin === null) return toast(`Sprawdź liczby w strefie „${z.name}”.`, { tone: "bad" });
       zones.push({ id: z.id || undefined, name: z.name, radiusKm: z.radiusKm, fee: z.fee, minOrder: z.minOrder, etaMin: z.etaMin });
     }
-    void run(() => saveDelivery({ enabled: draft.enabled, lastOrderTime: draft.lastOrderTime, prepMin: prep, pickupEnabled: draft.pickupEnabled, pickupPrepMin: pickupPrep, freeFrom, zones }), commit);
+    void run(() => saveDelivery({ enabled: draft.enabled, lastOrderTime: draft.lastOrderTime, prepMin: prep, pickupEnabled: draft.pickupEnabled, pickupPrepMin: pickupPrep, freeFrom, halves: draft.halves, zones }), commit);
   };
 
   const far = Math.max(0, ...d.zones.map((z) => z.radiusKm));
@@ -110,6 +111,7 @@ export function DeliverySection({ settings, open, onToggle }: Props) {
       <div className="grid gap-3 lg:grid-cols-2">
         <SwitchRow title="Dowozimy zamówienia" text="Wyłącz, jeśli na stałe nie dowozisz. Krótką przerwę ustawisz jednym dotknięciem na Pulpicie." checked={draft.enabled} onChange={(enabled) => set({ enabled })} />
         <SwitchRow title="Odbiór osobisty" text="Gość zamawia na stronie i sam przychodzi po jedzenie." checked={draft.pickupEnabled} onChange={(pickupEnabled) => set({ pickupEnabled })} />
+        <SwitchRow title="Pizza pół na pół" text="Gość składa pizzę z dwóch połówek w tym samym rozmiarze i płaci za droższą." checked={draft.halves} onChange={(halves) => set({ halves })} />
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">

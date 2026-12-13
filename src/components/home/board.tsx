@@ -1,9 +1,10 @@
 "use client";
-import { motion, useReducedMotion, type Variants } from "motion/react";
+import { MotionConfig, motion, type Variants } from "motion/react";
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n";
 import { Icon } from "@/components/ui/icon";
+import { render } from "@/lib/photos";
 
 export type BoardRow = { id: string; name: string; count: number; /** lowest price in the category, grosze */ price: number; /** a cut-out picture of the category */ src?: string };
 
@@ -29,13 +30,14 @@ const size = (name: string) => (name.length > 10 ? "text-[clamp(1.05rem,5.4vw,3.
 
 export function MenuBoard({ rows, more }: { rows: BoardRow[]; more: { id: string; name: string }[] }) {
   const { d, href, money } = useI18n();
-  const reduce = useReducedMotion() ?? false;
   const c = d.home.cats;
 
   return (
     <section data-theme="brick" className="section wall-raw overflow-hidden [--wall-dim:0.5]">
       <div className="wrap">
-        <motion.div className="chalkboard mx-auto mt-6 max-w-[46rem]" style={{ transformOrigin: "50% -2rem" }} variants={board} initial={reduce ? "on" : "off"} whileInView="on" viewport={{ once: true, margin: "0px 0px -18% 0px" }}>
+        {/* reduced motion: nothing travels, the chalk only fades in (and the markup stays the same as on the server) */}
+        <MotionConfig reducedMotion="user">
+        <motion.div className="chalkboard mx-auto mt-6 max-w-[46rem]" style={{ transformOrigin: "50% -2rem" }} variants={board} initial="off" whileInView="on" viewport={{ once: true, margin: "0px 0px -18% 0px" }}>
           <h2 className="script chalk -rotate-2 text-center text-[clamp(2rem,8.6vw,3.4rem)] leading-[1.1]">{c.title}</h2>
           <svg viewBox="0 0 300 14" className="chalk mx-auto mt-3 w-[min(70%,18rem)]" fill="none" aria-hidden>
             <motion.path variants={draw} d="M4 8c22-7 38 6 60 0s38-7 60-1 38 6 60 0 38-6 60 0 34 5 52-1" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
@@ -48,7 +50,7 @@ export function MenuBoard({ rows, more }: { rows: BoardRow[]; more: { id: string
                   <motion.span variants={roll} className="grid size-14 shrink-0 place-items-center md:size-[4.5rem]">
                     {row.src ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img {...getImageProps({ src: row.src, alt: "", width: 160, height: 160, sizes: "72px" }).props} alt="" className="h-full w-full object-contain drop-shadow-[3px_5px_4px_rgb(0_0_0/0.55)]" />
+                      <img {...getImageProps({ src: render(row.src), alt: "", width: 160, height: 160, sizes: "72px" }).props} alt="" className="h-full w-full object-contain drop-shadow-[3px_5px_4px_rgb(0_0_0/0.55)]" />
                     ) : (
                       <span className="chalk-soft size-3 rounded-full bg-current" />
                     )}
@@ -97,6 +99,7 @@ export function MenuBoard({ rows, more }: { rows: BoardRow[]; more: { id: string
             <motion.path variants={draw} d="M6 14c20-8 40-8 58 0L36 56zM14 12c2 6 8 8 14 6M40 20a4 4 0 1 0 .1 0M28 30a3 3 0 1 0 .1 0" />
           </svg>
         </motion.div>
+        </MotionConfig>
       </div>
     </section>
   );

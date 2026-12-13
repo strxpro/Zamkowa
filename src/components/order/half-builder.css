@@ -1,0 +1,92 @@
+/* The half-and-half builder (components/order/half-builder.tsx). Theme tokens only. */
+
+/* the pizza and its sizes stay in view while the list of pizzas scrolls under them; on a short
+   screen they would leave no room for the list, so there they scroll away with it */
+.half-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0 0.9rem;
+  background: var(--bg);
+  /* a half that slides along the cut comes out from behind the edges of this band */
+  overflow: hidden;
+}
+@media (min-height: 700px) {
+  .half-top {
+    position: sticky;
+    top: 0;
+  }
+}
+@media (min-width: 640px) {
+  .half-top {
+    justify-content: center;
+    gap: 2rem;
+  }
+  .half-top > [role="radiogroup"] {
+    flex: 0 0 11rem;
+  }
+}
+
+.half-tile {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 2.75rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  /* narrow at the sides, and the name is set a hair tighter: the longest name that cannot break
+     ("Z tuńczykiem") still fits a third of a 390 px phone */
+  padding: 0.5rem 0.25rem 0.625rem;
+  border-radius: 1rem;
+  text-align: center;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  transition: transform 0.25s var(--ease-expo), background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.half-tile:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.half-tile[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.half-tile:disabled {
+  opacity: 0.45;
+}
+/* the pizza that lies on the other half says so */
+.half-tile-mark {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* the two halves by name, above the main button: tap one to fill that half */
+.half-slot {
+  display: flex;
+  min-width: 0;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1rem;
+  text-align: left;
+  line-height: 1.15;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.half-slot[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}

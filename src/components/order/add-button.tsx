@@ -13,7 +13,9 @@
  *   stepper  "(−) 2 (+) ø 30 cm 32 zł"  the ordering list: the pill opens up into − / number / +
  *
  * The button does not know the menu: the page says what a tap adds (`onAdd`, usually useAddToCart()
- * from cart-ui.tsx) and which basket line it stands for (`itemId` + `variantId`).
+ * from cart-ui.tsx) and which basket line it stands for (`itemId` + `variantId`, and `halfId` for a
+ * half-and-half pizza). The dish sheet adds several sizes of a dish with one tap: its button counts
+ * the whole dish (`whole`) and is `disabled` while nothing is chosen.
  */
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -32,6 +34,8 @@ const CTA_HOLD = 750;
 type Base = {
   itemId: string;
   variantId?: string;
+  /** a half-and-half pizza: the pizza on the other half */
+  halfId?: string;
   /** "Margharita ø 30 cm": for screen readers */
   name: string;
   onAdd: () => void;
@@ -42,15 +46,15 @@ type Props = Base &
     | { look: "price"; /** formatted */ price: string; label?: string; full?: boolean }
     | { look: "round" }
     | { look: "word" }
-    | { look: "cta"; text: string; onDone?: () => void }
+    | { look: "cta"; text: string; onDone?: () => void; /** nothing to add yet */ disabled?: boolean; /** count every size of the dish, not one line */ whole?: boolean; /** the longest wording this button will show: it keeps that width, so a growing price never moves what stands beside it */ widest?: string }
     | { look: "stepper"; price: string; label?: string }
   );
 
 /** The shared behaviour: pieces of this line in the basket, and "just added" for a moment after a tap. */
-function useAdded(p: Base, hold: number, onDone?: () => void) {
+function useAdded(p: Base, hold: number, onDone?: () => void, whole = false) {
   const cart = useCart();
-  const key = lineKey(p.itemId, p.variantId);
-  const n = cart.lines.find((l) => l.key === key)?.qty ?? 0;
+  const key = lineKey(p.itemId, p.variantId, p.halfId);
+  const n = whole ? cart.qtyOf(p.itemId) : (cart.lines.find((l) => l.key === key)?.qty ?? 0);
   const [done, setDone] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const after = useRef(onDone);
@@ -69,7 +73,7 @@ function useAdded(p: Base, hold: number, onDone?: () => void) {
 }
 
 /** The button's own words and "✓ Dodano" in the same place: one fades up and out, the other comes in from below. */
-function Swap({ done, check = true, className = "", children }: { done: boolean; /** draw the check before the word */ check?: boolean; className?: string; children: ReactNode }) {
+function Swap({ done, check = true, className = "", sizer, children }: { done: boolean; /** draw the check before the word */ check?: boolean; className?: string; /** invisible words that only hold the width */ sizer?: string; children: ReactNode }) {
   const { d } = useI18n();
   return (
     <span className={`add-swap ${className}`}>
@@ -80,6 +84,11 @@ function Swap({ done, check = true, className = "", children }: { done: boolean;
         {check && <Icon name="check" size={17} strokeWidth={2.6} className="shrink-0" />}
         {d.order.menu.done}
       </span>
+      {sizer && (
+        <span aria-hidden className="tnum invisible whitespace-nowrap">
+          {sizer}
+        </span>
+      )}
     </span>
   );
 }
@@ -96,7 +105,7 @@ function Heard({ done, name }: { done: boolean; name: string }) {
 
 export function AddButton(p: Props) {
   const { d } = useI18n();
-  const { cart, key, n, done, tap } = useAdded(p, p.look === "cta" ? CTA_HOLD : ADD_HOLD, p.look === "cta" ? p.onDone : undefined);
+  const { cart, key, n, done, tap } = useAdded(p, p.look === "cta" ? CTA_HOLD : ADD_HOLD, p.look === "cta" ? p.onDone : undefined, p.look === "cta" && p.whole);
   const aria = `${d.common.cta.add}: ${p.name}`;
   const cls = p.className ?? "";
 
@@ -160,8 +169,8 @@ export function AddButton(p: Props) {
   if (p.look === "word" || p.look === "cta") {
     const big = p.look === "cta";
     return (
-      <button type="button" onClick={() => !(big && done) && tap()} aria-label={big ? undefined : aria} className={`btn ${big ? "btn-lg flex-1" : "btn-sm"} ${cls}`}>
-        <Swap done={done}>
+      <button type="button" onClick={() => !(big && done) && tap()} disabled={big && p.disabled && !done} aria-label={big ? undefined : aria} className={`btn ${big ? "btn-lg flex-1" : "btn-sm"} ${cls}`}>
+        <Swap done={done} sizer={big ? p.widest : undefined}>
           {big ? (
             <span className="tnum">{p.text}</span>
           ) : (

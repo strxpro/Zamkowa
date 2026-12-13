@@ -106,7 +106,7 @@ const endpoints: Endpoint[] = [
     method: "GET",
     path: "/orders?since=2026-01-31T10:00:00Z&status=new,accepted",
     title: "Zamówienia online",
-    text: "Zamówienia utworzone od since (domyślnie: ostatnie 24 godziny), opcjonalnie tylko w podanych statusach: new, accepted, preparing, ready, on_the_way, delivered, picked_up, cancelled. Kwoty w groszach. Żeby nie pytać w kółko, lepiej odbierać webhook order.created.",
+    text: "Zamówienia utworzone od since (domyślnie: ostatnie 24 godziny), opcjonalnie tylko w podanych statusach: new, accepted, preparing, ready, on_the_way, delivered, picked_up, cancelled. Kwoty w groszach. Pizza pół na pół to jedna linia: itemId i halfId wskazują obie pizze, variantId rozmiar, a name mówi to słowami („½ Fungi + ½ Roma ø 40 cm”); cena to cena droższej połowy. Żeby nie pytać w kółko, lepiej odbierać webhook order.created.",
     response: `{
   "time": "2026-01-31T17:04:11.000Z",
   "orders": [{
@@ -132,7 +132,7 @@ const endpoints: Endpoint[] = [
 ];
 
 const events: { type: string; when: string; data: string }[] = [
-  { type: "order.created", when: "gość złożył zamówienie online", data: `{ "id", "code", "type", "status", "lines": [{ "itemId", "variantId", "name", "qty", "unitPrice", "note" }], "subtotal", "deliveryFee", "total", "payment", "customer": { "name", "phone" }, … }` },
+  { type: "order.created", when: "gość złożył zamówienie online", data: `{ "id", "code", "type", "status", "lines": [{ "itemId", "variantId", "halfId", "name", "qty", "unitPrice", "note" }], "subtotal", "deliveryFee", "total", "payment", "customer": { "name", "phone" }, … }` },
   { type: "order.status", when: "zamówienie zmieniło status (panel, ekran obsługi, kierowca, Telegram, kasa)", data: `{ "id", "code", "status", "prev", "promisedAt", "driverId" }` },
   { type: "reservation.created", when: "nowa rezerwacja (strona, telefon, Telegram, kasa)", data: `{ "id", "code", "date", "time", "guests", "tableIds", "name", "phone", "status", … }` },
   { type: "reservation.status", when: "rezerwacja potwierdzona, posadzona, zakończona, odwołana…", data: `jak wyżej + "prev"` },

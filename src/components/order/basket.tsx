@@ -11,11 +11,18 @@ import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
 import { useCart } from "./cart";
 import type { CartView, CartViewGone, CartViewLine, Thumb } from "./cart-view";
+import { HalfPizza } from "./half-pizza";
 import type { OrderType, Quote } from "./pricing";
 import { fill } from "./text";
 
-/** The small picture of a dish: its 3D render (or drawing); a thing with no picture gets a quiet plate. */
-export function LineThumb({ thumb, size = 56, className = "" }: { thumb: Thumb; size?: number; className?: string }) {
+/** The small picture of a dish: its 3D render (or drawing); a half-and-half pizza is drawn from its two halves; a thing with no picture gets a quiet plate. */
+export function LineThumb({ thumb, half, size = 56, className = "" }: { thumb: Thumb; /** the other pizza of a half-and-half */ half?: Thumb; size?: number; className?: string }) {
+  if (half)
+    return (
+      <span className={`block shrink-0 ${className}`} style={{ width: size, height: size }}>
+        <HalfPizza left={thumb} right={half} sizes={`${size}px`} />
+      </span>
+    );
   if (thumb.image || thumb.art) return <DishThumb item={thumb} view="render" size={size} sizes={`${size}px`} className={`shrink-0 ${className}`} />;
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-fg/7 text-muted ${className}`} style={{ width: size, height: size }}>
@@ -65,7 +72,7 @@ function Line({ line }: { line: CartViewLine }) {
   const full = line.label ? `${line.name} ${line.label}` : line.name;
   return (
     <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.25 }} className={ROW}>
-      <LineThumb thumb={line.thumb} className="row-span-2" />
+      <LineThumb thumb={line.thumb} half={line.half} className="row-span-2" />
       <div className="flex items-baseline justify-between gap-3">
         {/* the size stands beside the name while it fits, and moves under it whole when it does not */}
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-semibold leading-snug">

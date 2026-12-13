@@ -1,13 +1,13 @@
 "use client";
-import { AnimatePresence, motion, useAnimationControls, useInView, useReducedMotion, type Easing } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useAnimationControls, useInView, useReducedMotion, type Easing } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { Icon } from "@/components/ui/icon";
 import { lineEm } from "@/lib/fit";
+import { partSrc } from "@/lib/parts";
 
-const part = (name: string) => `/media/3d/parts/pizza/${name}.webp`;
 
 /**
  * One layer's flight is a speed-ramped shot: it comes in fast, hangs just above the pizza in slow
@@ -56,6 +56,8 @@ const frames = (far: Pose, near: Pose) => {
     opacity: [0, 1, 1, 1],
   };
 };
+/** a layer lying on the pizza */
+const REST = { x: "0%", y: "0%", scale: 1, rotate: 0, opacity: 1 };
 const away = (far: Pose) => ({ x: far.x ?? "0%", y: far.y ?? "0%", scale: far.scale, rotate: far.rotate, opacity: 0 });
 /** toppings leave one after another */
 const STAGGER = 0.13;
@@ -70,7 +72,11 @@ const STAGGER = 0.13;
 export function Layers() {
   const { d, href } = useI18n();
   const l = d.home.layers;
-  const reduce = useReducedMotion() ?? false;
+  // the server cannot know this setting: the first render is the server's, the finished pizza comes right after it
+  const prefers = useReducedMotion() ?? false;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const reduce = mounted && prefers;
   const box = useRef<HTMLElement>(null);
   const seen = useInView(box, { amount: 0.3 });
   const [awake, setAwake] = useState(true);
@@ -105,6 +111,8 @@ export function Layers() {
 
   return (
     <section ref={box} data-theme="ink" className="section brick overflow-hidden">
+      {/* reduced motion: nothing flies, the pizza just fades in whole */}
+      <MotionConfig reducedMotion="user">
       <div className="wrap md:grid md:grid-cols-[minmax(0,0.82fr)_minmax(0,1fr)] md:items-center md:gap-10">
         <div className="relative z-10">
           <h2 className="display t-1 max-w-[11ch]">{l.title}</h2>
@@ -136,7 +144,7 @@ export function Layers() {
                   layer.files.map((file, k) => {
                     const on = down >= i;
                     return (
-                      <motion.div key={file} className="absolute inset-0 will-change-transform" initial={false} animate={reduce ? { opacity: 1 } : on ? frames(layer.far[k], layer.near[k]) : away(layer.far[k])} transition={on ? { ...RAMP, delay: k * STAGGER } : { duration: 0.01, delay: 0.5 }}>
+                      <motion.div key={file} className="absolute inset-0 will-change-transform" initial={false} animate={reduce ? REST : on ? frames(layer.far[k], layer.near[k]) : away(layer.far[k])} transition={reduce ? { duration: 0.3 } : on ? { ...RAMP, delay: k * STAGGER } : { duration: 0.01, delay: 0.5 }}>
                         <Part file={file} />
                       </motion.div>
                     );
@@ -170,6 +178,7 @@ export function Layers() {
           </Link>
         </div>
       </div>
+      </MotionConfig>
     </section>
   );
 }
@@ -178,5 +187,5 @@ export function Layers() {
 function Part({ file }: { file: string }) {
   const [gone, setGone] = useState(false);
   if (gone) return null;
-  return <Image src={part(file)} alt="" fill sizes="(max-width: 767px) 138vw, 66vw" className="object-contain" draggable={false} onError={() => setGone(true)} />;
+  return <Image src={partSrc(file)} alt="" fill sizes="(max-width: 767px) 138vw, 66vw" className="object-contain" draggable={false} onError={() => setGone(true)} />;
 }

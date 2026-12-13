@@ -81,7 +81,7 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   (bricks, merlons, nails and cords, chalk); if there is no focal point, give one thing contrast and keep the rest quiet.
 - Plain, not decorated. No label above a headline: the headline says it. `.eyebrow` only names data (hours, zones,
   "Krok 1 z 3", the footer columns). No filler badges, no lead that repeats its headline, no label on a control whose
-  icon already says it. Each section has one exaggerated thing and keeps the rest quiet: the dish of the first screen,
+  icon already says it. Each section has one exaggerated thing and keeps the rest quiet: the pizza of the first screen,
   the pizza of `components/home/layers.tsx` (half as wide again as a phone and cut by the screen edge; every layer
   flies in fast, hangs in slow motion, slams down), the two sentences of the story, the phone number of the contact
   block (as wide as its column: `.fit-box` > `.fit-line` with `--fit` from `lineEm()`). A rounded box inside a rounded
@@ -90,23 +90,32 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   and `components/home/gallery.tsx`). No arched photo masks. Things on a wall hang from a nail on cords:
   `.chalkboard` (the menu board, texts in `.chalk*`). The gallery has one big picture under `.picture-light` (the
   first item of `GALLERY` in `lib/photos.ts`), two beside it, the rest in columns.
-- The first screen (`components/home/hero.tsx`) is a poster on `.hero-wall` (dark, out-of-focus brick): two words as
-  wide as the column and one cut-out dish in front of their last letters, too big for the frame; then the tabs and two
-  buttons. No WebGL, no long text. The words are sized on the server from real letter widths: `lineEm()` in
-  `lib/fit.ts` → `--fit` → `.hero-title` (`.menu-h` on the menu card works the same way). The menu page lies on
-  `.gingham` (red-and-white tablecloth) with paper `.menu-card`s; `.dish-shadow` is the cheap shadow under a dish.
+- The first screen (`components/home/hero.tsx` + `hero.css`) is two words, two buttons and one pizza far too big for
+  the screen, on `.hero-wall` (dark, out-of-focus brick). The pizza lies on an iron board and is two halves of two real
+  pizzas (big top-down renders in `public/media/3d/hero/`, the list is `HERO` in the home page): every few seconds one
+  half is swapped, and at once when it is tapped: the old one shoots out, the new one flies in, hangs a finger's width
+  away and slams shut (CSS keyframes; sideways on a phone, up and down on a wide screen). Their names stand beside
+  them; the sticker with the pair's price opens the half-and-half builder with exactly these two. With
+  `settings.delivery.halves` off it is one whole pizza that changes. No WebGL, no long text, no tabs. The words are
+  sized on the server from real letter widths: `lineEm()` in `lib/fit.ts` → `--fit` → `.hero-title` (`.menu-h` on the
+  menu card works the same way). The menu page lies on `.gingham` (red-and-white tablecloth) with paper `.menu-card`s;
+  `.dish-shadow` is the cheap shadow under a dish.
 - The link preview (`src/app/opengraph-image.jpg`, 1200×630) is a capture of that first screen without its controls:
   retake it when the first screen changes.
 - Nothing on a public page scrolls sideways. Long lists of choices wrap or open as a grid in a `Sheet`
   (`components/menu/cat-bar.tsx`: one sticky pill that names the category on screen).
-- Dish pictures (`DishThumb` in `components/site/dish-art.tsx`), in this order: `photo` (a real photograph;
-  stock cut-outs live in `public/media/photo/`, sources in its README; pictures are cached for a day by address,
-  so raise `REV` in `lib/photos.ts` when a file is replaced under the same name), `image` (a 3D render), a pizza stacked
+- Dish pictures (`DishThumb` in `components/site/dish-art.tsx`), in this order: `photo` (a real photograph the
+  owner uploaded), `image` (a 3D render), a pizza stacked
   in the browser from rendered layers (`lib/parts.ts`, `scripts/blender/parts.py` → `public/media/3d/parts/`,
   built from `art.base` + `art.toppings`; the panel's dish editor has the builder), the vector drawing.
   A picture grows into its details with `useMorph` (`components/ui/morph.tsx`, FLIP on transform only):
-  `DishZoom` for dishes, the gallery lightbox for photos. Lists (menu, order page, home) show 3D renders only, so
-  every tile has the same quality; stock photographs are for the first screen and the gallery.
+  `DishZoom` for dishes, the gallery lightbox for photos. Lists (menu, order page, home) and the first screen show
+  3D renders only, so every dish has the same quality; stock photographs (`public/media/photo/`, sources in its
+  README) are for the gallery alone.
+  Pictures are cached for a day by their address. A file replaced under the same name needs a new address: raise
+  `REV` (gallery photographs) or `RENDER_REV` (everything in `public/media/3d/`) in `lib/photos.ts`. Every 3D picture
+  is asked for through `render(src)` from that file, which adds the version; a new `getImageProps` / `<Image>` call
+  for a render must do the same.
   In `DishZoom` every 3D dish comes apart and goes back together: once by itself when the sheet has opened, then on
   each tap (`PizzaApart` and `DishApart` in `components/site/explode.tsx`; parts from `pizzaLayers(art)` and
   `dishLayers(item)` in `lib/parts.ts`, rendered one by one by `scripts/blender/layers.py` into
@@ -114,14 +123,16 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   burst out fast, drift in slow motion while their names stand beside them, drop fast and land with a hop; a tap at
   any moment turns it around. With reduced motion a tap cross-fades to the exploded view. `DishHop` is the fallback
   when a part file is missing.
-- Type (`lib/fonts.ts`): `.display` is Fraunces, a soft serif, in sentence case (never all capitals), sizes
-  `.t-hero .t-1 .t-2 .t-3 .t-4`. Headlines are roman. Italic stays in three places only: the second line of the
+- Type (`lib/fonts.ts`): `.display` is Fraunces set soft and heavy (weight 640, `SOFT` 100, optical size held at
+  60 whatever the size on screen: round corners, thick even strokes, no hairlines), in sentence case (never all
+  capitals), sizes `.t-hero .t-1 .t-2 .t-3 .t-4`. Headlines are roman. Italic stays in three places only: the second line of the
   first screen, the ticker band and the current link of the phone menu (`<Accent>`, `components/ui/accent.tsx`, still
   prints `*words*` in italic when the owner types them into a text; `plain(text)` strips them).
   A one-letter word never ends a line ("w", "z", "i"): `tie()` in `lib/fill.ts` binds it to the next word;
   `getDict` does it for the dictionary and `useI18n().t` for names from the database.
   `.display` is unlayered: to change its line-height or tracking use `!leading-[…]`.
-  `.t-hero .t-1 .t-2` always use the face's display cut (`opsz` 144); `.type-outline` draws letters as outlines only
+  The letter widths in `lib/fit.ts` were measured for exactly this cut (letter-spacing 0): measure them again when
+  `.display` changes. `.type-outline` draws letters as outlines only
   (the quiet neighbours of one filled number or word). `.eyebrow.text-accent` starts with two bricks.
   Text is Instrument Sans. `.lead`, `.eyebrow` (spaced capitals), `.tnum`. Headings are big; body text never below 16px.
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
@@ -162,6 +173,17 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
 - One add button for the whole site: `AddButton` (`components/order/add-button.tsx`; looks `price`, `round`, `word`,
   `cta`, `stepper`) with `onAdd` from `useAddToCart()`. The tapped button itself says "Dodano" and keeps the number of
   pieces; there is no toast for an add.
+- A dish with sizes is ordered in one go: in `DishZoom` every size has its own − / + (`Stepper`), and one button adds
+  them all ("Dodaj 3 za 142 zł").
+- Half-and-half pizza: a basket line with `halfId` (the pizza on the other half). One rule everywhere
+  (`components/order/pricing.ts`: `canHalve`, `sameSize`, `halfPair`, `priceLine` inside `computeQuote()`): two
+  different pizzas in the same size, the price of the dearer half, the higher packaging charge. The pair is stored in
+  one order (smaller id in `itemId`), so `lineKey(itemId, variantId, halfId)` is the same whichever half was picked
+  first; the name is "½ A + ½ B". The guest builds it in `HalfBuilder` (`components/order/half-builder.tsx`, mounted
+  once in the site layout; `useHalfBuilder().open({ a?, b?, variantId? })`; the picture is `HalfPizza`; the pizzas come
+  from `GET /api/cart/halves`). Ways in: the tile above the pizzas on `/menu` and `/zamow` (`HalfTeaser`), the quiet
+  button in a pizza's `DishZoom`, the sticker of the first screen. The owner switches it off in the panel
+  (Ustawienia → Dostawa i odbiór: `settings.delivery.halves`, missing = on); then the server refuses such a line.
 - The basket is one tap away on every public page: the dock on a phone and the header button on a wide screen turn
   into "Koszyk" with the count once something is in it (`useCartUi().show()`), and open `CartSheet`
   (`components/order/cart-sheet.tsx`, mounted once in the site layout): lines with − / + (the last piece leaves
@@ -173,6 +195,11 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
 
 ## Working rules
 
+- A size typed in Polish (`item.size`: "6 szt.", "duża", "0,5 l") is printed with `sizeLabel()` / `sizeText()`
+  (`lib/menu.ts`), which say it in the guest's language.
+- A client component renders the same markup with reduced motion as the server did: never branch `initial` (or
+  anything else of the first render) on `useReducedMotion()`; wrap the part in `<MotionConfig reducedMotion="user">`
+  so nothing travels and things only fade.
 - TypeScript strict, no `any`. Server-only modules start with `import "server-only"`.
 - Do not run `next dev` or `next build` (one dev server is already running on :3200). Check your work
   with `npx tsc --noEmit` and by requesting pages with `curl http://localhost:3200/…`.

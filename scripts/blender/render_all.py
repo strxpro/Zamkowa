@@ -4,8 +4,7 @@ Examples:
     python render_all.py                         # everything
     python render_all.py --only pizza            # all top-down pizzas
     python render_all.py --only pizza/prosciutto # one pizza
-    python render_all.py --only seq/pizza --frames 0,24,47
-    python render_all.py --only hero-pizza --samples 96 --size 2000
+    python render_all.py --only hero             # the eight big pizzas of the first screen (hero/<slug>, 1400 px)
     python render_all.py --list                  # list the jobs
     python render_all.py --manifest              # only refresh manifest.json
     python render_all.py --only brick            # the brick-wall background tile (public/media/brick, see brick.py)
@@ -29,6 +28,9 @@ import scenes  # noqa: E402
 
 DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "public", "media", "3d"))
 
+# the pizzas whose halves meet on the first screen (HERO in src/app/(site)/[locale]/page.tsx): the same top-down
+# shot as the menu picture, big enough to be half as wide again as a phone
+HERO = ["prosciutto", "kapitanska", "verde", "pepperoni", "mozzarella", "vegetarian", "margherita", "capricciosa"]
 ORIGINAL_14 = ["margherita", "capricciosa", "hawajska", "pepperoni", "zamkowa-1", "roma", "serowa", "mafia",
                "zbojnicka", "kapitanska", "zamkowa-2", "prosciutto", "verde", "goralska"]
 
@@ -36,16 +38,15 @@ ORIGINAL_14 = ["margherita", "capricciosa", "hawajska", "pepperoni", "zamkowa-1"
 def jobs():
     J = []
 
-    def add(key, setup, size=900, samples=24, max_kb=150, frames=None, pose=None, file=None, render=None):
+    def add(key, setup, size=900, samples=24, max_kb=150, file=None, render=None):
         # file: path of the image when it is not the key; render(path, size, samples, max_bytes): replaces
         # setup() + kit.render for jobs that need more than one render
-        J.append(dict(key=key, setup=setup, size=size, samples=samples, max_kb=max_kb, frames=frames, pose=pose,
-                      file=file or key, render=render))
+        J.append(dict(key=key, setup=setup, size=size, samples=samples, max_kb=max_kb, file=file or key, render=render))
 
     for slug in ORIGINAL_14:
         add("pizza/" + slug, lambda slug=slug: scenes.pizza_top(slug), 900, 20, 150)
-    add("hero-pizza", scenes.hero, 1600, 48, 350)
-    add("seq/pizza", scenes.pizza_seq_setup, 720, 14, 60, frames=48, pose=scenes.pizza_seq_pose)
+    for slug in HERO:
+        add("hero/" + slug, lambda slug=slug: scenes.pizza_top(slug), 1400, 40, 150)
     for slug in pizza.ORDER:
         if slug not in ORIGINAL_14:
             add("pizza/" + slug, lambda slug=slug: scenes.pizza_top(slug), 900, 20, 150)
@@ -110,7 +111,6 @@ def main():
     ap.add_argument("--skip", default="", help="keys / prefixes to skip")
     ap.add_argument("--samples", type=int, default=0)
     ap.add_argument("--size", type=int, default=0)
-    ap.add_argument("--frames", default="", help="sequences only: comma-separated frame numbers")
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--skip-existing", action="store_true")
     ap.add_argument("--list", action="store_true")
@@ -120,8 +120,7 @@ def main():
     J = jobs()
     if args.list:
         for j in J:
-            print("%-28s %4dpx %3d spp%s" % (j["key"], j["size"], j["samples"],
-                                             "  x%d frames" % j["frames"] if j["frames"] else ""))
+            print("%-28s %4dpx %3d spp" % (j["key"], j["size"], j["samples"]))
         print("%-28s 1040x1050px  40 spp  (only when asked for; writes ../brick, not in the manifest)" % "brick")
         return
     if args.manifest:
@@ -154,28 +153,15 @@ def main():
         spp = args.samples or j["samples"]
         mb = j["max_kb"] * 1024
         t0 = time.time()
-        if j["frames"]:
-            n = j["frames"]
-            sel = [int(x) for x in args.frames.split(",") if x] or list(range(n))
-            todo = [i for i in sel
-                    if not (args.skip_existing and os.path.exists(os.path.join(args.out, j["key"], "%03d.webp" % i)))]
-            if not todo:
-                continue
-            state = j["setup"]()
-            for i in todo:
-                j["pose"](state, i, n)
-                kit.render(os.path.join(args.out, j["key"], "%03d.webp" % i), size, spp, max_bytes=mb)
-            print("DONE %-24s %d frames  %.1fs" % (j["key"], len(todo), time.time() - t0), flush=True)
+        path = os.path.join(args.out, j["file"] + ".webp")
+        if args.skip_existing and os.path.exists(path):
+            continue
+        if j["render"]:
+            j["render"](path, size, spp, mb)
         else:
-            path = os.path.join(args.out, j["file"] + ".webp")
-            if args.skip_existing and os.path.exists(path):
-                continue
-            if j["render"]:
-                j["render"](path, size, spp, mb)
-            else:
-                j["setup"]()
-                kit.render(path, size, spp, max_bytes=mb)
-            print("DONE %-24s %.1fs  %d KB" % (j["key"], time.time() - t0, os.path.getsize(path) // 1024), flush=True)
+            j["setup"]()
+            kit.render(path, size, spp, max_bytes=mb)
+        print("DONE %-24s %.1fs  %d KB" % (j["key"], time.time() - t0, os.path.getsize(path) // 1024), flush=True)
     print("TOTAL %.1fs" % (time.time() - t_all), flush=True)
     write_manifest(args.out)
 

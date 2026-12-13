@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { PhotoThumb } from "@/components/ui/photo-lightbox";
@@ -42,11 +42,14 @@ export function ReviewWall({ reviews, limit }: { reviews: WallReview[]; limit?: 
 
   return (
     <div>
-      <ul className={`gap-4 [column-fill:balance] lg:gap-5 ${cols}`}>
-        {list.map((r, i) => (
-          <Card key={r.id} review={r} index={i} roomy={few} />
-        ))}
-      </ul>
+      {/* reduced motion: the cards only fade in, nothing travels */}
+      <MotionConfig reducedMotion="user">
+        <ul className={`gap-4 [column-fill:balance] lg:gap-5 ${cols}`}>
+          {list.map((r, i) => (
+            <Card key={r.id} review={r} index={i} roomy={few} />
+          ))}
+        </ul>
+      </MotionConfig>
       {rest > 0 && (
         <div className="mt-8 flex justify-center">
           <button type="button" className="btn btn-ghost" onClick={() => setShown((n) => n + PAGE)}>
@@ -61,7 +64,6 @@ export function ReviewWall({ reviews, limit }: { reviews: WallReview[]; limit?: 
 
 function Card({ review: r, index, roomy = false }: { review: WallReview; index: number; /** few cards on the wall: each is wide, so its text is set larger */ roomy?: boolean }) {
   const { d, locale } = useI18n();
-  const reduce = useReducedMotion();
   const look = LOOKS[index % LOOKS.length];
   const text = r.text.trim();
   const big = text.length > 0 && text.length <= 90;
@@ -71,7 +73,7 @@ function Card({ review: r, index, roomy = false }: { review: WallReview; index: 
     <motion.li
       data-theme={look.theme}
       className={`relative mb-4 break-inside-avoid overflow-hidden rounded-[2rem] p-6 text-fg shadow-[0_1px_0_var(--line),0_26px_50px_-36px_rgb(26_19_23/0.5)] sm:p-7 lg:mb-5 ${look.theme === "paper" ? "bg-card" : "bg-bg"}`}
-      initial={reduce ? false : { opacity: 0, y: 36, rotate: tilt }}
+      initial={{ opacity: 0, y: 36, rotate: tilt }}
       whileInView={{ opacity: 1, y: 0, rotate: 0 }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ type: "spring", stiffness: 170, damping: 22, delay: (index % 3) * 0.07 }}

@@ -156,7 +156,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type,
-          lines: quote.lines.map((l) => ({ itemId: l.itemId, variantId: l.variantId, qty: l.qty, note: l.note })),
+          lines: quote.lines.map((l) => ({ itemId: l.itemId, variantId: l.variantId, halfId: l.halfId, qty: l.qty, note: l.note })),
           address: type === "delivery" ? { street: addr.street.trim(), city: addr.city.trim(), note: addr.note.trim() || undefined, lat: addr.lat, lng: addr.lng } : undefined,
           when,
           customer: { name: who.name.trim(), phone: who.phone.trim(), email: who.email.trim() || undefined },

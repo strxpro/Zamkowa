@@ -16,12 +16,11 @@ python -m venv venv && ./venv/bin/pip install bpy numpy pillow
 
 ```bash
 python scripts/blender/render_all.py --list                    # lista zadań z rozmiarem i próbkami
-python scripts/blender/render_all.py                           # wszystko (ok. 80 min na 4 rdzeniach, w tym warstwy pizzy 20 i części dań 26)
+python scripts/blender/render_all.py                           # wszystko (ok. 85 min na 4 rdzeniach, w tym warstwy pizzy 20 i części dań 30)
 python scripts/blender/render_all.py --only pizza/prosciutto   # jeden obrazek
 python scripts/blender/render_all.py --only pizza              # wszystkie pizze z góry
 python scripts/blender/render_all.py --only burger,salad       # kilka grup naraz
-python scripts/blender/render_all.py --only seq/pizza --frames 0,24,47   # wybrane klatki sekwencji
-python scripts/blender/render_all.py --only hero-pizza --samples 96 --size 2000
+python scripts/blender/render_all.py --only hero               # osiem dużych pizz pierwszego ekranu (hero/<slug>, 1400 px)
 python scripts/blender/render_all.py --manifest                # tylko odśwież manifest.json
 python scripts/blender/render_all.py --only brick              # ceglana ściana na tła (public/media/brick)
 python scripts/blender/render_all.py --only parts              # pizza w warstwach (spody, etapy, dodatki)
@@ -39,10 +38,10 @@ Przydatne opcje: `--skip <klucze>`, `--skip-existing` (pomija gotowe pliki), `--
 | --- | --- |
 | `kit.py` | scena, kolor (AgX), światła, łapacz cieni, kamery, materiały, siatki z numpy, zapis PNG → WebP |
 | `pizza.py` | parametryczny generator pizzy: ciasto, sos, ser, dodatki i przepisy (`PIZZAS`) |
-| `scenes.py` | pizza z góry, hero na desce, sekwencja „exploded view” |
+| `scenes.py` | pizza z góry (obrazki w menu i duże pizze pierwszego ekranu) |
 | `parts.py` | pizza w warstwach do składania w przeglądarce: spody, etapy (ciasto, sos, ser), osobno każdy dodatek |
-| `burger.py` | pięć burgerów (`RECIPES`) |
-| `stills.py` | makarony, sałatka, pita, zestaw dla dzieci, frytki, napoje |
+| `burger.py` | pięć burgerów (`RECIPES`: dokładnie to, co wymienia opis burgera w karcie, od spodu do góry) |
+| `stills.py` | makarony, sałatka, pita, zestaw dla dzieci, frytki, napoje (lemoniada, cola bez znaków marki, kawa, piwo, wino) |
 | `layers.py` | burgery i dania z `stills.py` rozłożone na części: bułka, mięso, ser…, talerz, makaron, sos…, szklanka, napój |
 | `brick.py` | bezszwowy kafel ceglanej ściany 1040 × 1050 px: `red`, `relief`, `normal`, `height` |
 | `render_all.py` | lista zadań, render całości lub wybranych kluczy, `manifest.json` |
@@ -55,9 +54,7 @@ Dopisz przepis w `PIZZAS` w `pizza.py` (nazwa dodatku z `TOPPINGS`, liczba sztuk
 ## Pizza w warstwach (`parts.py`)
 
 Strona składa pizzę z tych warstw: scena „Pizza, warstwa po warstwie” na stronie głównej (ciasto → sos → ser →
-dodatki, w pętli) i obrazek każdej pizzy, którą właściciel ułoży w panelu ze składników. Dawna sekwencja klatek
-`seq/pizza` nie jest już używana przez stronę i nie leży w repozytorium; zadanie `--only seq/pizza` zostało na
-wypadek, gdyby była potrzebna.
+dodatki, w pętli) i obrazek każdej pizzy, którą właściciel ułoży w panelu ze składników.
 
 Strona składa dowolną pizzę w przeglądarce, także nową, wpisaną w panelu: kładzie na spód po jednej warstwie
 na każdy dodatek. Nowy render nie jest do tego potrzebny. Pliki leżą w `public/media/3d/parts/pizza/`,
@@ -123,8 +120,14 @@ na części w chwili startu (100 ms, pod dociśnięciem). Obrazek kontrolny cał
 dodatkowo `whole.webp` (strona go nie używa).
 
 Nazwy części opisują to, co widać na obrazku. Obrazki, które stoją w karcie za kilka dań naraz (`pasta-penne`,
-`pasta-spaghetti`, `salad`, `pita`, `coffee`, `beer`, `wine`), mają nazwy ogólne, prawdziwe dla każdego z nich
+`pasta-spaghetti`, `salad`, `pita`, `coffee`, `cola`, `beer`, `wine`), mają nazwy ogólne, prawdziwe dla każdego z nich
 („sos”, „dodatki”, „napój”), nie nazwy konkretnych składników.
+
+Burger ma w sobie to, co wymienia jego opis w `src/lib/seed/menu.ts`, i nic więcej (bez plastra sera, którego
+w opisie nie ma). Gdy opis się zmieni, zmień `RECIPES` w `burger.py` i części w `DISHES`, potem
+`render_all.py --only burger/<slug>,layers/burger/<slug>`. Dwie rzeczy, które leżą razem, dzielą jedną część
+(„sałata i rukola”, „cebula świeża i prażona”), żeby burger miał ich najwyżej dziewięć: tyle mieści się z podpisami
+na wąskim telefonie.
 
 Nowe danie w częściach: `kit.mark(...)` w funkcji, która je buduje, wpis w `DISHES`, nazwy w trzech językach
 w `d.menu.apart.parts`, potem `render_all.py --only layers/<klucz>`. Manifest odświeża się sam.
@@ -132,13 +135,13 @@ w `d.menu.apart.parts`, potem `render_all.py --only layers/<klucz>`. Manifest od
 ## Ustawienia renderu
 
 Cycles (CPU), AgX „Medium High Contrast”, odszumianie OpenImageDenoise, próbkowanie adaptacyjne.
-Pizze 900 px / 20 próbek, hero 1600 px / 48, klatki sekwencji 720 px / 14, burgery i dania 900 px / 24
-(napoje 40), zamek 1400 px / 32. Po renderze: lekkie podbicie nasycenia i kontrastu, porządki w kanale alfa
+Pizze 900 px / 20 próbek, duże pizze pierwszego ekranu (`hero/`) 1400 px / 40, burgery i dania 900 px / 24 (napoje 40).
+Po renderze: lekkie podbicie nasycenia i kontrastu, porządki w kanale alfa
 (miękki cień, który nigdy nie jest ucięty przez kadr), WebP jakość 88, alfa bezstratna.
 Warstwy pizzy (`parts.py`): 900 px / 20 próbek jak pizze, WebP jakość 86 (dodatki do 48 KB, cały zestaw ok. 1,6 MB).
 Części dań (`layers.py`): 900 px, próbki jak w całym renderze dania (24, napoje 40), WebP jakość 86, alfa bezstratna;
-część 4–90 KB, cień 3–27 KB, danie 60–160 KB, wszystkie szesnaście ok. 1,7 MB. Jedno danie renderuje się
-75–150 s (cały render do ramki i cienia, potem po jednym renderze na część), komplet ok. 26 min.
+część 4–90 KB, cień 3–27 KB, danie 60–200 KB, wszystkie siedemnaście ok. 1,9 MB. Jedno danie renderuje się
+75–200 s (cały render do ramki i cienia, potem po jednym renderze na część), komplet ok. 30 min.
 
 ## Ceglana ściana (tła strony)
 

@@ -48,25 +48,31 @@ def P(file, name, marks, level=None, front=False, cut=False):
 BUN = P("bun-bottom", "bunBottom", ["bun_bottom"])
 TOP = P("bun-top", "bunTop", ["bun_top"])
 LETTUCE = P("lettuce", "lettuce", ["lettuce", "lettuce_small"])
+GREENS = P("lettuce", "lettuceRocket", ["lettuce", "rocket"])
 PATTY = P("patty", "beef", ["patty"])
+VEG = P("vegetables", "cucumberTomato", ["cucumber", "tomato"])
+ONIONS = P("onion", "onions", ["onion", "fried_onion"])
 
-# key -> view ('side': seen from the side, 'plate': seen from above), scene, parts in the order they are drawn
+# key -> view ('side': seen from the side, 'plate': seen from above), scene, parts in the order they are drawn.
+# The burgers hold exactly what their descriptions in the menu name (burger.RECIPES); two things that lie
+# together share a part, so that a burger has at most nine
 DISHES = {
     "burger/wolowy": dict(view="side", scene=lambda: burger.scene("wolowy"), parts=[
-        BUN, LETTUCE, PATTY, P("cheese", "cheese", ["cheese"]), P("tomato", "tomato", ["tomato"]),
-        P("onion-pickle", "onionPickle", ["onion", "pickle"]), TOP]),
+        BUN, GREENS, PATTY, P("sauce", "sauce", ["sauce_house"]), P("pickle", "pickle", ["pickle"]),
+        P("tomato", "tomato", ["tomato"]), ONIONS, TOP]),
     "burger/chicken": dict(view="side", scene=lambda: burger.scene("chicken"), parts=[
-        BUN, LETTUCE, P("chicken", "chicken", ["chicken"]), P("sauce", "sauce", ["sauce_white"]),
-        P("tomato", "tomato", ["tomato"]), TOP]),
+        BUN, LETTUCE, P("chicken", "chicken", ["chicken"]), P("sauce", "sauce", ["sauce_white"]), VEG, ONIONS, TOP]),
     "burger/spicy": dict(view="side", scene=lambda: burger.scene("spicy"), parts=[
-        BUN, LETTUCE, PATTY, P("cheese", "cheese", ["cheese"]), P("sauce", "sauceBbq", ["sauce_red"]),
-        P("jalapeno", "jalapeno", ["jalapeno"]), TOP]),
+        BUN, LETTUCE, PATTY, P("bacon", "baconRashers", ["bacon"]), P("sauce", "sauceBbq", ["sauce_bbq"]), VEG,
+        P("jalapeno", "jalapeno", ["jalapeno"]), ONIONS, TOP]),
     "burger/vege": dict(view="side", scene=lambda: burger.scene("vege"), parts=[
-        BUN, LETTUCE, P("camembert", "camembert", ["camembert"]),
-        P("cranberry", "sauceCranberry", ["sauce_cranberry_yogurt", "berries"]), P("tomato", "tomato", ["tomato"]), TOP]),
+        BUN, GREENS, P("camembert", "camembert", ["camembert"]),
+        P("cranberry", "sauceCranberry", ["sauce_cranberry_yogurt", "berries"]), P("tomato", "tomato", ["tomato"]),
+        P("onion", "friedOnion", ["fried_onion"]), TOP]),
     "burger/zbojnicki": dict(view="side", scene=lambda: burger.scene("zbojnicki"), parts=[
-        BUN, P("pickle", "pickle", ["pickle_low"]), PATTY, P("oscypek", "oscypek", ["oscypek"]),
-        P("bacon", "bacon", ["bacon"]), P("cranberry", "cranberry", ["sauce_cranberry", "berries"]), TOP]),
+        BUN, LETTUCE, P("pickle", "pickle", ["pickle_low"]), PATTY, P("oscypek", "oscypek", ["oscypek"]),
+        P("bacon", "baconOnion", ["bacon", "fried_onion"]), P("sauce", "sauceGarlic", ["sauce_garlic"]),
+        P("cranberry", "cranberry", ["sauce_cranberry", "berries"]), TOP]),
     "pasta-krewetki": dict(view="plate", scene=lambda: stills.scene("pasta-krewetki"), parts=[
         P("plate", "plate", ["bowl"], front=True), P("sauce", "sauce", ["sauce"]), P("pasta", "pasta", ["pasta"]),
         P("shrimp", "shrimp", ["shrimp"]), P("herbs", "herbsChilli", ["herbs"])]),
@@ -94,6 +100,11 @@ DISHES = {
         P("glass", "glass", ["glass"], level=0, front=True), P("straw", "straw", ["straw"], level=5),
         P("drink", "drink", ["liquid"], level=1), P("ice", "ice", ["ice"], level=2, cut=True),
         P("mint", "mint", ["mint"], level=4), P("lemon", "lemon", ["lemon"], level=3)]),
+    # stands for the cola and for the other bottled soft drinks of the menu, so the drink is just "drink"
+    "cola": dict(view="side", scene=lambda: stills.scene("cola"), parts=[
+        P("glass", "glass", ["glass"], level=0, front=True), P("straw", "straw", ["straw"], level=4),
+        P("drink", "drink", ["liquid"], level=1), P("ice", "ice", ["ice"], level=2, cut=True),
+        P("lemon", "lemon", ["lemon"], level=3)]),
     "beer": dict(view="side", scene=lambda: stills.scene("beer"), parts=[
         P("glass", "glass", ["glass"], front=True), P("beer", "beer", ["beer"]), P("foam", "head", ["foam"])]),
     "wine": dict(view="side", scene=lambda: stills.scene("wine"), parts=[

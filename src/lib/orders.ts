@@ -98,7 +98,8 @@ export async function assignDriver(id: string, driverId: string | undefined): Pr
 
 /* ───────────────────────────── placing an order ───────────────────────────── */
 
-const lineSchema = z.object({ itemId: z.string().min(1).max(80), variantId: z.string().max(40).optional(), qty: z.number().int().min(1).max(30), note: z.string().max(140).optional() });
+/** `halfId`: a half-and-half pizza, the pizza on the other half (priced and checked by computeQuote) */
+const lineSchema = z.object({ itemId: z.string().min(1).max(80), variantId: z.string().max(40).optional(), halfId: z.string().max(80).optional(), qty: z.number().int().min(1).max(30), note: z.string().max(140).optional() });
 
 export const quoteSchema = z.object({
   type: z.enum(["delivery", "pickup"]),
@@ -203,7 +204,7 @@ export async function createOrder(input: OrderInput): Promise<{ order: Order; pa
     code: await freshCode(),
     token: secret(),
     type: input.type,
-    lines: quote.lines.map((l) => ({ itemId: l.itemId, ...(l.variantId ? { variantId: l.variantId } : {}), name: l.name, qty: l.qty, unitPrice: l.unitPrice, ...(l.note ? { note: l.note } : {}) })),
+    lines: quote.lines.map((l) => ({ itemId: l.itemId, ...(l.variantId ? { variantId: l.variantId } : {}), ...(l.halfId ? { halfId: l.halfId } : {}), name: l.name, qty: l.qty, unitPrice: l.unitPrice, ...(l.note ? { note: l.note } : {}) })),
     subtotal: quote.subtotal,
     deliveryFee: quote.deliveryFee,
     packagingFee: quote.packagingFee,

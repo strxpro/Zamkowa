@@ -7,11 +7,12 @@
  * Safe to import in client components.
  */
 import manifest from "../../public/media/3d/parts/manifest.json";
+import { render } from "./photos";
 import type { DishArt, MenuItem } from "./types";
 
 export const PIZZA_BASES: readonly string[] = manifest.pizza.bases;
 export const PIZZA_TOPPINGS: readonly string[] = manifest.pizza.toppings;
-export const partSrc = (name: string) => `/media/3d/parts/pizza/${name}.webp`;
+export const partSrc = (name: string) => render(`/media/3d/parts/pizza/${name}.webp`);
 
 /** At most this many toppings are stacked (more turns the pizza into noise and costs layers). */
 export const MAX_TOPPINGS = 8;
@@ -138,12 +139,12 @@ export function dishLayers(item: Pick<MenuItem, "image"> | null | undefined): Di
   const m = /^\/media\/3d\/(.+)\.webp$/.exec(image);
   const raw = m ? DISHES[m[1]] : undefined;
   if (!m || !raw || raw.layers.length < 2) return null;
-  const at = (file: string) => `/media/3d/parts/${m[1]}/${file}.webp`;
+  const at = (file: string) => render(`/media/3d/parts/${m[1]}/${file}.webp`);
   return {
     key: m[1],
     view: raw.view === "plate" ? "plate" : "side",
     box: box4(raw.box),
-    whole: image,
+    whole: render(image),
     shadow: at("shadow"),
     layers: raw.layers.map((l) => ({ src: at(l.file), name: l.name, level: l.level, box: box4(l.box) })),
   };

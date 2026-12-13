@@ -10,9 +10,9 @@ import pizza
 from kit import fbm, hexc, smoothstep, srgb
 from pizza import C, colored, mixc, ribbon, slab, tm, wobble
 
-ORDER = ["pasta-krewetki", "pasta-penne", "pasta-spaghetti", "salad", "pita", "kids", "fries", "lemonade", "coffee",
-         "beer", "wine"]
-SAMPLES = {"lemonade": 40, "beer": 40, "wine": 40, "coffee": 24}
+ORDER = ["pasta-krewetki", "pasta-penne", "pasta-spaghetti", "salad", "pita", "kids", "fries", "lemonade", "cola",
+         "coffee", "beer", "wine"]
+SAMPLES = {"lemonade": 40, "cola": 40, "beer": 40, "wine": 40, "coffee": 24}
 
 
 def _mat(name, fn):
@@ -852,6 +852,55 @@ def scene_lemonade():
     frame(elev=14, target_z=1.1, fade=0.07, alpha_denoise=5)
 
 
+def mat_cola():
+    """Dark glossy liquid coloured by vertex colours: deep brown that glows amber where the vertex colour is lighter."""
+    return _mat("S_cola", lambda: _glow(kit.mat_vcol("S_cola", rough=0.16, coat=0.7, coat_rough=0.06), 0.30))
+
+
+def scene_cola():
+    """A glass of cola: a plain tumbler (no brand shape, no lettering), ice, a slice of lemon on the rim, a straw."""
+    kit.reset()
+    rs = np.random.RandomState(83)
+    bpy.context.scene.cycles.transparent_max_bounces = 24
+    root = kit.empty("Cola")
+    prof = [(0.33, 0.0), (0.37, 0.03), (0.39, 0.45), (0.435, 1.05), (0.495, 1.58), (0.50, 1.66)]
+    th = 0.03
+    pr, pz = [q[0] for q in prof], [q[1] for q in prof]
+    glass_shell(root, prof, th)
+    glint(root, prof)
+    kit.mark("glass")
+    top = 1.34
+    liquid(root, prof, th, top, mat_cola(), cols=(C(0.075, 0.018, 0.010), C(0.46, 0.15, 0.035)))
+    # the fizz: a pale ring of foam where the drink meets the glass
+    rf = float(np.interp(top, pz, pr)) - th - 0.004
+    a = np.linspace(0, 2 * np.pi, 56, endpoint=False)
+    ring = np.stack([np.cos(a) * (rf - 0.045), np.sin(a) * (rf - 0.045), np.full(56, top + 0.012)], 1)
+    ring = np.concatenate([ring, ring[:1]])
+    rad = 0.048 * (1 + 0.22 * np.sin(a * 7 + 1.0) * np.sin(a * 3))
+    v, f = kit.tube(ring, np.concatenate([rad, rad[:1]]), nseg=8, squash=0.55, caps=False)
+    colored("fizz", v, f, tm("white"), C(0.93, 0.78, 0.58), sub=1, parent=root)
+    # bubbles climbing the inside of the glass
+    bub = _templates([colored("bubble", *kit.sphere(0.017, 8, 5), mat_liquid("S_cola_bubble", srgb(0.90, 0.56, 0.30), 1.0, 0.7),
+                              C(1, 1, 1), sub=0)])
+    for j in range(44):
+        ang = rs.uniform(0, 2 * np.pi)
+        z = 0.16 + (top - 0.22) * rs.uniform(0, 1) ** 0.6  # more of them near the top
+        r = float(np.interp(z, pz, pr)) - th - 0.003
+        kit.instance(bub[0], (r * math.cos(ang), r * math.sin(ang), z), (0, 0, 0), rs.uniform(0.45, 1.2), root)
+    kit.mark("liquid")
+    ice = _templates([ice_cube(rs, s=0.23)])
+    for (x, y, z) in ((-0.16, -0.16, 1.35), (0.15, -0.08, 1.39), (-0.04, 0.17, 1.34), (0.0, -0.05, 1.56), (0.17, 0.12, 1.50),
+                      (-0.21, 0.06, 1.14), (0.17, -0.19, 1.12), (0.19, 0.14, 1.20)):
+        kit.instance(ice[0], (x, y, z), (rs.uniform(0, 1), rs.uniform(0, 1), rs.uniform(0, 3)), rs.uniform(0.9, 1.1), root)
+    kit.mark("ice")
+    ls = _templates([lemon_slice(rs)])
+    kit.instance(ls[0], (-0.44, -0.21, 1.61), (math.radians(90), 0, math.radians(142)), 1.12, root)
+    kit.mark("lemon")
+    straw(root, (0.02, 0.08, 0.25), (0.30, 0.36, 2.25))
+    kit.mark("straw")
+    frame(elev=14, target_z=1.1, fade=0.07, alpha_denoise=5)
+
+
 def scene_beer():
     kit.reset()
     rs = np.random.RandomState(71)
@@ -961,7 +1010,7 @@ def scene_coffee():
 SCENES = {
     "fries": scene_fries, "kids": scene_kids, "salad": scene_salad, "pasta-krewetki": scene_pasta_krewetki,
     "pasta-spaghetti": scene_pasta_spaghetti, "pasta-penne": scene_pasta_penne, "pita": scene_pita,
-    "lemonade": scene_lemonade, "beer": scene_beer, "wine": scene_wine, "coffee": scene_coffee,
+    "lemonade": scene_lemonade, "cola": scene_cola, "beer": scene_beer, "wine": scene_wine, "coffee": scene_coffee,
 }
 
 

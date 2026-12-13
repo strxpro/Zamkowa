@@ -3,6 +3,9 @@ const pl = {
   hero: {
     title1: "Prosto",
     title2: "z pieca.",
+    half: "pół na pół",
+    change: "Zmień połowę",
+    build: "Złóż pół na pół",
   },
   ticker: ["Dowóz w Skoczowie gratis", "Zamówienia do {time}", "30 pizz · ø 30 i ø 40 cm", "Płacisz kartą albo gotówką"],
   daily: {
@@ -49,6 +52,9 @@ const en: typeof pl = {
   hero: {
     title1: "Hot from",
     title2: "the oven.",
+    half: "half & half",
+    change: "Change this half",
+    build: "Build a half & half",
   },
   ticker: ["Free delivery in Skoczów", "Orders until {time}", "30 pizzas · ø 30 and ø 40 cm", "Pay by card or cash"],
   daily: {
@@ -95,6 +101,9 @@ const it: typeof pl = {
   hero: {
     title1: "Appena",
     title2: "sfornata.",
+    half: "metà e metà",
+    change: "Cambia questa metà",
+    build: "Componi metà e metà",
   },
   ticker: ["Consegna gratuita a Skoczów", "Ordini fino alle {time}", "30 pizze · ø 30 e ø 40 cm", "Paghi con carta o contanti"],
   daily: {
