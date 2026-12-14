@@ -33,6 +33,9 @@ Zasada: **kluczy nie wkleja się do kodu, czatu ani maila** — tylko do ustawie
 
 Bez Supabase dane są w pliku `.data/db.json`. Na własnym komputerze to wystarcza, ale serwery
 Vercela nie mają trwałego dysku: zamówienia i zmiany menu znikałyby po każdym uśpieniu serwera.
+Do tego każda część strony ma tam własną kopię danych: zamówienie przyjęte przez kasę nie pojawi się
+w panelu. Strona śledzenia radzi sobie sama (dopytuje serwer, który przyjął zamówienie), ale to tylko
+na pokaz — prawdziwa restauracja potrzebuje bazy.
 
 1. supabase.com → nowy projekt → **SQL Editor** → wklej cały plik [supabase/schema.sql](supabase/schema.sql) → **Run**.
 2. Z **Project Settings → API** przepisz do ustawień serwera `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY`
