@@ -138,7 +138,7 @@ export async function loadDashboard({ full = false }: { full?: boolean } = {}): 
       kind: "tip" as const,
       at: t.createdAt,
       title: `Napiwek ${money(t.amount)}`,
-      text: t.message ? cut(t.message, 90) : (cardLabel.get(t.cardId) ?? "z wizytówki napiwkowej"),
+      text: t.message ? cut(t.message, 90) : t.orderId ? (t.driverId ? "dla kierowcy, ze śledzenia zamówienia" : "dla zespołu, ze śledzenia zamówienia") : (cardLabel.get(t.cardId) ?? "z wizytówki napiwkowej"),
       href: "/admin/tips",
       demo: Boolean(t.demo),
     })),

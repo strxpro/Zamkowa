@@ -129,7 +129,7 @@ function orderCard(o: Order): string {
   const where = o.type === "delivery" ? `🛵 ${esc(o.address?.street ?? "")}, ${esc(o.address?.city ?? "")}${o.address?.note ? ` (${esc(o.address.note)})` : ""}` : "🥡 Odbiór osobisty";
   const promise = o.promisedAt && isOpenOrder(o) ? ` · na ok. <b>${clock(o.promisedAt)}</b>` : "";
   const paid = o.payment.method === "online" ? (o.payment.status === "paid" ? "opłacone online" : "online, nieopłacone") : PAY[o.payment.method];
-  return `${ORDER_ICON[o.status]} <b>${esc(o.code)}</b> · ${orderStatusLabel[o.status]}${promise} · ${money(o.total)}\n${where}\n💳 ${paid}\n\n${esc(o.lines.map((l) => `${l.qty}× ${l.name}${l.note ? ` (${l.note})` : ""}`).join("\n"))}${o.note ? `\n\n📝 ${esc(o.note)}` : ""}\n\n👤 ${esc(o.customer.name)} · ${esc(o.customer.phone)}`;
+  return `${ORDER_ICON[o.status]} <b>${esc(o.code)}</b> · ${orderStatusLabel[o.status]}${promise} · ${money(o.total)}${o.tip ? ` (w tym napiwek ${money(o.tip)})` : ""}\n${where}\n💳 ${paid}\n\n${esc(o.lines.map((l) => `${l.qty}× ${l.name}${l.note ? ` (${l.note})` : ""}`).join("\n"))}${o.note ? `\n\n📝 ${esc(o.note)}` : ""}\n\n👤 ${esc(o.customer.name)} · ${esc(o.customer.phone)}`;
 }
 
 function orderButtons(o: Order): Button[][] {

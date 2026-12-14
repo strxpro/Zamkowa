@@ -145,7 +145,7 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
           </div>
         </div>
 
-        <motion.div data-theme="navy" className="rounded-[2rem] bg-bg p-4 text-fg shadow-[14px_34px_60px_-26px_rgb(20_10_10/0.7)] md:p-6" initial={{ opacity: 0, y: 60, rotate: 1.5 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: "0px 0px -10% 0px" }} transition={{ type: "spring", stiffness: 70, damping: 16 }}>
+        <motion.div data-theme="navy" className="nest rounded-[var(--r-out)] bg-bg p-4 text-fg shadow-[14px_34px_60px_-26px_rgb(20_10_10/0.7)] [--inset:1rem] [--r-out:var(--r-xl)] md:p-6 md:[--inset:1.5rem]" initial={{ opacity: 0, y: 60, rotate: 1.5 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: "0px 0px -10% 0px" }} transition={{ type: "spring", stiffness: 70, damping: 16 }}>
           <div className="flex items-center justify-between gap-3 px-1 pb-4">
             <p className="flex items-center gap-2.5 text-[0.98rem] font-semibold">
               <span className="dot dot-live" style={{ background: "var(--c-ok)", color: "var(--c-ok)" }} />
@@ -162,7 +162,7 @@ export function ReserveTeaser({ initial, enabled }: { initial: FloorSnap; enable
               </span>
             </div>
           </div>
-          <svg viewBox={`0 0 ${snap.floor.width} ${snap.floor.height}`} className="block h-auto w-full rounded-2xl bg-card" role="img" aria-label={fill(r.live, { free, all: snap.tables.length })}>
+          <svg viewBox={`0 0 ${snap.floor.width} ${snap.floor.height}`} className="block h-auto w-full rounded-[var(--r-in)] bg-card" role="img" aria-label={fill(r.live, { free, all: snap.tables.length })}>
             {snap.floor.decor
               .filter((x) => x.kind === "wall" || x.kind === "bar")
               .map((x) => (

@@ -12,6 +12,10 @@
  *   alive      → { kind: "track" }   forgotten 24 h after it was placed
  *   delivered  → { kind: "rate" }    until the guest taps it, or 24 h after the delivery
  *   cancelled, unknown token, too old → nothing, and the key is removed
+ *
+ * A delivery noticed here while the guest is on another page is `fresh` (for six hours) until the
+ * guest has seen it: DeliveredNotice (delivered-notice.tsx) then hangs a card under the header.
+ * The tracking page itself shows the arrival, so whatever it remembers is seen.
  */
 import { useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -21,15 +25,17 @@ import "./active-order.css";
 const KEY = "zk_order";
 const DAY = 86_400_000;
 const EVERY = 15_000;
+/** how long an arrival nobody has seen yet is worth a card under the header */
+const FRESH = 6 * 3_600_000;
 
 type Kind = "delivery" | "pickup";
-type Saved = { token: string; code: string; type: Kind; at: number; doneAt?: number; rated?: boolean };
+type Saved = { token: string; code: string; type: Kind; at: number; doneAt?: number; rated?: boolean; /** the guest has seen that it arrived */ seen?: boolean };
 /** the part of the tracking view this module reads */
 type View = Pick<TrackView, "code" | "type" | "status" | "createdAt" | "promisedAt" | "history" | "delivery" | "demo" | "now">;
 
 export type ActiveOrder =
   | { kind: "track"; token: string; code: string; type: Kind; /** minutes left, when the kitchen or the driver has named them */ min: number | null; /** waiting at the bar */ ready: boolean }
-  | { kind: "rate"; code: string };
+  | { kind: "rate"; code: string; token: string; type: Kind; /** it arrived a short while ago and the guest has not seen it yet */ fresh: boolean };
 
 let current: ActiveOrder | null = null;
 /** what the last answer said about the order being tracked */
@@ -44,7 +50,7 @@ function read(): Saved | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as Partial<Saved> | null;
     if (!s || typeof s.token !== "string" || typeof s.code !== "string" || typeof s.at !== "number" || (s.type !== "delivery" && s.type !== "pickup")) return null;
-    return { token: s.token, code: s.code, type: s.type, at: s.at, doneAt: typeof s.doneAt === "number" ? s.doneAt : undefined, rated: s.rated === true ? true : undefined };
+    return { token: s.token, code: s.code, type: s.type, at: s.at, doneAt: typeof s.doneAt === "number" ? s.doneAt : undefined, rated: s.rated === true ? true : undefined, seen: s.seen === true ? true : undefined };
   } catch {
     return null;
   }
@@ -69,7 +75,7 @@ function resolve(): ActiveOrder | null {
       write(null);
       return null;
     }
-    return s.rated ? null : { kind: "rate", code: s.code };
+    return s.rated ? null : { kind: "rate", code: s.code, token: s.token, type: s.type, fresh: !s.seen && now - s.doneAt < FRESH };
   }
   if (now - s.at > DAY) {
     write(null);
@@ -94,7 +100,7 @@ function fromView(token: string, v: View, prev: Saved | null): Saved | null {
   if (v.status !== "delivered" && v.status !== "picked_up") return base;
   const entry = [...v.history].reverse().find((h) => h.status === v.status);
   const at = entry ? Date.parse(entry.at) : NaN;
-  return { ...base, doneAt: Number.isFinite(at) ? at : (prev?.doneAt ?? Date.now()), rated: prev?.rated };
+  return { ...base, doneAt: Number.isFinite(at) ? at : (prev?.doneAt ?? Date.now()), rated: prev?.rated, seen: prev?.seen };
 }
 
 /** Minutes the button may show: the driver's while on the way, else the kitchen's promise. */
@@ -180,7 +186,9 @@ export function rememberOrder(order: { token: string; code: string; type: Kind }
 export function rememberTracked(token: string, view: View) {
   const prev = read();
   const mine = prev?.token === token ? prev : null;
-  const next = fromView(token, view, mine);
+  const found = fromView(token, view, mine);
+  // this page shows the arrival itself: no card under the header for it later
+  const next = found?.doneAt !== undefined ? { ...found, seen: true } : found;
   if (!next || (next.doneAt !== undefined && Date.now() - next.doneAt > DAY)) {
     if (mine) write(null);
   } else if (next.doneAt === undefined || mine || !prev) {
@@ -193,7 +201,14 @@ export function rememberTracked(token: string, view: View) {
 /** The guest went to rate this order: the button goes back to "Zamów". */
 export function markRated(code: string) {
   const s = read();
-  if (s && s.code === code && s.doneAt !== undefined && !s.rated) write({ ...s, rated: true });
+  if (s && s.code === code && s.doneAt !== undefined && !s.rated) write({ ...s, rated: true, seen: true });
+  publish();
+}
+
+/** The guest opened or closed the card that said the order arrived. */
+export function markSeen(code: string) {
+  const s = read();
+  if (s && s.code === code && s.doneAt !== undefined && !s.seen) write({ ...s, seen: true });
   publish();
 }
 

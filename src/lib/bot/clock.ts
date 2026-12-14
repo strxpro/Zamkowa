@@ -5,6 +5,7 @@ import "server-only";
  * date, so two clocks knocking at the same minute still send one reminder, one report.
  */
 import { db, kv } from "../db";
+import { sendDueFollowups } from "../followup";
 import { reservationReminder } from "../hooks";
 import { mailReady } from "../mail";
 import { addDays, instant, local, money } from "../util";
@@ -30,6 +31,8 @@ export type TickResult = {
   noticeExpired: boolean;
   morning: boolean;
   report: boolean;
+  /** "Czy smakowało?" e-mails sent to guests (lib/followup.ts) */
+  followups?: number;
   ms: number;
 };
 
@@ -155,6 +158,11 @@ export async function tick(by = "?", opts: { now?: Date } = {}): Promise<TickRes
       out.report = true;
     });
   }
+
+  // 8. guests: "Czy smakowało?" two hours after the food came (never at night), once per order
+  await safe("followups", async () => {
+    out.followups = (await sendDueFollowups(now)).sent;
+  });
 
   // 7. housekeeping, once a day: dated keys and finished conversations
   await safe("prune", async () => {

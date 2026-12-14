@@ -2,6 +2,7 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { useMascot } from "@/components/mascot/context";
 import { Dots } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/dict";
@@ -45,6 +46,7 @@ export function StepDetails({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<Details>) => onDetails({ ...details, ...patch });
+  const mascot = useMascot();
 
   const bad = {
     name: details.name.trim().length < 2,
@@ -56,7 +58,11 @@ export function StepDetails({
     setTried(true);
     setError(null);
     if (bad.name || bad.phone || bad.email) {
-      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      // the first field that is wrong gets the focus, and the mascot points at it
+      const [auto, label] = bad.name ? ["name", x.name] : bad.phone ? ["tel", d.common.form.phone] : ["email", x.email];
+      const el = document.querySelector<HTMLElement>(`input[autocomplete="${auto}"]`);
+      el?.focus();
+      mascot.forgot(label, el);
       return;
     }
     setSending(true);

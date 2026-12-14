@@ -70,7 +70,7 @@ export function Suggestions({ items, compact = false, title = true, className = 
               const button = <AddButton look="price" full={compact} itemId={s.itemId} variantId={s.variantId} name={full} price={money(s.unitPrice)} onAdd={() => tap(s, document.getElementById(`${id}-${s.key}`))} />;
               return compact ? (
                 // the card's corner runs parallel to the round things inside it: 22 px of theirs + 8 px of padding
-                <motion.li key={s.key} id={`${id}-${s.key}`} layout="position" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.22 }} className="flex min-w-0 flex-col justify-between gap-2 rounded-[1.875rem] bg-card p-2 shadow-[inset_0_0_0_1px_var(--line)]">
+                <motion.li key={s.key} id={`${id}-${s.key}`} layout="position" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.22 }} className="flex min-w-0 flex-col justify-between gap-2 nest rounded-[var(--r-out)] bg-card p-2 [--inset:0.5rem] [--r-out:var(--r-xl)] shadow-[inset_0_0_0_1px_var(--line)]">
                   <div className="flex items-center gap-2">
                     {/* half of the narrowest phone has no room for a picture beside a word like "czosnkowe" */}
                     <LineThumb thumb={s.thumb} size={44} className="max-[359px]:!hidden" />

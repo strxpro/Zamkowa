@@ -104,11 +104,12 @@ export function AddressBlock({ value, onChange, settings, quote, errors, onPicku
             enterKeyHint="search"
             maxLength={120}
             aria-invalid={errors.street || undefined}
+            data-field="street"
           />
         </label>
         <label className="field">
           <span>{a.city}</span>
-          <input className={`input ${errors.city ? BAD : ""}`} value={value.city} onChange={(e) => onChange({ ...value, city: e.target.value })} autoComplete="address-level2" maxLength={60} aria-invalid={errors.city || undefined} />
+          <input className={`input ${errors.city ? BAD : ""}`} value={value.city} onChange={(e) => onChange({ ...value, city: e.target.value })} autoComplete="address-level2" maxLength={60} aria-invalid={errors.city || undefined} data-field="city" />
         </label>
       </div>
 
@@ -163,7 +164,7 @@ export function AddressBlock({ value, onChange, settings, quote, errors, onPicku
       </AnimatePresence>
 
       <div>
-        <div className={`relative isolate h-72 overflow-hidden rounded-[var(--r-md)] sm:h-80 ${errors.pin ? "shadow-[0_0_0_3px_var(--c-bad)]" : ""}`} data-invalid={errors.pin || undefined} tabIndex={-1}>
+        <div className={`relative isolate h-72 overflow-hidden rounded-[var(--r-md)] sm:h-80 ${errors.pin ? "shadow-[0_0_0_3px_var(--c-bad)]" : ""}`} data-invalid={errors.pin || undefined} data-field="pin" tabIndex={-1}>
           <LiveMap
             center={settings.contact}
             restaurant={settings.contact}

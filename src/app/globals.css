@@ -33,10 +33,17 @@
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
-  --r-xl: 34px;
+  /* corners: one family for the whole site. Where the browser can draw a continuous corner (a squircle,
+     the curve of a phone's own corners) --sq grows every radius so a corner still reads the same size;
+     elsewhere it is the plain arc. A box inside a box is concentric: its radius is the outer radius
+     minus the gap between them (.nest computes it as --r-in; buttons and fields inside take it). */
+  --sq: 1;
+  --r-xs: calc(7px * var(--sq));
+  --r-sm: calc(11px * var(--sq));
+  --r-md: calc(16px * var(--sq));
+  --r-lg: calc(24px * var(--sq));
+  --r-xl: calc(32px * var(--sq));
+  --r-btn: calc(15px * var(--sq));
 
   --pad: clamp(1.15rem, 4.5vw, 3.5rem);
   --dock-h: 0px;
@@ -190,14 +197,17 @@
   --color-warn: var(--c-warn);
   --color-bad: var(--c-bad);
 
-  --font-display: var(--font-display-face), "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-display-face), Impact, "Haettenschweiler", "Arial Narrow Bold", "Arial Narrow", sans-serif;
   --font-script: var(--font-display);
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 
+  --radius-xs: var(--r-xs);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-xl);
+  --radius-2xl: var(--r-md);
+  --radius-3xl: var(--r-lg);
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -361,18 +371,18 @@ textarea {
 }
 
 /* ───────────────────────── typography ─────────────────────────
-   Headlines are a heavy grotesque in sentence case (Bricolage Grotesque at its boldest, optical size
-   held at its largest value whatever the size on screen: the letter widths stay the same in em,
-   which lib/fit.ts counts on). The face has no italic: an emphasised word (<em>, .display-accent)
-   takes the theme's second colour instead. Small labels (.eyebrow) are the sans in spaced capitals. */
+   Headlines are Anton: a tall, heavy, narrow poster grotesque, always in capitals (the lettering of
+   the boards in the room). One weight and no italic: an emphasised word (<em>, .display-accent)
+   takes the theme's second colour instead. A capital is 0.86em tall, so lines sit close: accents
+   of the next line (Ż, Ó) need the little room the line-height leaves. lib/fit.ts knows the width
+   of every capital. Small labels (.eyebrow) are the sans in spaced capitals. */
 .display {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 400;
   font-style: normal;
-  font-optical-sizing: none;
-  font-variation-settings: "opsz" 96;
-  letter-spacing: -0.018em;
-  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.04;
   text-wrap: balance;
   font-variant-numeric: lining-nums;
   font-synthesis: none;
@@ -386,36 +396,35 @@ textarea {
 /* lettering chalked on a board: the same face */
 .script {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 400;
   font-style: normal;
-  font-optical-sizing: none;
-  font-variation-settings: "opsz" 96;
-  letter-spacing: -0.018em;
-  text-transform: none;
+  text-transform: uppercase;
+  letter-spacing: 0.012em;
   font-synthesis: none;
 }
 .t-hero {
-  font-size: clamp(3.2rem, 14.5vw, 11rem);
-  line-height: 0.9;
-  letter-spacing: -0.03em;
+  font-size: clamp(3.4rem, 15.5vw, 12rem);
+  line-height: 0.98;
+  letter-spacing: 0;
 }
 .t-1 {
-  font-size: clamp(2.8rem, 1.5rem + 5.8vw, 6.2rem);
-  line-height: 0.94;
-  letter-spacing: -0.025em;
+  font-size: clamp(2.9rem, 1.5rem + 6vw, 6.6rem);
+  line-height: 1;
+  letter-spacing: 0;
 }
 .t-2 {
-  font-size: clamp(2.15rem, 1.4rem + 3.3vw, 3.9rem);
+  font-size: clamp(2.2rem, 1.4rem + 3.4vw, 4.1rem);
+  line-height: 1.02;
+  letter-spacing: 0.004em;
 }
 .t-3 {
-  font-size: clamp(1.45rem, 3.2vw, 2.25rem);
-  line-height: 1.06;
-  letter-spacing: -0.014em;
+  font-size: clamp(1.5rem, 3.2vw, 2.3rem);
+  line-height: 1.08;
 }
 .t-4 {
-  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  font-size: clamp(1.22rem, 2vw, 1.5rem);
   line-height: 1.14;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.016em;
 }
 /* a category heading on the menu card shares its row with the dish picture: it is as big as its
    widest word allows there (--fit in em, components/menu/view.tsx), never bigger than .t-1 */
@@ -442,7 +451,7 @@ textarea {
 /* a name set as big as its widest word allows in its box (--fit in em), never bigger than --fit-max */
 .fit-word {
   font-size: clamp(1.25rem, 7vw, var(--fit-max, 2.9rem));
-  letter-spacing: -0.025em;
+  letter-spacing: 0;
 }
 @supports (width: 1cqw) {
   .fit-word {
@@ -458,7 +467,7 @@ textarea {
 }
 /* lettering painted on a wall */
 .sign {
-  font-weight: 800;
+  font-weight: 400;
 }
 .lead {
   font-size: clamp(1.15rem, 2.1vw, 1.5rem);
@@ -535,6 +544,16 @@ textarea {
     linear-gradient(#000 0 0) 0 var(--tooth) / 100% calc(100% - var(--tooth) + 1px) no-repeat,
     repeating-linear-gradient(90deg, #000 0 var(--tooth), #0000 var(--tooth) calc(var(--tooth) * 2)) 0 0 / 100% calc(var(--tooth) + 1px) no-repeat;
 }
+/* the same edge at the bottom of a block: a wall let down from above (the phone menu's curtain) */
+.battlement-down {
+  --tooth: clamp(18px, 4.8vw, 30px);
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth) + 1px) no-repeat,
+    repeating-linear-gradient(90deg, #000 0 var(--tooth), #0000 var(--tooth) calc(var(--tooth) * 2)) 0 100% / 100% calc(var(--tooth) + 1px) no-repeat;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth) + 1px) no-repeat,
+    repeating-linear-gradient(90deg, #000 0 var(--tooth), #0000 var(--tooth) calc(var(--tooth) * 2)) 0 100% / 100% calc(var(--tooth) + 1px) no-repeat;
+}
 .grain::after {
   content: "";
   position: absolute;
@@ -556,7 +575,7 @@ textarea {
   gap: 0.6rem;
   min-height: 3.25rem;
   padding: 0.85rem 1.5rem;
-  border-radius: 999px;
+  border-radius: var(--r-in, var(--r-btn));
   background: var(--btn-bg);
   color: var(--btn-fg);
   font-weight: 600;
@@ -567,7 +586,7 @@ textarea {
   user-select: none;
   isolation: isolate;
   overflow: hidden;
-  transition: transform 0.35s var(--ease-expo), box-shadow 0.35s var(--ease-expo), background-color 0.3s, color 0.3s, border-radius 0.5s var(--ease-expo);
+  transition: transform 0.35s var(--ease-expo), box-shadow 0.35s var(--ease-expo), background-color 0.3s, color 0.3s;
 }
 .btn:active {
   transform: scale(0.97);
@@ -590,7 +609,6 @@ textarea {
   }
   .btn:hover {
     color: var(--btn-hover-fg, var(--on-accent-2, var(--c-ink)));
-    border-radius: 18px;
   }
 }
 .btn-lg {
@@ -648,7 +666,7 @@ textarea {
   width: 100%;
   min-height: 3.25rem;
   padding: 0.8rem 1rem;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-in, var(--r-btn));
   background: color-mix(in oklab, var(--card) 80%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--line);
   color: var(--fg);
@@ -669,10 +687,31 @@ textarea.input {
 
 /* ───────────────────────── cards / chips ───────────────────────── */
 .card {
+  --r-out: var(--r-lg);
   background: var(--card);
   color: var(--fg);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-out);
   box-shadow: 0 1px 0 var(--line), 8px 26px 44px -30px rgb(20 10 10 / 0.5);
+}
+/* a box that holds boxes: give it its radius (--r-out) and the gap to what it holds (--inset); what
+   is inside takes --r-in (buttons and fields do by themselves, anything else with rounded-[var(--r-in)]) */
+.card,
+.nest {
+  --r-in: max(var(--r-xs), calc(var(--r-out, var(--r-lg)) - var(--inset, 1rem) * var(--sq)));
+}
+/* a button or a field asked for as a pill stays one (the utility alone loses to the unlayered class) */
+.btn.rounded-full,
+.input.rounded-full {
+  border-radius: 999px;
+}
+/* continuous corners where the browser draws them; circles and pills stay what they are */
+@supports (corner-shape: squircle) {
+  :root {
+    --sq: 1.6;
+  }
+  :is(.btn, .card, .nest, .input, .menu-card, .skeleton, .sq, .rounded-xs, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="-[var(--r-"]):not(.rounded-full) {
+    corner-shape: squircle;
+  }
 }
 .chip {
   display: inline-flex;
@@ -850,46 +889,64 @@ textarea.input {
   animation: hero-line 1.05s var(--ease-expo) calc(var(--intro, 0s) + var(--d, 0s)) both;
 }
 
-/* ── the intro (components/site/preloader.tsx): bare plaster, the logo, a course of bricks ── */
+/* ── the intro (components/site/preloader.tsx): bare plaster, the logo, a course of bricks; then
+   the plaster rolls up into the header's lintel and the logo flies onto the lintel's plate ── */
 html[data-intro] {
-  --intro: 1.5s;
+  --intro: 1.45s;
+  /* the header's logo: its height and how far below the top of the screen it hangs (header.tsx) */
+  --logo-h: 3.35rem;
+  --logo-top: 0.55rem;
+  /* the logo while it is being lettered: bigger, in the middle of the screen, over its bricks */
+  --pre-h: 4.6rem;
+  --pre-gap: 1.5rem;
+  /* --pre-h / --logo-h */
+  --from-s: 1.373;
 }
-.preloader {
+.preloader,
+.preloader-logo {
   display: none;
 }
 html[data-intro] .preloader {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
-  place-items: center;
+  display: block;
   background: var(--c-paper);
-  animation: pre-lift 0.9s var(--ease-in-out) 1.35s forwards;
+  /* it rolls up until only the lintel's height is left, then gives way to the real lintel under it */
+  animation:
+    pre-roll 0.8s var(--ease-in-out) 1.22s forwards,
+    pre-gone 0.22s linear 2.02s forwards;
 }
-/* the wall ends in battlements: they are the last thing to leave the screen */
-.preloader::after {
+/* the lintel's merlons and its plate, the same shapes as the header's (.lintel-teeth, .lintel-plate) */
+html[data-intro] .preloader::after {
   content: "";
   position: absolute;
   inset: 100% 0 auto;
-  height: 1.1rem;
+  height: 0.8rem;
   background: var(--c-paper);
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 1.7rem, #0000 1.7rem 3rem) center top / calc(100% - 1rem) 100%;
-  mask: repeating-linear-gradient(90deg, #000 0 1.7rem, #0000 1.7rem 3rem) center top / calc(100% - 1rem) 100%;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 1.3rem, #0000 1.3rem 2.3rem) center top / calc(100% - 1rem) 100%;
+  mask: repeating-linear-gradient(90deg, #000 0 1.3rem, #0000 1.3rem 2.3rem) center top / calc(100% - 1rem) 100%;
 }
-.preloader-mark {
-  display: grid;
-  justify-items: center;
-  gap: 1.5rem;
-}
-.preloader .logo-wall {
-  animation: pre-rise 0.7s var(--ease-expo) 0.05s both;
-}
-.preloader .logo-script {
-  animation: pre-write 0.95s var(--ease-in-out) 0.2s both;
+html[data-intro] .preloader::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: clamp(8.2rem, 32vw, 11rem);
+  height: 1.6rem;
+  transform: translateX(-50%);
+  border-radius: 0 0 1.4rem 1.4rem;
+  background: var(--c-paper);
 }
 .preloader-course {
+  position: absolute;
+  left: 50%;
+  /* under the logo, the two together in the middle of the screen */
+  top: calc(50svh - (var(--pre-h) + var(--pre-gap) + 0.44rem) / 2 + var(--pre-h) + var(--pre-gap));
   display: flex;
   gap: 0.3rem;
+  transform: translateX(-50%);
+  animation: pre-drop 0.32s cubic-bezier(0.5, 0, 0.9, 0.5) 1.1s forwards;
 }
 .preloader-course i {
   width: 1.15rem;
@@ -898,6 +955,63 @@ html[data-intro] .preloader {
   background: var(--c-wine);
   transform-origin: 0 50%;
   animation: pre-brick 0.5s var(--ease-expo) calc(0.4s + var(--i) * 0.1s) both;
+}
+/* the logo sits where the header's logo is, in the header's size; it starts out moved to the middle
+   of the screen and scaled up, so the flight ends exactly on the plate */
+html[data-intro] .preloader-logo {
+  position: fixed;
+  z-index: 101;
+  top: var(--logo-top);
+  left: 50%;
+  display: block;
+  height: var(--logo-h);
+  transform-origin: 50% 0;
+  --from-y: calc(50svh - (var(--pre-h) + var(--pre-gap) + 0.44rem) / 2 - var(--logo-top));
+  animation:
+    pre-fly 0.92s cubic-bezier(0.7, 0, 0.18, 1) 1.2s both,
+    pre-gone 0.01s linear 2.25s forwards;
+}
+html[data-intro] .preloader .logo-wall,
+html[data-intro] .preloader-logo .logo-wall {
+  animation: pre-rise 0.7s var(--ease-expo) 0.05s both;
+}
+html[data-intro] .preloader-logo .logo-script {
+  animation: pre-write 0.95s var(--ease-in-out) 0.2s both;
+}
+/* the header's own logo comes on the moment the flying one lands */
+html[data-intro] .lintel-logo {
+  opacity: 0;
+  animation: pre-on 0.01s linear 2.12s forwards;
+}
+@keyframes pre-fly {
+  from {
+    transform: translate(-50%, var(--from-y)) scale(var(--from-s));
+  }
+  to {
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+@keyframes pre-roll {
+  to {
+    transform: translateY(calc(-100% + var(--header-h)));
+  }
+}
+@keyframes pre-gone {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes pre-on {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pre-drop {
+  to {
+    transform: translate(-50%, 1.2rem);
+    opacity: 0;
+  }
 }
 @keyframes pre-rise {
   from {
@@ -919,10 +1033,11 @@ html[data-intro] .preloader {
     opacity: 0.12;
   }
 }
-@keyframes pre-lift {
-  to {
-    transform: translateY(calc(-100% - 1.2rem));
-    visibility: hidden;
+@media (min-width: 1024px) {
+  html[data-intro] {
+    --logo-h: 3.9rem;
+    --pre-h: 5.6rem;
+    --from-s: 1.436;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -930,7 +1045,19 @@ html[data-intro] .preloader {
     --intro: 0.5s;
   }
   html[data-intro] .preloader {
-    animation-delay: 0.45s;
+    animation: pre-gone 0.3s linear 0.45s forwards;
+  }
+  html[data-intro] .preloader-logo {
+    animation: pre-gone 0.3s linear 0.45s forwards;
+    transform: translate(-50%, var(--from-y)) scale(var(--from-s));
+  }
+  html[data-intro] .lintel-logo {
+    animation: pre-on 0.3s linear 0.45s forwards;
+  }
+  html[data-intro] .preloader-logo :is(.logo-wall, .logo-script),
+  .preloader-course,
+  .preloader-course i {
+    animation: none;
   }
 }
 
@@ -1181,6 +1308,78 @@ html[data-intro] .preloader {
   }
   .open-status.is-compact .open-status-when {
     font-size: 0.74rem;
+  }
+}
+
+/* the way back on a phone's subpage: a quiet pill in the left of the lintel (components/site/header.tsx) */
+.back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 1.05rem 0 0.8rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fg) 16%, transparent);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s, transform 0.25s var(--ease-expo), opacity 0.3s, translate 0.3s;
+}
+.back-pill svg {
+  transition: transform 0.3s var(--ease-expo);
+}
+.back-pill:active {
+  transform: scale(0.95);
+}
+@media (hover: hover) {
+  .back-pill:hover {
+    background: color-mix(in srgb, var(--fg) 12%, transparent);
+  }
+  .back-pill:hover svg {
+    transform: translateX(-3px);
+  }
+}
+@media (max-width: 359px) {
+  .back-pill {
+    padding: 0 0.85rem 0 0.65rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* the phone menu: a link is a word in poster capitals with a round arrow at the end of its line */
+.menu-link {
+  -webkit-tap-highlight-color: transparent;
+}
+.menu-link-arrow {
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  transition: background-color 0.2s, color 0.2s, transform 0.3s var(--ease-expo);
+}
+.menu-link:active .menu-link-arrow,
+.menu-link[aria-current="page"] .menu-link-arrow {
+  background: var(--fg);
+  color: var(--bg);
+}
+.menu-link:active .display {
+  transform: translateX(0.35rem);
+  transition: transform 0.2s var(--ease-expo);
+}
+/* Instagram and Facebook beside the phone number */
+.social-btn {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s, color 0.2s, transform 0.25s var(--ease-expo);
+}
+.social-btn:active {
+  transform: scale(0.92);
+}
+@media (hover: hover) {
+  .social-btn:hover {
+    background: var(--fg);
+    color: var(--bg);
   }
 }
 

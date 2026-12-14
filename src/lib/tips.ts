@@ -151,13 +151,80 @@ export async function startTip(input: TipInput, visitor: string): Promise<TipSta
     return { tipId: tip.id, paid: true };
   }
   try {
-    const session = await createCheckout(tip, card, input.locale);
+    const session = await createCheckout(tip, input.locale, { page: abs(`/t/${encodeURIComponent(card.code)}`), paidKey: "paid", cancelKey: "cancelled", ref: card.code, label: card.label });
     await db.update("tips", tip.id, (doc) => {
       doc.payment.ref = session.id;
     });
     return { tipId: tip.id, url: session.url };
   } catch (e) {
     console.error("[tips] checkout", e);
+    await failTip(tip.id);
+    return { error: "provider" };
+  }
+}
+
+/* ───────────────────────────── a tip for the driver ───────────────────────────── */
+
+/** `cardId` of a tip left on the tracking page: it belongs to an order, not to a tip card */
+export const ORDER_TIP_CARD = "order";
+
+/** The driver gets the whole tip (their id stands in the share); without a driver it is the team's, equal parts. */
+function orderShares(amount: number, driverId: string | undefined, staff: Staff[]): Tip["shares"] {
+  if (amount <= 0) return [];
+  if (driverId) return [{ staffId: driverId, amount }];
+  const team = staff.filter((s) => s.active);
+  const parts = splitExact(amount, team.map(() => 1));
+  return team.map((s, i) => ({ staffId: s.id, amount: parts[i] })).filter((x) => x.amount > 0);
+}
+
+export type OrderTipInput = { token: unknown; amount: unknown; locale: Locale; /** demo mode only, as in startTip */ simulate?: unknown };
+
+/**
+ * "Napiwek dla kierowcy" on the tracking page, once the order has arrived. The tracking token is the
+ * proof; the tip is tied to the order and to the driver who brought it (a pickup's tip goes to the
+ * team). Same amounts, limits and payment as startTip; Stripe sends the guest back to /track/<token>
+ * with `tip=<id>` (paid) or `tipCancelled=<id>`.
+ */
+export async function startOrderTip(input: OrderTipInput, visitor: string): Promise<TipStart> {
+  const token = String(input.token ?? "");
+  const order = token.length >= 12 ? await db.find("orders", (o) => o.token === token) : undefined;
+  if (!order || (order.status !== "delivered" && order.status !== "picked_up")) return { error: "card" };
+  const amount = Number(input.amount);
+  if (!Number.isInteger(amount) || amount < TIP_MIN || amount > TIP_MAX) return { error: "amount" };
+  const live = stripeEnabled();
+  const simulate = input.simulate === "blik" || input.simulate === "card" ? input.simulate : null;
+  if (!live && !simulate) return { error: "demo" };
+  if (!(await underLimit(`rl:tip:${new Date().toISOString().slice(0, 13)}:${visitor}`, 20))) return { error: "limit" };
+
+  const driverId = order.type === "delivery" ? order.driverId : undefined;
+  const tip: Tip = {
+    id: uid(),
+    cardId: ORDER_TIP_CARD,
+    orderId: order.id,
+    ...(driverId ? { driverId } : {}),
+    amount,
+    fee: 0,
+    shares: [],
+    payment: { method: live ? "card" : "demo", status: "pending", provider: live ? "stripe" : "demo" },
+    // a simulated payment, or a tip on a sample order, is a sample too
+    ...(!live || order.demo ? { demo: true } : {}),
+    createdAt: new Date().toISOString(),
+  };
+  await db.save("tips", tip);
+
+  if (!live) {
+    await settleTip(tip.id, { method: "demo", provider: "demo", ref: simulate ?? undefined });
+    return { tipId: tip.id, paid: true };
+  }
+  try {
+    const driver = driverId ? await db.get("drivers", driverId) : undefined;
+    const session = await createCheckout(tip, input.locale, { page: abs(`/track/${encodeURIComponent(token)}`), paidKey: "tip", cancelKey: "tipCancelled", ref: `order:${order.code}`, label: `${driver ? `kierowca ${driver.name}` : "zespół"} · ${order.code}` });
+    await db.update("tips", tip.id, (doc) => {
+      doc.payment.ref = session.id;
+    });
+    return { tipId: tip.id, url: session.url };
+  } catch (e) {
+    console.error("[tips] order checkout", e);
     await failTip(tip.id);
     return { error: "provider" };
   }
@@ -171,9 +238,9 @@ export async function settleTip(id: string, pay: { method: Tip["payment"]["metho
   const before = await db.get("tips", id);
   if (!before) return undefined;
   if (before.payment.status === "paid") return before;
-  const [card, staff] = await Promise.all([db.get("tipCards", before.cardId), db.list("staff")]);
+  const [card, staff] = await Promise.all([before.orderId ? undefined : db.get("tipCards", before.cardId), db.list("staff")]);
   const fee = clamp(Math.round(pay.fee ?? 0), 0, before.amount);
-  const shares = card ? computeShares(before.amount - fee, card, staff) : [];
+  const shares = before.orderId ? orderShares(before.amount - fee, before.driverId, staff) : card ? computeShares(before.amount - fee, card, staff) : [];
   let fresh = false;
   const tip = await db.update("tips", id, (doc) => {
     if (doc.payment.status === "paid") return;
@@ -228,9 +295,12 @@ async function stripe<T>(path: string, form?: [string, string][]): Promise<T> {
 
 const productName: Record<Locale, string> = { pl: "Napiwek — Zamkowa", en: "Tip — Zamkowa", it: "Mancia — Zamkowa" };
 
-/** Stripe Checkout for one tip: card + BLIK, PLN, back to the card's page when done. */
-async function createCheckout(tip: Tip, card: TipCard, locale: Locale): Promise<StripeSession> {
-  const page = abs(`/t/${encodeURIComponent(card.code)}`);
+/** Where Checkout sends the guest back: the page, the query keys that carry the tip id, and what it was for. */
+type Back = { page: string; paidKey: string; cancelKey: string; ref: string; label: string };
+
+/** Stripe Checkout for one tip: card + BLIK, PLN, back to the page it was left on when done. */
+async function createCheckout(tip: Tip, locale: Locale, back: Back): Promise<StripeSession> {
+  const page = back.page;
   return stripe<StripeSession>("/checkout/sessions", [
     ["mode", "payment"],
     ["payment_method_types[]", "card"],
@@ -241,13 +311,13 @@ async function createCheckout(tip: Tip, card: TipCard, locale: Locale): Promise<
     ["line_items[0][price_data][product_data][name]", productName[locale]],
     ["client_reference_id", tip.id],
     ["metadata[tipId]", tip.id],
-    ["metadata[card]", card.code],
-    ["payment_intent_data[description]", `Napiwek · ${card.label}`.slice(0, 200)],
+    ["metadata[card]", back.ref],
+    ["payment_intent_data[description]", `Napiwek · ${back.label}`.slice(0, 200)],
     ["payment_intent_data[metadata][tipId]", tip.id],
     ["locale", locale],
     // {CHECKOUT_SESSION_ID} is filled in by Stripe; it must reach Stripe with its braces intact
-    ["success_url", `${page}?lang=${locale}&paid=${tip.id}&session_id={CHECKOUT_SESSION_ID}`],
-    ["cancel_url", `${page}?lang=${locale}&cancelled=${tip.id}`],
+    ["success_url", `${page}?lang=${locale}&${back.paidKey}=${tip.id}&session_id={CHECKOUT_SESSION_ID}`],
+    ["cancel_url", `${page}?lang=${locale}&${back.cancelKey}=${tip.id}`],
   ]);
 }
 

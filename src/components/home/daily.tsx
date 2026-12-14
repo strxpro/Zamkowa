@@ -40,7 +40,7 @@ export function Daily({ days }: { days: DayPick[] }) {
               <motion.li
                 key={date}
                 data-theme={today ? "wine" : "cream"}
-                className={`card relative flex !rounded-[1.6rem] !bg-bg text-fg ${today ? "col-span-2 flex-row items-center gap-3 p-4 lg:row-span-2 lg:flex-col lg:items-stretch lg:p-6" : "flex-col p-3.5 md:p-5"}`}
+                className={`card relative flex !bg-bg text-fg ${today ? "col-span-2 flex-row items-center gap-3 p-4 lg:row-span-2 lg:flex-col lg:items-stretch lg:p-6" : "flex-col p-3.5 md:p-5"}`}
                 initial={{ opacity: 0, y: 36 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "0px 0px -8% 0px" }}
@@ -73,7 +73,7 @@ export function Daily({ days }: { days: DayPick[] }) {
             );
           })}
           <li className="col-span-2 lg:col-span-2">
-            <Link href={href("/menu")} data-theme="ink" className="card group flex h-full min-h-24 items-center justify-between gap-4 !rounded-[1.6rem] !bg-bg p-5 text-fg md:p-7">
+            <Link href={href("/menu")} data-theme="ink" className="card group flex h-full min-h-24 items-center justify-between gap-4 !bg-bg p-5 text-fg md:p-7">
               <span className="display t-2">{d.home.cats.all}</span>
               <Icon name="arrowUpRight" size={40} className="shrink-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1" />
             </Link>

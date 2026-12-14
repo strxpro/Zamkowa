@@ -22,7 +22,7 @@ export function Notice({ text, tone }: { text: string; tone: "info" | "warn" }) 
         <motion.div
           role="status"
           data-theme={tone === "warn" ? "saffron" : "plum"}
-          className="fixed inset-x-3 bottom-[calc(var(--dock-h)+env(safe-area-inset-bottom,0px)+1rem)] z-30 flex items-start gap-3 rounded-[1.4rem] bg-bg p-4 pr-3 text-fg shadow-[0_18px_50px_-14px_rgb(0_0_0/0.5)] md:inset-x-auto md:right-6 md:w-[26rem]"
+          className="fixed inset-x-3 bottom-[calc(var(--dock-h)+env(safe-area-inset-bottom,0px)+1rem)] z-30 flex items-start gap-3 rounded-[var(--r-lg)] bg-bg p-4 pr-3 text-fg shadow-[0_18px_50px_-14px_rgb(0_0_0/0.5)] md:inset-x-auto md:right-6 md:w-[26rem]"
           initial={{ y: 40, opacity: 0, scale: 0.96 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 30, opacity: 0, scale: 0.96 }}

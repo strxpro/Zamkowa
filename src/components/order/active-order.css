@@ -39,3 +39,76 @@
 html[data-lite] .order-glyph.is-car svg {
   animation: none;
 }
+
+/* The card that comes down from under the lintel when the remembered order arrives
+   (delivered-notice.tsx). It hangs on two cords; the light comes from the upper left. */
+.landed {
+  position: fixed;
+  z-index: 35;
+  top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 2.1rem);
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  max-width: 30rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.35rem 0.6rem 0.75rem;
+  border-radius: var(--r-lg);
+  corner-shape: squircle;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 8px 18px 34px -16px rgb(18 8 8 / 0.55);
+}
+.landed::before,
+.landed::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 2px;
+  height: 2.4rem;
+  background: color-mix(in oklab, var(--c-ink) 55%, transparent);
+}
+.landed::before {
+  left: 1.6rem;
+}
+.landed::after {
+  right: 1.6rem;
+}
+.landed-mark {
+  flex: none;
+  width: 2.9rem;
+}
+.landed-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  justify-content: center;
+  line-height: 1.3;
+}
+.landed-title {
+  font-weight: 700;
+}
+.landed-text {
+  color: var(--muted);
+}
+.landed-go {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+.landed-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+}
+@media (hover: hover) {
+  .landed-close:hover {
+    background: color-mix(in oklab, var(--fg) 8%, transparent);
+  }
+}

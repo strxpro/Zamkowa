@@ -23,7 +23,7 @@ export function Bar({ children, show = true, ref, className = "" }: { children: 
         {show && (
           <motion.div
             key="bar"
-            className="rounded-[2rem] bg-bg p-2 shadow-[inset_0_0_0_1px_var(--line),0_16px_30px_-20px_rgb(0_0_0/0.55)]"
+            className="nest rounded-[var(--r-out)] bg-bg p-2 [--inset:0.5rem] [--r-out:var(--r-xl)] shadow-[inset_0_0_0_1px_var(--line),0_16px_30px_-20px_rgb(0_0_0/0.55)]"
             initial={still ? { opacity: 0 } : { opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             exit={still ? { opacity: 0 } : { opacity: 0, y: 28 }}

@@ -54,7 +54,7 @@ export function Sheet({
             role="dialog"
             aria-modal="true"
             data-theme={theme}
-            className={`relative flex max-h-[92dvh] w-full ${width} flex-col overflow-hidden rounded-t-[2rem] bg-bg text-fg shadow-2xl sm:rounded-[2rem]`}
+            className={`relative flex max-h-[92dvh] w-full ${width} flex-col nest overflow-hidden rounded-t-[var(--r-out)] bg-bg text-fg shadow-2xl [--inset:1.25rem] [--r-out:var(--r-xl)] sm:rounded-[var(--r-out)] sm:[--inset:1.75rem]`}
             initial={{ y: "100%", opacity: 0.6 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0.6 }}

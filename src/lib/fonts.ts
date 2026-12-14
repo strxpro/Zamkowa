@@ -1,14 +1,14 @@
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { Anton, Instrument_Sans } from "next/font/google";
 
 /**
- * Headlines: a heavy grotesque with ink traps and a hand-cut feel, set in sentence case. One variable
- * file: the weight is 800 everywhere and the optical size is held at its largest value whatever the
- * size on screen (see globals.css `.display`), so a letter is always the same width in em, which
- * lib/fit.ts counts on. The face has no italic: emphasis is a colour, never a slant.
+ * Headlines: Anton (SIL Open Font License), a tall, heavy, narrow poster grotesque, always set in
+ * capitals (see globals.css `.display`): the lettering of a pizzeria's board and of the signs in the
+ * room itself. One weight, no italic: emphasis is a colour, never a slant. lib/fit.ts knows the
+ * width of every capital, so a headline can be sized to fill its column before the font has loaded.
  */
-export const display = Bricolage_Grotesque({
+export const display = Anton({
+  weight: "400",
   subsets: ["latin", "latin-ext"],
-  axes: ["opsz"],
   variable: "--font-display-face",
   display: "swap",
 });

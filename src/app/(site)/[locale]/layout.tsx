@@ -4,14 +4,17 @@ import { notFound } from "next/navigation";
 import "../../globals.css";
 import { I18nProvider } from "@/components/i18n";
 import { CartProvider } from "@/components/order/cart";
+import { Chat } from "@/components/chat/chat";
 import { CartSheet } from "@/components/order/cart-sheet";
 import { CartUiProvider } from "@/components/order/cart-ui";
+import { DeliveredNotice } from "@/components/order/delivered-notice";
 import { HalfBuilder, HalfBuilderProvider } from "@/components/order/half-builder";
+import { MascotProvider } from "@/components/mascot/mascot";
 import { halvesOn } from "@/components/order/pricing";
 import { AnalyticsBeacon } from "@/components/site/analytics-beacon";
 import { Dock } from "@/components/site/dock";
 import { Footer } from "@/components/site/footer";
-import { Header, type OpenInfo } from "@/components/site/header";
+import { Header, type Social, type OpenInfo } from "@/components/site/header";
 import { Notice } from "@/components/site/notice";
 import { Preloader } from "@/components/site/preloader";
 import { LiveRefresh, SmoothScroll } from "@/components/site/smooth";
@@ -89,6 +92,14 @@ export default async function SiteLayout({ children, params }: Props) {
       .map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: schemaDay[h.day], opens: h.open, closes: h.close })),
   };
 
+  // only the profiles the owner has filled in (Ustawienia → Kontakt), and only real web addresses
+  const socials: Social[] = (
+    [
+      { href: c.instagram, label: "Instagram", icon: "instagram" },
+      { href: c.facebook, label: "Facebook", icon: "facebook" },
+    ] as const
+  ).flatMap((x) => (x.href && /^https:\/\//.test(x.href) ? [{ href: x.href, label: x.label, icon: x.icon }] : []));
+  const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`;
   return (
     <html lang={locale} className={fontVars} data-intro={intro ? "" : undefined}>
       <body data-theme="paper" className="site min-h-dvh">
@@ -100,16 +111,21 @@ export default async function SiteLayout({ children, params }: Props) {
               <CartUiProvider>
                 {/* half-and-half pizzas: one builder sheet, opened from the menu, the ordering list and a pizza's own sheet */}
                 <HalfBuilderProvider enabled={halvesOn(settings)}>
-                  <SmoothScroll />
-                  <LiveRefresh />
-                  <AnalyticsBeacon locale={locale} />
-                  <Header info={info} phone={c.phone} address={`${c.street}, ${c.city}`} mapUrl={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`} />
-                  <main>{children}</main>
-                  <Footer settings={settings} d={d} locale={locale} />
-                  <Dock phone={c.phone} />
-                  <CartSheet />
-                  <HalfBuilder />
-                  {notice && <Notice text={notice} tone={n.tone} />}
+                  {/* Baszta, the little tower: pops up beside a forgotten field, and holds a sign at the end of every page */}
+                  <MascotProvider>
+                    <SmoothScroll />
+                    <LiveRefresh />
+                    <AnalyticsBeacon locale={locale} />
+                    <Header info={info} phone={c.phone} address={`${c.street}, ${c.city}`} mapUrl={mapUrl} socials={socials} />
+                    <main>{children}</main>
+                    <Footer settings={settings} d={d} locale={locale} />
+                    <Dock phone={c.phone} />
+                    <CartSheet />
+                    <Chat phone={c.phone} mapUrl={mapUrl} />
+                    <HalfBuilder />
+                    {notice && <Notice text={notice} tone={n.tone} />}
+                    <DeliveredNotice />
+                  </MascotProvider>
                 </HalfBuilderProvider>
               </CartUiProvider>
             </CartProvider>

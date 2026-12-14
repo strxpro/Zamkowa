@@ -282,7 +282,7 @@ export function TipScreen({ view }: { view: TipView }) {
                 )}
               </div>
 
-              <motion.div initial={reduce ? false : { y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 180, damping: 22, delay: 0.7 }} className="mt-8 w-full rounded-[1.75rem] bg-fg/10 p-5 text-left">
+              <motion.div initial={reduce ? false : { y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 180, damping: 22, delay: 0.7 }} className="mt-8 w-full rounded-[var(--r-xl)] bg-fg/10 p-5 text-left">
                 <p className="display t-3">{tx.thanks.reviewTitle}</p>
                 <p className="mt-1.5 text-muted">{tx.thanks.reviewText}</p>
                 <a href={`/${locale}/opinie?s=tip`} className="btn btn-block mt-4">
@@ -346,9 +346,9 @@ export function TipScreen({ view }: { view: TipView }) {
                       whileTap={{ scale: 0.88 }}
                       animate={{ scale: on ? 1.05 : 1 }}
                       transition={pop}
-                      className={`relative h-16 rounded-[1.25rem] transition-colors ${on ? "text-on-accent" : "bg-fg/8 text-fg"}`}
+                      className={`relative h-16 rounded-[var(--r-md)] transition-colors ${on ? "text-on-accent" : "bg-fg/8 text-fg"}`}
                     >
-                      {on && <motion.span layoutId="tip-pick" className="absolute inset-0 rounded-[1.25rem] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 30 }} />}
+                      {on && <motion.span layoutId="tip-pick" className="absolute inset-0 rounded-[var(--r-md)] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 30 }} />}
                       <span className="display tnum relative text-[1.45rem]">{money(p)}</span>
                     </motion.button>
                   );
@@ -361,9 +361,9 @@ export function TipScreen({ view }: { view: TipView }) {
               aria-expanded={typed !== null}
               onClick={() => setTyped((cur) => (cur === null ? "" : view.presets.length ? null : cur))}
               whileTap={{ scale: 0.97 }}
-              className={`relative mt-2 flex h-14 w-full items-center justify-center gap-2.5 rounded-[1.25rem] font-semibold transition-colors ${typed !== null ? "text-on-accent" : "bg-fg/8"}`}
+              className={`relative mt-2 flex h-14 w-full items-center justify-center gap-2.5 rounded-[var(--r-md)] font-semibold transition-colors ${typed !== null ? "text-on-accent" : "bg-fg/8"}`}
             >
-              {typed !== null && <motion.span layoutId="tip-pick" className="absolute inset-0 rounded-[1.25rem] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 30 }} />}
+              {typed !== null && <motion.span layoutId="tip-pick" className="absolute inset-0 rounded-[var(--r-md)] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 30 }} />}
               <span className="relative inline-flex items-center gap-2.5">
                 <Icon name="edit" size={18} />
                 {tx.other}
@@ -381,7 +381,7 @@ export function TipScreen({ view }: { view: TipView }) {
                       transition={{ type: "spring", stiffness: 600, damping: 24 }}
                       onClick={() => press(k)}
                       aria-label={k === "back" ? tx.keypad.back : k === "dec" ? tx.keypad.comma : k}
-                      className="display tnum grid h-14 select-none place-items-center rounded-[1.1rem] bg-card text-[1.7rem] shadow-[inset_0_0_0_1.5px_var(--line)] active:bg-fg/8"
+                      className="display tnum grid h-14 select-none place-items-center rounded-[var(--r-md)] bg-card text-[1.7rem] shadow-[inset_0_0_0_1.5px_var(--line)] active:bg-fg/8"
                     >
                       {k === "back" ? <Icon name="arrow" size={22} className="rotate-180" /> : k === "dec" ? tx.keypad.comma : k}
                     </motion.button>

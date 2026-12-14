@@ -24,14 +24,18 @@ function Zl({ value, big = false }: { value: number; big?: boolean }) {
 
 export default async function TipsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const query = await searchParams;
-  const [staff, cards, tips, payouts] = await Promise.all([db.list("staff"), db.list("tipCards"), db.list("tips"), db.list("payouts")]);
+  const [staff, cards, tips, payouts, drivers] = await Promise.all([db.list("staff"), db.list("tipCards"), db.list("tips"), db.list("payouts"), db.list("drivers")]);
   const live = stripeEnabled();
 
   const balances = openBalances(tips, payouts);
   const totals = cardTotals(tips);
   const settled = new Set(payouts.flatMap((p) => p.tipIds.map((t) => `${p.staffId}:${t}`)));
-  const nameOf = new Map(staff.map((s) => [s.id, s.name]));
+  // a tip from the tracking page is the driver's: their id stands in its share
+  const nameOf = new Map([...drivers.map((x) => [x.id, x.name] as const), ...staff.map((x) => [x.id, x.name] as const)]);
   const cardOf = new Map(cards.map((c) => [c.id, c.label]));
+  const orderIds = new Set(tips.flatMap((t) => (t.orderId ? [t.orderId] : [])));
+  const codeOf = new Map(orderIds.size ? (await db.list("orders")).filter((o) => orderIds.has(o.id)).map((o) => [o.id, o.code] as const) : []);
+  const tipFrom = (t: (typeof tips)[number]) => (t.orderId ? `${t.driverId ? `kierowca ${nameOf.get(t.driverId) ?? ""}`.trim() : "zespół"} · zamówienie ${codeOf.get(t.orderId) ?? "?"}` : (cardOf.get(t.cardId) ?? "usunięta wizytówka"));
   const paid = tips.filter((t) => t.payment.status === "paid").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const people: PersonView[] = staff.map((s) => {
@@ -72,7 +76,7 @@ export default async function TipsPage({ searchParams }: { searchParams: Promise
     amount: t.amount,
     fee: t.fee,
     at: t.createdAt,
-    card: cardOf.get(t.cardId) ?? "usunięta wizytówka",
+    card: tipFrom(t),
     ...(t.rating ? { rating: t.rating } : {}),
     ...(t.message ? { message: t.message } : {}),
     method: t.payment.method,

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Daily, type DayPick } from "@/components/home/daily";
-import { Hero, type HeroPizza } from "@/components/home/hero";
+import { Hero, type HeroPizza, type HeroRoom } from "@/components/home/hero";
 import { Layers } from "@/components/home/layers";
-import { MenuBoard, type BoardRow } from "@/components/home/board";
+import { MenuBoard } from "@/components/home/board";
 import { Gallery } from "@/components/home/gallery";
 import { DeliveryTeaser, ReserveTeaser, Story, Ticker } from "@/components/home/sections";
+import { halvesOn } from "@/components/order/pricing";
 import { GoogleButton } from "@/components/reviews/google-button";
 import { ReviewWall } from "@/components/reviews/wall";
 import { Mark } from "@/components/ui/mark";
@@ -14,17 +15,23 @@ import { liveFloor } from "@/lib/availability";
 import { db } from "@/lib/db";
 import { lineEm } from "@/lib/fit";
 import { getDict } from "@/lib/dict";
+import { fill } from "@/lib/fill";
 import { week } from "@/lib/hours";
 import { isLocale, t as l10n } from "@/lib/i18n";
 import { byOrder, dailyPick, priceOf } from "@/lib/menu";
 import { GALLERY } from "@/lib/photos";
 import { publishedReviews, reviewStats, toPublic } from "@/lib/reviews";
-import { addDays, local, prettyPhone, telHref } from "@/lib/util";
+import { addDays, local, money, prettyPhone, telHref } from "@/lib/util";
 
 const INTERIOR = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/media/interior/0${n}.webp`);
-/** categories that get a big row on the home page; the rest are listed as chips under them */
-const BIG = 6;
 /** the pizzas of the first screen, in the order they come: each has a big render in public/media/3d/hero/ */
+/** the room behind the wall of the first screen, in the order the pictures take turns */
+const ROOMS: HeroRoom[] = [
+  { src: "/media/room/01.webp", focus: "22% 38%" },
+  { src: "/media/room/06.webp", focus: "57% 40%" },
+  { src: "/media/room/04.webp", focus: "40% 55%" },
+  { src: "/media/room/05.webp", focus: "62% 50%" },
+];
 const HERO = ["prosciutto", "kapitanska", "verde", "pepperoni", "mozzarella", "vegetarian", "margherita", "capricciosa"];
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
@@ -43,19 +50,17 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     days.push({ date, item, label: i === 0 ? d.common.open.today : i === 1 ? d.common.open.tomorrow : d.common.days.long[(now.weekday + i) % 7] });
   }
 
-  const cats = categories
-    .filter((c) => !c.hidden)
-    .sort(byOrder)
-    .map((c) => ({ c, list: items.filter((i) => i.categoryId === c.id && i.available).sort(byOrder) }))
-    .filter((x) => x.list.length > 0);
-  // dishes get a big row, sides and drinks become chips: a category counts as a dish category when
-  // its typical price is at least half of the dearest category's
-  const typical = (list: typeof items) => list.map((i) => priceOf(i)).sort((a, b) => a - b)[Math.floor(list.length / 2)];
-  const top = Math.max(0, ...cats.map((x) => typical(x.list)));
-  const main = cats.filter((x) => typical(x.list) * 2 >= top).slice(0, BIG);
-  // the board shows the 3D picture of one dish of the category: every picture in a list is a render
-  const rows: BoardRow[] = main.map(({ c, list }) => ({ id: c.id, name: l10n(c.name, locale), count: list.length, price: Math.min(...list.map((i) => priceOf(i))), src: (list.find((i) => i.featured && i.image) ?? list.find((i) => i.image))?.image }));
-  const more = cats.filter((x) => !main.includes(x)).map(({ c }) => ({ id: c.id, name: l10n(c.name, locale) }));
+  // the chalkboard draws one of these pizzas; its notes are only what the menu and the settings say
+  const drawable = categories.some((c) => c.id === "pizza" && !c.hidden) ? items.filter((i) => i.categoryId === "pizza" && i.available && i.orderable).sort(byOrder) : [];
+  const bd = d.home.board;
+  const delivery = settings.delivery;
+  const freeZone = delivery.enabled ? delivery.zones.find((z) => z.fee === 0) : undefined;
+  const boardNotes = [
+    drawable.length ? fill(bd.cheapest, { price: money(Math.min(...drawable.map((i) => priceOf(i))), locale) }) : "",
+    fill(bd.last, { time: delivery.lastOrderTime }),
+    halvesOn(settings) ? bd.halves : "",
+    delivery.enabled && delivery.freeFrom > 0 ? fill(bd.freeFrom, { sum: money(delivery.freeFrom, locale) }) : freeZone ? fill(freeZone.minOrder ? bd.zoneFreeMin : bd.zoneFree, { zone: freeZone.name, min: money(freeZone.minOrder, locale) }) : "",
+  ].filter(Boolean);
 
   // the first screen: a pizza made of two halves of these, swapped as the guest watches
   const heroPizzas: HeroPizza[] = HERO.flatMap((slug) => {
@@ -67,14 +72,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const stats = reviewStats(reviews);
   const c = settings.contact;
   // the phone number is set as wide as its column: its width in em, with the round icon and the gap before it
-  const phoneFit = ((lineEm(prettyPhone(c.phone), -0.02) + 0.86 + 0.26) * 1.05).toFixed(3);
+  const phoneFit = ((lineEm(prettyPhone(c.phone), 0) + 0.86 + 0.26) * 1.05).toFixed(3);
 
   return (
     <>
-      <Hero pizzas={heroPizzas} />
+      <Hero pizzas={heroPizzas} rooms={ROOMS} />
       <Ticker lastOrder={settings.delivery.lastOrderTime} />
       {days.length > 0 && <Daily days={days} />}
-      <MenuBoard rows={rows} more={more} />
+      <MenuBoard pizzas={drawable} notes={boardNotes} />
       <Layers />
       <Story facts={[String(pizzas), "40", settings.delivery.lastOrderTime]} images={[INTERIOR[0], INTERIOR[3], INTERIOR[5]]} />
       <ReserveTeaser initial={{ tables: floor.tables, state: floor.state, floor: floor.floor }} enabled={settings.reservations.enabled} />
@@ -121,7 +126,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               {d.home.contact.title}
             </h2>
             {/* the one big thing here: the number, as wide as the column. Tap it and the phone rings. */}
-            <a href={telHref(c.phone)} className="display fit-line mt-9 flex items-center gap-[0.26em] !leading-none !tracking-[-0.02em]" style={{ "--fit": phoneFit } as React.CSSProperties} data-reveal>
+            <a href={telHref(c.phone)} className="display fit-line mt-9 flex items-center gap-[0.26em] !leading-none !tracking-[0]" style={{ "--fit": phoneFit } as React.CSSProperties} data-reveal>
               <span className="grid size-[0.86em] shrink-0 place-items-center rounded-full bg-accent text-on-accent">
                 <Icon name="phone" size={24} className="h-[46%] w-[46%]" />
               </span>

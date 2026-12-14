@@ -192,6 +192,11 @@ export type Order = {
     deliveredAt?: string;
     cashCollected?: boolean;
   };
+  /**
+   * The "Czy smakowało?" e-mail (lib/followup.ts), decided once per order: "sent" (also only logged
+   * or failed: see the mails), "rated" (the guest had already rated it), "late" (its moment passed).
+   */
+  followup?: { at: string; result: "sent" | "rated" | "late" };
   demo?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -231,6 +236,9 @@ export type Review = {
   /** the guest was shown the "share it on Google" step */
   googlePrompted?: boolean;
   reply?: { text: string; at: string };
+  /** left on the tracking page of this order (its tracking token proved it): id and code of the order */
+  orderId?: string;
+  orderCode?: string;
   demo?: boolean;
   createdAt: string;
   publishedAt?: string;
@@ -277,6 +285,13 @@ export type Tip = {
   rating?: number;
   payment: { method: "blik" | "card" | "demo"; status: "pending" | "paid" | "failed"; provider?: string; ref?: string };
   payoutId?: string;
+  /**
+   * A tip left on the tracking page after the order arrived (cardId is then ORDER_TIP_CARD, lib/tips.ts):
+   * the order, and the driver who brought it — its one share is the driver's (a driver id, not a staff id).
+   * A pickup has no driver: the tip is the team's, shared like the pool card.
+   */
+  orderId?: string;
+  driverId?: string;
   demo?: boolean;
   createdAt: string;
 };

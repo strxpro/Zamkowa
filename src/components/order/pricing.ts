@@ -32,8 +32,17 @@ export type OrderType = "delivery" | "pickup";
 export type LineIn = { itemId: string; variantId?: string; halfId?: string; qty: number; note?: string };
 export type QuoteIn = { type: OrderType; lines: LineIn[]; lat?: number | null; lng?: number | null; tip?: number; /** "asap" or a slot "HH:mm" */ when?: string };
 
+/**
+ * The driver's tip: offered as these chips at the till (grosze), stored on the order, part of the
+ * total. Delivery only; the server takes whole złoty up to TIP_MAX and nothing else.
+ */
+export const TIP_CHOICES = [0, 500, 1000, 1500] as const;
+export const TIP_MAX = 5000;
+/** what a tip of any shape becomes: whole złoty, 0 … TIP_MAX, 0 for a pickup */
+export const tipFor = (type: OrderType, raw: unknown): number => (type === "delivery" ? clamp(Math.round((Number(raw) || 0) / 100) * 100, 0, TIP_MAX) : 0);
+
 /** Machine-readable reasons an order cannot be made; the page translates them (dict order.errors). */
-export const orderErrorCodes = ["paused", "delivery_off", "pickup_off", "closed", "too_late", "empty", "item_gone", "item_unavailable", "no_location", "out_of_zone", "min_order", "bad_time", "bad_payment", "bad_input", "rate_limited", "payment_failed", "server"] as const;
+export const orderErrorCodes = ["paused", "delivery_off", "pickup_off", "closed", "too_late", "empty", "item_gone", "item_unavailable", "no_location", "out_of_zone", "min_order", "bad_time", "bad_payment", "bad_input", "rate_limited", "payment_failed", "expired", "server"] as const;
 export type OrderErrorCode = (typeof orderErrorCodes)[number];
 
 export type QuoteLine = { key: string; itemId: string; variantId?: string; /** a half-and-half: the other pizza */ halfId?: string; /** Polish name + variant: the snapshot stored on the order */ name: string; qty: number; unitPrice: number; packaging: number; note?: string };
@@ -265,7 +274,7 @@ export function computeQuote(input: QuoteIn, s: OrderSettings, items: MenuItem[]
     if (input.when === "asap" ? !window.asap : !window.slots.some((x) => x.time === input.when)) problems.push("bad_time");
   }
 
-  const tip = input.type === "delivery" ? clamp(Math.round(Number(input.tip) || 0), 0, 20000) : 0;
+  const tip = tipFor(input.type, input.tip);
   return { lines, gone, subtotal, packagingFee, deliveryFee, tip, total: subtotal + packagingFee + deliveryFee + tip, distanceM, zone, freeDelivery, missingToMin, missingToFree, window, problems };
 }
 

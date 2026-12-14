@@ -78,7 +78,7 @@ export function StaffFloor({ board, act, sheetTheme = "paper", wide = false }: {
   return (
     <div className={cx("grid gap-5", wide && "lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)] lg:items-start")}>
       {/* the room */}
-      <section className={cx("rounded-[1.75rem] border border-line bg-card/60 p-3 sm:p-4", wide && "lg:sticky lg:top-24")}>
+      <section className={cx("rounded-[var(--r-xl)] border border-line bg-card/60 p-3 sm:p-4", wide && "lg:sticky lg:top-24")}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-baseline gap-2.5">
             <span className="dot dot-live self-center" />

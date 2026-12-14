@@ -1,0 +1,12 @@
+/* The dock and its round "back to top" form (dock.tsx). While the phone menu is open (header.tsx
+   sets html[data-menu]) they step down out of sight. `translate` is a property of its own, so it
+   adds to the transform motion writes inline instead of fighting it. */
+.dock {
+  transition: translate 0.45s var(--ease-expo);
+}
+html[data-menu] .dock {
+  translate: 0 calc(100% + 2rem);
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: translate 0.32s var(--ease-in-out), opacity 0.22s;
+}

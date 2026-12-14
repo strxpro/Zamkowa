@@ -7,7 +7,7 @@ import "server-only";
  */
 import { z } from "zod";
 import { AVG_KMH, metresLeft, minutesFor, pointAlong, routeLength, type LatLng } from "@/components/map/geometry";
-import { computeQuote, emailOk, orderSettings, phoneOk, zoneFor, type OrderErrorCode, type Quote, type QuoteIn } from "@/components/order/pricing";
+import { computeQuote, emailOk, orderSettings, phoneOk, TIP_MAX, zoneFor, type OrderErrorCode, type Quote, type QuoteIn } from "@/components/order/pricing";
 import { db, kv } from "./db";
 import { routeBetween } from "./geo";
 import { orderChanged, orderCreated } from "./hooks";
@@ -106,7 +106,7 @@ export const quoteSchema = z.object({
   lines: z.array(lineSchema).max(40),
   lat: z.number().min(-90).max(90).nullish(),
   lng: z.number().min(-180).max(180).nullish(),
-  tip: z.number().int().min(0).max(20000).optional(),
+  tip: z.number().int().min(0).max(TIP_MAX).multipleOf(100).optional(),
   when: z.string().regex(/^(asap|\d{2}:\d{2})$/).optional(),
 });
 
@@ -130,7 +130,7 @@ export const orderSchema = z.object({
     email: z.string().trim().max(120).optional(),
   }),
   payment: z.enum(["cash", "card_on_delivery", "online"]),
-  tip: z.number().int().min(0).max(20000).optional(),
+  tip: z.number().int().min(0).max(TIP_MAX).multipleOf(100).optional(),
   note: z.string().trim().max(400).optional(),
   locale: z.enum(locales),
 });
@@ -163,6 +163,7 @@ const failText: Record<OrderErrorCode, string> = {
   bad_input: "Formularz zawiera błędne dane.",
   rate_limited: "Za dużo zamówień w krótkim czasie.",
   payment_failed: "Nie udało się rozpocząć płatności.",
+  expired: "Czas na zapłatę za to zamówienie minął.",
   server: "Coś poszło nie tak.",
 };
 /** `error` is the Polish fallback; the page shows its own translation of `code`. */
@@ -285,8 +286,9 @@ async function stripe<T>(path: string, params?: Record<string, string>): Promise
 function stripeCheckout(order: Order) {
   return stripe<StripeSession>("checkout/sessions", {
     mode: "payment",
-    success_url: abs(`/track/${order.token}?paid=1`),
-    cancel_url: abs(`/track/${order.token}?paid=0`),
+    // both ways back land on the payment page, which checks with Stripe before it says anything
+    success_url: abs(`/pay/${order.token}?r=ok`),
+    cancel_url: abs(`/pay/${order.token}?r=cancel`),
     client_reference_id: order.id,
     "metadata[order]": order.code,
     locale: order.locale,
@@ -329,9 +331,29 @@ export async function confirmStripeSession(sessionId: string): Promise<Order | u
   return order ? confirmOnlinePayment(order) : undefined;
 }
 
-/** "Zapłać teraz" on the tracking page of an unpaid online order: a fresh Checkout link, or the demo payment. */
+/**
+ * How long an unpaid online order may still be paid: an "asap" order for an hour after it was
+ * placed, one for a set time until that time. After that the kitchen would get it too late.
+ */
+const PAY_WINDOW_MS = 60 * 60_000;
+export const payExpired = (o: Order, now = Date.now()) => !isOpenOrder(o) || (o.when === "asap" ? now - Date.parse(o.createdAt) > PAY_WINDOW_MS : now > Date.parse(o.when));
+
+/**
+ * Where the payment of an order stands, as the payment page (/pay/<token>) tells the guest:
+ * `offline` is an order paid at the door (cash, card on delivery), refunded or otherwise not the
+ * payment page's business: it shows the tracking page instead.
+ */
+export type PayState = "paid" | "unpaid" | "expired" | "offline";
+export function payState(o: Order): PayState {
+  if (o.payment.method !== "online" || o.payment.status === "refunded") return "offline";
+  if (o.payment.status === "paid") return "paid";
+  return payExpired(o) ? "expired" : "unpaid";
+}
+
+/** "Zapłać teraz" (tracking page, payment page) for an unpaid online order: a fresh Checkout link, or the demo payment. */
 export async function payAgain(order: Order): Promise<{ url?: string; paid?: boolean } | Failed> {
   if (order.payment.method !== "online" || order.payment.status !== "unpaid" || !isOpenOrder(order)) return { paid: order.payment.status === "paid" };
+  if (payExpired(order)) return orderFail("expired");
   if (!stripeEnabled()) {
     await markPaid(order, "demo", `demo_${Date.now().toString(36)}`);
     return { paid: true };
@@ -344,6 +366,34 @@ export async function payAgain(order: Order): Promise<{ url?: string; paid?: boo
     o.payment = { ...o.payment, provider: "stripe", ref: session.id };
   });
   return { url: session.url };
+}
+
+/**
+ * The guest gave up on paying online and pays at the door instead (cash or card on delivery):
+ * the open Checkout Session is closed first, so it can no longer take money, and the kitchen
+ * hears about the order now, the way it would have about any order paid at the door.
+ */
+export async function payAtDoor(order: Order, method: Exclude<PaymentMethod, "online">): Promise<Order | Failed> {
+  if (order.payment.method !== "online") return order.payment.method === method ? order : orderFail("bad_payment");
+  if (order.payment.status === "paid") return order;
+  if (order.payment.status !== "unpaid") return orderFail("bad_payment");
+  if (payExpired(order)) return orderFail("expired");
+  const settings = await db.settings();
+  if (!settings.delivery.payments.includes(method)) return orderFail("bad_payment");
+  // money that reached Stripe in the meantime wins
+  const confirmed = await confirmOnlinePayment(order);
+  if (confirmed.payment.status === "paid") return confirmed;
+  if (order.payment.provider === "stripe" && order.payment.ref) await stripe<StripeSession>(`checkout/sessions/${encodeURIComponent(order.payment.ref)}/expire`, {});
+  const now = new Date().toISOString();
+  const updated = await db.update("orders", order.id, (o) => {
+    if (o.payment.method !== "online" || o.payment.status !== "unpaid") return;
+    o.payment = { method, status: "unpaid" };
+    o.updatedAt = now;
+  });
+  if (!updated) return orderFail("server");
+  if (updated.payment.method === "online") return orderFail("server");
+  await announce(updated);
+  return updated;
 }
 
 /* ───────────────────────────── what the guest may see ───────────────────────────── */
@@ -445,6 +495,8 @@ export type DriverOrder = {
   lines: { name: string; qty: number; note?: string }[];
   note?: string;
   total: number;
+  /** the guest's tip for the driver, part of `total` (and of `toCollect` when paid at the door) */
+  tip: number;
   payment: { method: PaymentMethod; status: Order["payment"]["status"] };
   /** grosze the driver has to take at the door (0 = already paid) */
   toCollect: number;
@@ -462,7 +514,8 @@ export type DriverView = {
   restaurant: { name: string; phone: string; street: string; city: string; lat: number; lng: number };
   mine: DriverOrder[];
   pool: DriverOrder[];
-  today: { delivered: number; cash: number };
+  /** `tips`: what guests left for this driver today, online and at the door */
+  today: { delivered: number; cash: number; tips: number };
   now: string;
 };
 
@@ -480,6 +533,7 @@ function driverOrder(o: Order, s: Settings): DriverOrder {
     lines: o.lines.map((l) => ({ name: l.name, qty: l.qty, note: l.note })),
     note: o.note,
     total: o.total,
+    tip: o.tip ?? 0,
     payment: { method: o.payment.method, status: o.payment.status },
     toCollect: o.payment.status === "unpaid" && o.payment.method !== "online" ? o.total : 0,
     when: o.when,
@@ -504,7 +558,7 @@ export async function driverView(driver: Driver): Promise<DriverView> {
     restaurant: { name: s.name, phone: c.phone, street: c.street, city: c.city, lat: c.lat, lng: c.lng },
     mine: delivery.filter((o) => o.driverId === driver.id && isOpenOrder(o)).sort(sort).map((o) => driverOrder(o, s)),
     pool: delivery.filter((o) => !o.driverId && ["ready", "accepted", "preparing"].includes(o.status)).sort(sort).map((o) => driverOrder(o, s)),
-    today: { delivered: done.length, cash: done.filter((o) => o.payment.method === "cash" && o.delivery?.cashCollected).reduce((sum, o) => sum + o.total, 0) },
+    today: { delivered: done.length, cash: done.filter((o) => o.payment.method === "cash" && o.delivery?.cashCollected).reduce((sum, o) => sum + o.total, 0), tips: done.reduce((sum, o) => sum + (o.tip ?? 0), 0) },
     now: new Date().toISOString(),
   };
 }

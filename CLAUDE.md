@@ -18,7 +18,7 @@ tip cards, an admin panel that feels like a phone app, a Telegram voice assistan
 
 ```
 src/app/(site)/[locale]/…     public site (header, dock, footer come from its layout)
-src/app/(app)/…               app-like pages without site chrome: /track /driver /t /r /screen
+src/app/(app)/…               app-like pages without site chrome: /track /pay /driver /t /r /screen
 src/app/admin/(panel)/…       the panel (Polish only); shared kit: ui.tsx, ui-client.tsx, nav.ts
 src/app/api/…                 JSON endpoints
 src/lib/…                     data + domain logic (server-only unless stated)
@@ -89,20 +89,34 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   box has radius = outer radius − the gap between them. Feedback happens where the finger is, not in a corner.
 - Photos hang on the wall as framed pictures: `.frame` > `.frame-pic` (see `Hung` in `components/home/sections.tsx`
   and `components/home/gallery.tsx`). No arched photo masks. Things on a wall hang from a nail on cords:
-  `.chalkboard` (the menu board, texts in `.chalk*`). The gallery has one big picture under `.picture-light` (the
-  first item of `GALLERY` in `lib/photos.ts`), two beside it, the rest in columns.
+  `.chalkboard` (the draw board on the home page, `components/home/board.tsx` + `board.css`, texts in `.chalk*` and
+  `d.home.board`): "Nie wiesz, co wziąć?" draws one pizza that can be ordered now. Its name flickers in chalk and
+  settles left to right, the pizza spins in, its sizes are `AddButton`s; filters Wszystkie / Wege / Ostre; no repeats
+  until every pizza has come up. The notes in its margin come only from data (the cheapest pizza, the last order
+  time, the half-and-half rule, a free-delivery zone or threshold): never a copy of the menu.
+  The gallery has one big picture under `.picture-light` (the first item of `GALLERY` in `lib/photos.ts`), two beside
+  it, the rest in columns. A tapped photo grows out of its frame into an endless cover flow (`Viewer` in
+  `gallery.tsx` + `gallery.css`): `pos` never wraps (slot k shows photo k mod n), and each slot's place, size, turn and
+  blur follow from its distance to `pos`. The blur is a tiny copy blurred once under the sharp photo, which fades as it
+  moves aside: never an animated filter. Sideways drag follows the finger 1:1 with momentum and snap; a vertical pull
+  is elastic and a long or fast one sends the photo back into its frame; the × is in the top-right corner; ← → Esc work
+  and a tap beside the photos closes. `html[data-lite]` makes the side photos flat and drops the blur.
 - The first screen (`components/home/hero.tsx` + `hero.css`) is two words, two buttons and one pizza far too big for
-  the screen, on `.hero-wall`: brick painted in the navy of the logo (`data-theme="navy"`), so the warm pizza stands
-  off it and the red of the logo is kept for three things only: the button, the full stop that ends the title
-  (`.hero-stop`) and the price on the paper sticker. The pizza lies on an iron board and is two halves of two real
+  the screen. Behind the top of it a band of the room itself (`ROOMS` in the home page: the restaurant's own
+  visualisations of the dining room, `public/media/room/`, README beside them) cross-fades and drifts slowly while it
+  is on screen; a tap shows the next one, the ticks say which is on. Below the band stands `.hero-wall`: brick painted
+  in the navy of the logo (`data-theme="navy"`) with battlements on its top edge; the first word stands on the merlons,
+  the second is written on the wall, so the warm pizza stands off it. The red of the logo is kept for three things
+  only: the button, the full stop that ends the title (`.hero-stop`, a red brick laid as the full stop) and the price on
+  the paper sticker. The pizza lies on an iron board and is two halves of two real
   pizzas (big top-down renders in `public/media/3d/hero/`, the list is `HERO` in the home page): every few seconds one
   half is swapped, and at once when it is tapped: the old one shoots out, the new one flies in, hangs a finger's width
   away and slams shut (CSS keyframes; sideways on a phone, up and down on a wide screen). Their names stand beside
   them; the sticker with the pair's price opens the half-and-half builder with exactly these two. With
   `settings.delivery.halves` off it is one whole pizza that changes. No WebGL, no long text, no tabs. The words are
   sized on the server from real letter widths: `lineEm()` in `lib/fit.ts` → `--fit` → `.hero-title` (`.menu-h` on the
-  menu card works the same way). The menu page lies on `.gingham` (red-and-white tablecloth) with paper `.menu-card`s;
-  `.dish-shadow` is the cheap shadow under a dish.
+  menu card and the words of the phone menu work the same way). The menu page lies on `.gingham` (red-and-white
+  tablecloth) with paper `.menu-card`s; `.dish-shadow` is the cheap shadow under a dish.
 - The link preview (`src/app/opengraph-image.jpg`, 1200×630) is a capture of that first screen without its controls:
   retake it when the first screen changes.
 - Nothing on a public page scrolls sideways. Long lists of choices wrap or open as a grid in a `Sheet`
@@ -112,7 +126,7 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   in the browser from rendered layers (`lib/parts.ts`, `scripts/blender/parts.py` → `public/media/3d/parts/`,
   built from `art.base` + `art.toppings`; the panel's dish editor has the builder), the vector drawing.
   A picture grows into its details with `useMorph` (`components/ui/morph.tsx`, FLIP on transform only):
-  `DishZoom` for dishes, the gallery lightbox for photos. Lists (menu, order page, home) and the first screen show
+  `DishZoom` for dishes (the gallery's cover flow does its own flight out of the frame). Lists (menu, order page, home) and the first screen show
   3D renders only, so every dish has the same quality; stock photographs (`public/media/photo/`, sources in its
   README) are for the gallery alone.
   Pictures are cached for a day by their address. A file replaced under the same name needs a new address: raise
@@ -126,17 +140,18 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   burst out fast, drift in slow motion while their names stand beside them, drop fast and land with a hop; a tap at
   any moment turns it around. With reduced motion a tap cross-fades to the exploded view. `DishHop` is the fallback
   when a part file is missing.
-- Type (`lib/fonts.ts`): `.display` is Bricolage Grotesque at its boldest (weight 800, optical size held at 96
-  whatever the size on screen: a heavy grotesque with ink traps), in sentence case (never all capitals), sizes
-  `.t-hero .t-1 .t-2 .t-3 .t-4`. No serif and no italic anywhere: the face has none, and a slanted serif word in a
-  headline is the first thing that makes a page look generated. An emphasised word takes the theme's second colour
-  instead (`.display em`, `.display-accent`: the current link of the phone menu; `<Accent>`,
-  `components/ui/accent.tsx`, does it for `*words*` the owner types into a text; `plain(text)` strips them).
-  A one-letter word never ends a line ("w", "z", "i"): `tie()` in `lib/fill.ts` binds it to the next word;
+- Type (`lib/fonts.ts`): `.display` is Anton (OFL, one weight): tall condensed poster capitals, the letters painted
+  on a shop sign. `.display` sets them in capitals by itself (`text-transform: uppercase`): write headlines in sentence
+  case in the dictionaries, never in capitals. Sizes `.t-hero .t-1 .t-2 .t-3 .t-4`. No serif and no italic anywhere: the
+  face has none, and a slanted serif word in a headline is the first thing that makes a page look generated. An
+  emphasised word takes the theme's second colour instead (`.display em`, `.display-accent`: the current link of the
+  phone menu; `<Accent>`, `components/ui/accent.tsx`, does it for `*words*` the owner types into a text; `plain(text)`
+  strips them). A one-letter word never ends a line ("w", "z", "i"): `tie()` in `lib/fill.ts` binds it to the next word;
   `getDict` does it for the dictionary and `useI18n().t` for names from the database.
-  `.display` is unlayered: to change its line-height or tracking use `!leading-[…]`.
-  The letter widths in `lib/fit.ts` were measured for exactly this cut (letter-spacing 0): measure them again when
-  `.display` changes. `.type-outline` draws letters as outlines only
+  `.display` is unlayered: to change its line-height or tracking use `!leading-[…]` / `!tracking-[…]`.
+  `lineEm(text, tracking = 0.01)` in `lib/fit.ts` measures a line in em from the capital widths of exactly this face
+  (it upper-cases the text first): measure them again when `.display` changes. Never use a paid face, or a copy of
+  one: only faces with an open licence. `.type-outline` draws letters as outlines only
   (the quiet neighbours of one filled number or word). `.eyebrow.text-accent` starts with two bricks.
   Text is Instrument Sans. `.lead`, `.eyebrow` (spaced capitals), `.tnum`. Headings are big; body text never below 16px.
 - Building blocks: `.wrap` / `.wrap-narrow`, `.btn` (+ `.btn-lg .btn-sm .btn-ghost .btn-soft .btn-ink .btn-block`),
@@ -145,13 +160,30 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   Scrollbars are styled once in globals.css: the window's is a red brick in a plaster groove, anything that scrolls
   inside the page gets a thin one in the colour of its text (nothing to add per component).
   Plain classes in globals.css are unlayered, so a Tailwind utility that fights one needs `!` (`lg:!text-[…]`).
+- Corners are one family: the radius tokens `--r-xs … --r-xl` (Tailwind `rounded-xs … rounded-3xl`) and `--r-btn`.
+  Where the browser can draw it the corner is a squircle (`corner-shape`) and `--sq` grows every token so it reads the
+  same size; never write a radius in px or rem in a component, use a token (in a stylesheet add
+  `corner-shape: squircle` beside it). The dock alone keeps its own numbers: it morphs into a circle. A box inside a box is concentric: inner
+  radius = outer radius − the gap between them. `.card` and `.nest` compute it as `--r-in` from their `--r-out` and
+  `--inset` (the padding); `.btn` and `.input` take `--r-in` by themselves, anything else uses
+  `rounded-[var(--r-in)]`. Buttons are rounded rectangles, not pills; a pill stays only where both the box and the
+  thing in it are pills (the dock, the menu button, chips, the language switch) or a circle holds an icon
+  (`rounded-full`).
 - The header is a plaster lintel with hanging merlons and the logo plate (`.lintel*`, `components/site/header.tsx`),
-  the same on every page: on a phone the open / closed status on the left (`.open-status`: a small brick, the
-  word, the hour; no pulsing dots, no hanging plates) and the `.menu-btn` pill on the right. The phone menu is a
-  wine-red wall that comes down like a curtain; its links rise from behind their baselines.
-- The first page of a visit opens behind the intro (`components/site/preloader.tsx`, `.preloader`): `proxy.ts`
-  marks the first request, the layout puts `data-intro` on `<html>`, and `--intro` delays the page's own entrance
-  (`.hero-line`, `.hero-rise`, `.hero-in` add `--d` for stagger). Page changes play the wall in `template.tsx`.
+  fixed on every page: on a phone the home page shows the open / closed status on the left (`.open-status`: a small
+  brick, the word, the hour; no pulsing dots, no hanging plates) and every other page the way back there
+  (`.back-pill`, "Wróć": back in history when the guest came from another page of the site, home otherwise); the
+  `.menu-btn` pill is on the right. The phone menu is a wine-red brick wall let down like a portcullis
+  (`.battlement-down` on its lower edge: it falls, hits, gives a little and settles); the links are words in poster
+  capitals sized together so the longest fills its line, each rising from behind its baseline, fast then slow; under
+  them the address, the hours, the phone, Instagram / Facebook (only the profiles filled in under Ustawienia →
+  Kontakt) and the languages. While it is down `<html>` carries `data-menu`: the dock and the chat step aside.
+- The first page of a visit opens behind the intro (`components/site/preloader.tsx`, `.preloader`, pure CSS): the
+  logo is lettered on plaster, a course of bricks is laid under it, then the plaster rolls up into the lintel and the
+  logo shrinks and flies onto the header's plate, landing exactly where the header's own logo is (`.lintel-logo`
+  appears at that moment). `proxy.ts` marks the first request, the layout puts `data-intro` on `<html>`, and `--intro`
+  delays the page's own entrance (`.hero-line`, `.hero-rise`, `.hero-in` add `--d` for stagger). The landing spot is
+  the header's: change one, change the other (`--logo-h`, `--logo-top`). Page changes play the wall in `template.tsx`.
 - One map for the whole site: `LiveMap` (`components/map/`, Leaflet, loaded without SSR). Its streets are our own
   file, `public/media/map/skoczow-1.pmtiles` (OpenStreetMap vector tiles cut for the delivery area; README beside
   it), painted by `protomaps-leaflet` in the site's colours with labels in Instrument Sans (`basemap.ts`); every
@@ -168,8 +200,20 @@ rendered in 3D (`scripts/blender/brick.py` → `public/media/brick/`) as a seaml
   It has to stay smooth on old phones: no `backdrop-filter`, no animated `filter` / `box-shadow`, loops run only
   while on screen, and `html[data-lite]` (set for weak devices in `components/site/smooth.tsx`) stops decorative loops.
 - Icons: `<Icon name="…" />` (see `components/ui/icon.tsx` for the list; add a path there if one is missing).
-  No emoji in the public UI. There is no mascot: empty, success, closed and error states use
+  No emoji in the public UI. Empty, success, closed and error states use
   `<Mark mood="idle|happy|shy|oops|wave|sleep" />` (`components/ui/mark.tsx`), one icon in a ring.
+- The mascot: Baszta, a small brick tower with merlons (`components/mascot/`), the site's only character, for forms
+  and the footer only. `tower.tsx` is the drawing alone, driven like a Rive state machine by `mood` (idle, talk,
+  happy, hurt, dizzy, offended, sleepy), `pose`, `look`, `facing`, `walk`; its parts move by CSS in `mascot.css`
+  (transform / opacity; loops off for reduced motion and `html[data-lite]`). A `.riv` may replace that file; the
+  behaviour stays in `mascot.tsx` and `footer-pet.tsx`. A form calls `useMascot().forgot(label, el)`
+  (`mascot/context.tsx`) when a required field is empty or wrong, after focusing it: the tower pops up beside the
+  field (beside the form on a wide screen, above or below it at the right edge on a phone), never on it, says a line
+  from `lib/dict/mascot.ts` built from the field's own label, and leaves by itself. It can be tapped and dragged;
+  teased too often (`brain.ts`, per visit in sessionStorage `zk_pet`) it turns its back, walks off and sulks for a
+  while. At the end of every page (`stage.ts`: the footer reaches the screen) the dock becomes one round "back to
+  top" button and a bigger Baszta rises in the footer's `[data-pet-stage]` holding a sign. The dock sets
+  `html[data-dock]` while it is on screen (the chat rises above it) and hides while `html[data-menu]` is set.
 
 ## Live updates
 
@@ -201,9 +245,38 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
   (`components/order/cart-sheet.tsx`, mounted once in the site layout): lines with − / + (the last piece leaves
   through a bin), a note per line, the sums, "Może coś jeszcze?" and the way to the till (`/zamow#kasa`).
   The ordering and booking pages have their own bottom bars, so the dock stays off them.
+- The ordering page (`components/order/order-page.tsx`): below 1024px a bottom button with the bag, the count and the
+  sum (`basket-dock.tsx`) unfolds the lines (− / +) and the bill, and becomes the pay button ("Zapłać 75 zł", or
+  "Zamawiam · 75 zł" when paying at the door). The till is three steps, one on screen at a time (`checkout.tsx`: the
+  step rail, "Krok n z 3", the step's main button stuck to the bottom): where and when → who → how to pay. A missing
+  or wrong field switches to its step, centres and focuses it and calls `useMascot().forgot(label, el)`.
+- The driver's tip is chosen at the till (delivery only: "Nie teraz / 5 / 10 / 15 zł", `TIP_CHOICES`): whole złoty,
+  0–50 zł (`TIP_MAX`), checked again in `computeQuote()`. It is in the total and in what the driver collects, and it
+  shows to the driver, in the panel, on the staff screen, in Telegram and in the order e-mail. It is the driver's,
+  not the restaurant's: reports leave it out of the takings.
+- Online payment ends on `/pay/<token>` (Stripe's success and cancel links come back there): paid → tracking;
+  pending → it asks again every 2.5 s; cancelled or failed → pay again, or pay the driver in cash / by card (the
+  kitchen hears of the order at that moment); expired (an "as soon as possible" order not paid within 60 minutes, or
+  a timed order whose time has passed) → order again. The kitchen and the staff screen never see an online order
+  before it is paid.
 - Suggestions follow one pure rule (`components/order/suggest.ts`): at most four things that can be ordered now and
   are not in the basket, never alcohol: a cold drink when there is none, extras for a pizza, a side, then cheap
   add-ons. The server and the ordering page run the same rule.
+
+## Guest chat
+
+- "Zapytaj nas" (`components/chat/`, mounted once in the site layout with `phone` and `mapUrl`): a round launcher in
+  the bottom-right corner (a speech bubble with merlons). On a phone it opens as a sheet nearly as tall as the screen
+  that follows the keyboard; from 768px a 380×560 card above the launcher. It rises above the dock while
+  `html[data-dock]` is set, hides while `html[data-menu]` is, and stays off `/zamow` and `/rezerwacja` below 1024px
+  (their own bottom bars). The window is above the page (z 90) and under every Sheet (z 100).
+- It asks `POST /api/chat` (`lib/chat.ts`): the prompt is built from live settings and the menu, the model answers
+  JSON `{ text, actions }` (`order | reserve | menu(category) | call | map | dish(id)`, dish ids checked against the
+  menu). When no model answers (no key, a timeout, a broken answer) `rules()` answers from the same data in the
+  guest's language, so no question is left without a reply; what it does not know it sends to the phone.
+- Nothing is stored on the server: the browser keeps the conversation in `sessionStorage` (`zk_chat`) and sends the
+  last 10 turns; 20 questions per visitor per 10 minutes. In development `x-chat-rules: 1` forces the rules. Texts
+  in `lib/dict/chat.ts` (`ui` for the window, `answers` for the rule sentences).
 
 ## After the order
 
@@ -218,6 +291,28 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
   visible). The main button of the dock and of the header follows it: the basket first, then "Śledź" with the car
   (a bag for a pickup) and the minutes while the order is alive, then "Oceń zamówienie" (to `/opinie?z=<code>`) for a
   day after it was delivered or until tapped, otherwise "Zamów". Cancelled, unknown and sample orders are forgotten.
+- When the order arrives (`delivered` / `picked_up`) the tracking sheet shows `AfterCard`
+  (`track/[token]/after-card.tsx`, data from `afterView()` in `lib/after.ts`, sent with `/api/track/<token>`):
+  "Dostarczone. Smacznego!", a tip for the driver (a pickup: for the team) and stars with a few words. The tip goes
+  through `POST /api/tips` with `order: <token>` (`startOrderTip` in `lib/tips.ts`: the whole tip is the driver's;
+  Stripe comes back to `/track/<token>?tip=<id>`); when the guest already tipped at the till the card only thanks.
+  The rating goes through `POST /api/reviews` with `order: <token>`: one review per order (`Review.orderId/orderCode`),
+  never published for a sample order. "Zapłać teraz" there is a link to `/pay/<token>`. "Powiadom mnie" (`notify.tsx`,
+  desktop only) raises a browser notification while the tab is hidden; no service worker. On any other page of the
+  site `DeliveredNotice` (`components/order/delivered-notice.tsx`) hangs under the lintel once per order, for 6 h
+  after the arrival.
+- "Czy smakowało?" (`lib/followup.ts`): one e-mail per order that reached a guest with an e-mail, in `order.locale`,
+  at `followupDue()` (`lib/followup-rule.ts`: two hours after, pulled back to 23:30, never sooner than 30 min after,
+  never between midnight and 10:00); a mail more than 12 h late is dropped, a rated order is skipped;
+  `order.followup` records it. It names the food the way a person would (`orderDishes`, `followupQuestion`: one dish,
+  a few, "i jeszcze 6 innych pozycji") and has five stars to `/opinie?z=<code>&o=<n>&t=<token>` (`o` preselects, `t`
+  ties the review to the order; the dock's and header's "Oceń zamówienie" pass `t` too). Sent by the clock
+  (`/api/cron/tick`), by `/api/cron/followups` (Bearer `CRON_SECRET`) and, at most every 5 minutes, after the
+  tracking and staff-screen polls (`followupsSoon`).
+- `/r/<token>` (`r/[token]/manage.tsx` + `r.css`) is one screen on a phone, painted in the colour of the booking's
+  state: a ticket with real notches (the hour is the big thing), calendar, call, the way here, a cancel that asks in
+  place (`setReservationStatus`), and "Ten termin już minął" with a new booking once its time has run out (decided on
+  the server).
 
 ## Working rules
 

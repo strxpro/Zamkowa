@@ -1,0 +1,127 @@
+/* The chalkboard that draws a pizza (components/home/board.tsx). The board itself, its frame, cord
+   and chalk colours are .chalkboard / .chalk* in globals.css. */
+
+.board-draw {
+  display: grid;
+  gap: 1.25rem;
+  text-align: center;
+}
+@media (min-width: 768px) {
+  .board-draw {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    text-align: left;
+  }
+}
+
+/* the pizza: a square that never changes size, so a new one never moves the text */
+.board-pizza {
+  position: relative;
+  width: min(64%, 17rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+@media (min-width: 768px) {
+  .board-pizza {
+    width: 100%;
+    max-width: 26rem;
+  }
+}
+
+/* the name is the one big thing: as wide as the column (--fit from lineEm), its box as tall as the biggest it may get */
+.board-name {
+  --fit-max: 4.6rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(var(--fit-max) * 1.02);
+  overflow: hidden;
+}
+@media (min-width: 768px) {
+  .board-name {
+    --fit-max: 5.6rem;
+    justify-content: flex-start;
+  }
+}
+
+.board-info {
+  min-height: 8rem;
+}
+.board-desc {
+  margin-top: 0.6rem;
+  min-height: 3em;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.board-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  font-size: 1rem;
+  font-weight: 600;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s var(--ease-soft);
+}
+.board-chip:active {
+  transform: scale(0.95);
+}
+.board-chip[aria-pressed="true"] {
+  background: #f3eee4;
+  color: #1d1917;
+  text-shadow: none;
+}
+
+/* the draw: a pill of solid chalk, the one light thing on the board */
+.btn.board-btn {
+  --btn-bg: #f3eee4;
+  --btn-fg: #1d1917;
+  --btn-fill: var(--c-sand);
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .btn.board-btn {
+    width: auto;
+    min-width: 17rem;
+  }
+}
+.board-die {
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: none;
+}
+
+/* notes in the margin: chalk under a chalk line */
+.board-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 1.4rem;
+  margin-top: 2.25rem;
+  padding-top: 1.6rem;
+  background: radial-gradient(circle, rgb(243 238 228 / 0.4) 1.3px, transparent 1.7px) 0 0 / 10px 4px repeat-x;
+}
+@media (min-width: 768px) {
+  .board-notes {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    margin-top: 2.75rem;
+  }
+}
+.board-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  line-height: 1.15;
+}
+.board-star {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  margin-top: 0.08em;
+}

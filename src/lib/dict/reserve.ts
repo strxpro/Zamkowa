@@ -163,7 +163,7 @@ const pl = {
   plan: planWords.pl,
   manage: {
     eyebrow: "Twoja rezerwacja",
-    title: { pending: "Czekamy na potwierdzenie", confirmed: "Stolik czeka", seated: "Smacznego!", completed: "Dziękujemy za wizytę", cancelled: "Rezerwacja odwołana", no_show: "Nie udało się spotkać" },
+    title: { pending: "Czekamy na potwierdzenie", confirmed: "Stolik czeka", seated: "Smacznego!", completed: "Dziękujemy za wizytę", cancelled: "Rezerwacja odwołana", no_show: "Nie udało się spotkać", past: "Ten termin już minął" },
     text: {
       pending: "Sprawdzamy salę. Gdy tylko potwierdzimy, zobaczysz to tutaj{mail}.",
       confirmed: "Wszystko gotowe. Wystarczy przyjść i podać imię.",
@@ -171,6 +171,7 @@ const pl = {
       completed: "Mamy nadzieję, że smakowało. Wpadnij znowu.",
       cancelled: "Stolik został zwolniony. Zapraszamy innym razem.",
       no_show: "Nie doczekaliśmy się i zwolniliśmy stolik. Zarezerwuj nowy termin, kiedy Ci pasuje.",
+      past: "Ta rezerwacja jest już za nami. Kolejny stolik zarezerwujesz w minutę.",
     },
     mailToo: " i dostaniesz e-mail",
     when: "Kiedy",
@@ -312,7 +313,7 @@ const en: typeof pl = {
   plan: planWords.en,
   manage: {
     eyebrow: "Your booking",
-    title: { pending: "Waiting for confirmation", confirmed: "Your table is waiting", seated: "Enjoy your meal!", completed: "Thanks for coming", cancelled: "Booking cancelled", no_show: "We missed you" },
+    title: { pending: "Waiting for confirmation", confirmed: "Your table is waiting", seated: "Enjoy your meal!", completed: "Thanks for coming", cancelled: "Booking cancelled", no_show: "We missed you", past: "This booking has passed" },
     text: {
       pending: "We're checking the room. As soon as we confirm, you'll see it here{mail}.",
       confirmed: "All set. Just turn up and give your name.",
@@ -320,6 +321,7 @@ const en: typeof pl = {
       completed: "We hope you enjoyed it. Come back soon.",
       cancelled: "The table has been released. We hope to see you another time.",
       no_show: "We waited, then released the table. Book a new time whenever it suits you.",
+      past: "That date is behind us. Booking your next table takes a minute.",
     },
     mailToo: " and get an e-mail",
     when: "When",
@@ -461,7 +463,7 @@ const it: typeof pl = {
   plan: planWords.it,
   manage: {
     eyebrow: "La tua prenotazione",
-    title: { pending: "In attesa di conferma", confirmed: "Il tavolo ti aspetta", seated: "Buon appetito!", completed: "Grazie della visita", cancelled: "Prenotazione annullata", no_show: "Non ci siamo visti" },
+    title: { pending: "In attesa di conferma", confirmed: "Il tavolo ti aspetta", seated: "Buon appetito!", completed: "Grazie della visita", cancelled: "Prenotazione annullata", no_show: "Non ci siamo visti", past: "Questa data è passata" },
     text: {
       pending: "Stiamo controllando la sala. Appena confermiamo lo vedi qui{mail}.",
       confirmed: "È tutto pronto. Basta presentarsi e dire il nome.",
@@ -469,6 +471,7 @@ const it: typeof pl = {
       completed: "Speriamo ti sia piaciuto. Torna a trovarci.",
       cancelled: "Il tavolo è stato liberato. Ti aspettiamo un'altra volta.",
       no_show: "Ti abbiamo aspettato, poi abbiamo liberato il tavolo. Prenota un nuovo orario quando vuoi.",
+      past: "Questa prenotazione è ormai alle spalle. Per il prossimo tavolo basta un minuto.",
     },
     mailToo: " e ti arriva un'e-mail",
     when: "Quando",

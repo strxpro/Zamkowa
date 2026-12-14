@@ -7,9 +7,11 @@ import { useI18n } from "@/components/i18n";
 import { markRated, OrderGlyph, trackHref, trackValue, useActiveOrder } from "@/components/order/active-order";
 import { useCart } from "@/components/order/cart";
 import { useCartUi } from "@/components/order/cart-ui";
+import { toTop, useAtEnd } from "@/components/mascot/stage";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
 import { telHref } from "@/lib/util";
+import "./dock.css";
 
 /**
  * Phone only: the three things a guest came for, always under the thumb — call, book, order.
@@ -25,7 +27,20 @@ import { telHref } from "@/lib/util";
  * With nothing to show for, the dock stays off the first screen of the home page (the hero has
  * the same buttons there); a basket or an order brings it back. The ordering and the booking page
  * never show it: their own bottom bars are in the same place.
+ *
+ * At the end of a page (the footer reaches into the screen, components/mascot/stage.ts) the bar
+ * shrinks into one round button in the middle, an arrow up: back to the top. Scrolling up turns it
+ * into the bar again. On a phone the two are one element that changes shape (a shared layout
+ * animation); on a wide screen, where there is no bar, the round button simply pops up.
+ * While the bar is on screen `html[data-dock]` is set (the chat button sits above it then); while
+ * the phone menu is open (`html[data-menu]`, header.tsx) the bar and the button step down out of sight.
  */
+/** the bar leaves downwards; when it turns into the round button it only fades, the shape carries over */
+const dockMotion = {
+  in: { y: 0, opacity: 1 },
+  out: (morph: boolean) => (morph ? { opacity: 0, transition: { duration: 0.16 } } : { y: 110, opacity: 0 }),
+};
+
 export function Dock({ phone }: { phone: string }) {
   const { d, href, locale, money } = useI18n();
   const b = d.order.basket;
@@ -43,6 +58,17 @@ export function Dock({ phone }: { phone: string }) {
   const own = /\/(zamow|rezerwacja)(\/|$)/.test(pathname);
   const show = !own && (!home || past || has || order !== null);
   const main = has ? "basket" : live ? "track" : rate ? "rate" : "order";
+  const end = useAtEnd();
+  const round = end && !own;
+  const bar = show && !round;
+  // a phone: the bar exists there, so the round button grows out of it
+  const [narrow, setNarrow] = useState(false);
+  // the render in which the round button turns back into the bar: the bar then grows out of it
+  const wasRound = useRef(round);
+  const fromRound = wasRound.current && !round;
+  useEffect(() => {
+    wasRound.current = round;
+  });
 
   useEffect(() => {
     const on = () => setPast(window.scrollY > window.innerHeight * 0.55);
@@ -53,11 +79,23 @@ export function Dock({ phone }: { phone: string }) {
   // pages pad their end with --dock-h (.safe-bottom) so nothing hides under the bar
   useEffect(() => {
     const phoneWide = matchMedia("(max-width: 767px)");
-    const set = () => document.documentElement.style.setProperty("--dock-h", !own && phoneWide.matches ? "4.75rem" : "0px");
+    const set = () => {
+      document.documentElement.style.setProperty("--dock-h", !own && phoneWide.matches ? "4.75rem" : "0px");
+      setNarrow(phoneWide.matches);
+    };
     set();
     phoneWide.addEventListener("change", set);
     return () => phoneWide.removeEventListener("change", set);
   }, [own]);
+  // other things that sit at the bottom of the screen (the chat button) keep above the bar
+  useEffect(() => {
+    const root = document.documentElement;
+    if (bar && narrow) root.dataset.dock = "";
+    else delete root.dataset.dock;
+    return () => {
+      delete root.dataset.dock;
+    };
+  }, [bar, narrow]);
 
   // something was added: the basket button answers with a small bump
   const [button, animate] = useAnimate<HTMLButtonElement>();
@@ -82,15 +120,20 @@ export function Dock({ phone }: { phone: string }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence>
-        {show && (
+      <AnimatePresence custom={round && narrow}>
+        {bar && (
           <motion.nav
+            key="bar"
+            layoutId={narrow ? "dock" : undefined}
             aria-label="Zamkowa"
             data-theme="ink"
-            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 flex items-stretch gap-1.5 rounded-[1.6rem] border border-line bg-bg p-1.5 text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] md:hidden"
-            initial={{ y: 110, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 110, opacity: 0 }}
+            className="dock fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 flex items-stretch gap-1.5 border border-line bg-bg p-1.5 text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] md:hidden"
+            style={{ borderRadius: 26 }}
+            custom={round && narrow}
+            variants={dockMotion}
+            initial={fromRound && narrow ? { opacity: 0 } : { y: 110, opacity: 0 }}
+            animate="in"
+            exit="out"
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
           >
             <a href={telHref(phone)} className={side}>
@@ -136,7 +179,7 @@ export function Dock({ phone }: { phone: string }) {
                     </span>
                   </a>
                 ) : rate ? (
-                  <Link href={href(`/opinie?z=${encodeURIComponent(rate.code)}`)} onClick={() => markRated(rate.code)} className={`${wide} max-[359px]:pr-2.5 max-[359px]:text-[0.94rem]`}>
+                  <Link href={href(`/opinie?z=${encodeURIComponent(rate.code)}&t=${encodeURIComponent(rate.token)}`)} onClick={() => markRated(rate.code)} className={`${wide} max-[359px]:pr-2.5 max-[359px]:text-[0.94rem]`}>
                     <span className={tile}>
                       <Icon name="star" size={21} />
                     </span>
@@ -151,6 +194,26 @@ export function Dock({ phone }: { phone: string }) {
               </motion.div>
             </AnimatePresence>
           </motion.nav>
+        )}
+        {round && (
+          <motion.button
+            key="top"
+            type="button"
+            layoutId={narrow ? "dock" : undefined}
+            onClick={() => toTop(!!reduce)}
+            aria-label={d.mascot.toTop}
+            data-theme="ink"
+            className="dock fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 mx-auto grid size-14 place-items-center border border-line bg-bg text-fg shadow-[0_14px_36px_-10px_rgb(0_0_0/0.6)] active:bg-card"
+            style={{ borderRadius: 28 }}
+            initial={narrow ? { opacity: 0 } : { opacity: 0, scale: 0.5, y: 28 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={narrow ? { opacity: 0, transition: { duration: 0.18 } } : { opacity: 0, scale: 0.5, y: 28 }}
+            transition={{ type: "spring", stiffness: 420, damping: 30 }}
+          >
+            <motion.span layout className="grid place-items-center">
+              <Icon name="arrow" size={24} strokeWidth={2.2} style={{ transform: "rotate(-90deg)" }} />
+            </motion.span>
+          </motion.button>
         )}
       </AnimatePresence>
     </MotionConfig>

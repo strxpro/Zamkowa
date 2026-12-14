@@ -5,9 +5,11 @@
  * "home.hero.title" → { pl: "…", en: "…", it: "…" }.
  */
 import type { L10n, Locale } from "../i18n";
+import { chat } from "./chat";
 import { common } from "./common";
 import { driver } from "./driver";
 import { home } from "./home";
+import { mascot } from "./mascot";
 import { menu } from "./menu";
 import { order } from "./order";
 import { reserve } from "./reserve";
@@ -17,7 +19,7 @@ import { tips } from "./tips";
 import { track } from "./track";
 import { tie } from "../fill";
 
-export const dicts = { common, home, menu, order, reserve, reviews, tips, track, driver, time };
+export const dicts = { common, home, menu, order, reserve, reviews, tips, track, driver, time, chat, mascot };
 export type Dict = { [K in keyof typeof dicts]: (typeof dicts)[K]["pl"] };
 
 /** every string of the dictionary, with its one-letter words tied to the next word (`tie`) */

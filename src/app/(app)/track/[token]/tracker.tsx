@@ -24,13 +24,18 @@ import { markRated, rememberTracked } from "@/components/order/active-order";
 import { fill, km } from "@/components/order/text";
 import { Logo } from "@/components/site/logo";
 import { Mark, type Mood } from "@/components/ui/mark";
-import { Dots } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import type { AfterView } from "@/lib/after";
 import type { TrackView } from "@/lib/orders";
-import { api, useLive } from "@/lib/use-live";
+import { useLive } from "@/lib/use-live";
 import { clock, telHref } from "@/lib/util";
+import { AfterCard } from "./after-card";
+import { NotifySwitch, notifyNow, useNotify } from "./notify";
 import "./track.css";
+
+/** what /api/track/<token> answers: the order, and once it has arrived the card's tip and rating */
+type View = TrackView & { after?: AfterView };
 
 type Phase = "new" | "unpaid" | "accepted" | "preparing" | "readyDelivery" | "readyPickup" | "on_the_way" | "delivered" | "picked_up" | "cancelled";
 
@@ -62,12 +67,12 @@ const margin = (w: number, h: number, share: number, pin: number) => Math.round(
 /** the page's own measures in pixels; null until the first layout in the browser */
 type Geo = { phone: boolean; w: number; h: number; peek: number; top: number; side: number; travel: number; /** height of the map left uncovered */ room: number; /** layouts measured so far */ turn: number };
 
-export function Tracker({ token, initial, paid }: { token: string; initial: TrackView; paid?: "1" | "0" }) {
+export function Tracker({ token, initial, paid, tipped }: { token: string; initial: View; paid?: "1" | "0"; /** back from the payment page of a tip for the driver */ tipped?: "ok" | "pending" | "failed" }) {
   const { d, money, locale } = useI18n();
   const T = d.track;
   const toast = useToast();
   const reduce = useReducedMotion();
-  const { data, error, refresh } = useLive<TrackView>(`/api/track/${token}`, 4000, initial);
+  const { data, error, refresh } = useLive<View>(`/api/track/${token}`, 4000, initial);
   const v = data ?? initial;
   const phase = phaseOf(v);
   const { theme, mood, step } = look[phase];
@@ -89,15 +94,37 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
     return () => clearInterval(id);
   }, []);
 
-  /* back from the payment page */
+  /* back from the payment page (of the order; a tip's answer is shown in its card) */
   const told = useRef(false);
   useEffect(() => {
-    if (!paid || told.current) return;
+    if ((!paid && !tipped) || told.current) return;
     told.current = true;
     if (paid === "1" && initial.payment.status === "paid") toast(T.pay.ok);
-    else toast(T.pay.failed, { tone: "bad" });
+    else if (paid) toast(T.pay.failed, { tone: "bad" });
     window.history.replaceState(null, "", window.location.pathname);
-  }, [paid, initial.payment.status, toast, T]);
+  }, [paid, tipped, initial.payment.status, toast, T]);
+
+  /* the moment it arrives while the page is open: the card rises, a phone buzzes, a hidden tab notifies */
+  const notify = useNotify(v.code);
+  const before = useRef(phase);
+  const [rose, setRose] = useState(false);
+  useEffect(() => {
+    const was = before.current;
+    before.current = phase;
+    if (was === phase) return;
+    const N = d.track.notify;
+    if (phase === "delivered" || phase === "picked_up") {
+      setRose(true);
+      if (document.visibilityState === "visible") navigator.vibrate?.([28, 70, 28]);
+      if (notify.state === "on") notifyNow(N.delivered, fill(N.deliveredBody, { code: v.code }), `zk-${v.code}`);
+    } else if (phase === "readyPickup" && notify.state === "on") notifyNow(N.ready, fill(N.readyBody, { code: v.code }), `zk-${v.code}`);
+  }, [phase, notify.state, d, v.code]);
+  // a tab in the background is not polled (useLive): with notifications on, it is asked twice a minute
+  useEffect(() => {
+    if (notify.state !== "on" || done || cancelled) return;
+    const id = setInterval(() => document.visibilityState === "hidden" && void refresh(), 30_000);
+    return () => clearInterval(id);
+  }, [notify.state, done, cancelled, refresh]);
 
   /* the site's main button leads back here while the order is alive (never for a sample order) */
   useEffect(() => {
@@ -122,7 +149,9 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
   const late = !moving && eta !== null && eta.min < -8;
   const status = T.status[phase];
   // the line under the headline; while the car is on the map the map says it better
-  const text = done ? T.done.text : late ? T.eta.late : moving ? null : status.text;
+  // the card that rises once it has arrived asks for the rating itself
+  const card = done && v.after ? v.after : null;
+  const text = done ? (card ? null : T.done.text) : late ? T.eta.late : moving ? null : status.text;
 
   const steps = [T.steps.accepted, T.steps.kitchen, pickup ? T.steps.pickupReady : T.steps.way, pickup ? T.steps.pickedUp : T.steps.delivered];
 
@@ -134,22 +163,6 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
     if (v.payment.status === "paid") return fill(T.pay.paid, { amount });
     return fill(v.payment.method === "cash" ? (pickup ? T.pay.cashPickup : T.pay.cashDelivery) : pickup ? T.pay.cardPickup : T.pay.cardDelivery, { amount });
   })();
-  const [paying, setPaying] = useState(false);
-  const payNow = async () => {
-    setPaying(true);
-    try {
-      const r = await api<{ url?: string; paid?: boolean }>("/api/orders/pay", { token });
-      if (r.url) {
-        window.location.href = r.url;
-        return;
-      }
-      await refresh();
-      if (r.paid) toast(T.pay.ok);
-    } catch {
-      toast(T.pay.failed, { tone: "bad" });
-    }
-    setPaying(false);
-  };
 
   /* ── the page measures itself ── */
   const root = useRef<HTMLElement>(null);
@@ -208,9 +221,21 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
   const toggle = () => {
     if (lifted) settle(!isOpen);
   };
+  // the card grew under the finger (another amount, the comment): once it no longer fits beside the
+  // map the sheet opens, so it scrolls instead of being cut
+  const grow = () => {
+    if (!lifted || isOpen) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!root.current || !probe.current || !head.current || !sum.current) return;
+        const room = root.current.offsetHeight - probe.current.offsetTop - probe.current.offsetHeight;
+        if (head.current.offsetHeight + sum.current.offsetHeight > room) settle(true);
+      }),
+    );
+  };
   // a finger on the head or on the handle pulls the sheet; a control under it keeps its own tap
   const grab = (e: PointerEvent<HTMLElement>) => {
-    if (!lifted || (e.target as HTMLElement).closest("a, button")) return;
+    if (!lifted || (e.target as HTMLElement).closest("a, button, input, label, [role=radio]")) return;
     drag.start(e);
   };
   useEffect(() => {
@@ -350,7 +375,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
                 <i />
               </div>
 
-              <div className="trk-status">
+              <div className={`trk-status ${card ? "is-done" : ""}`}>
                 <div className="min-w-0" aria-live="polite">
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.div key={phase} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.5, ease: soft }}>
@@ -366,7 +391,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
                     </motion.div>
                   </AnimatePresence>
                 </div>
-                <div className="trk-num">
+                <div className="trk-num" hidden={Boolean(card) || undefined}>
                   {big ? (
                     <>
                       <span className={`display tnum trk-digits ${big.clock ? "is-clock" : ""} ${big.sure ? "" : "type-outline"}`}>
@@ -384,7 +409,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
                 </div>
               </div>
 
-              {!cancelled && (
+              {!cancelled && !card && (
                 <ol className="trk-rail">
                   {steps.map((label, i) => (
                     <li key={label} className={`trk-step ${i <= step ? "is-laid" : i === step + 1 && phase !== "unpaid" ? "is-next" : ""}`} aria-current={i === step && !done ? "step" : undefined}>
@@ -415,12 +440,14 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
               )}
               {phase === "unpaid" && (
                 <div className="trk-act">
-                  <button type="button" onClick={payNow} disabled={paying} className="btn btn-lg btn-block">
-                    {paying ? <Dots /> : fill(T.pay.payNow, { amount })}
-                  </button>
+                  {/* paying has a page of its own (/pay/<token>): Stripe comes back there, and it knows when it is too late */}
+                  <Link href={`/pay/${token}?lang=${locale}`} className="btn btn-lg btn-block">
+                    {fill(T.pay.payNow, { amount })}
+                  </Link>
                 </div>
               )}
-              {done && (
+              {card && <AfterCard token={token} code={v.code} after={card} pickup={pickup} driver={v.driver?.name} rise={rose} returned={tipped} onGrow={grow} refresh={refresh} />}
+              {done && !card && (
                 <div className="trk-act">
                   <Link href={`/${locale}/opinie?z=${encodeURIComponent(v.code)}`} onClick={() => markRated(v.code)} className="btn btn-lg btn-block">
                     <Icon name="star" size={20} /> {T.done.rate}
@@ -459,7 +486,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
                 <ul>
                   {v.lines.map((l, i) => (
                     <li key={i} className="flex items-start gap-3 border-b border-line py-3 first:border-t">
-                      <span className="tnum grid size-8 shrink-0 place-items-center rounded-[0.5rem] bg-fg/8 text-sm font-bold">{l.qty}</span>
+                      <span className="tnum grid size-8 shrink-0 place-items-center rounded-[var(--r-xs)] bg-fg/8 text-sm font-bold">{l.qty}</span>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold leading-snug">{l.name}</p>
                         {l.note && <p className="text-muted">{l.note}</p>}
@@ -500,6 +527,7 @@ export function Tracker({ token, initial, paid }: { token: string; initial: Trac
                   </div>
                 )}
 
+                {alive && notify.state && <NotifySwitch state={notify.state} toggle={notify.toggle} pickup={pickup} />}
                 {alive && (
                   <p className="mt-4 flex items-start gap-2 text-muted">
                     <Icon name="info" size={19} className="mt-0.5 shrink-0" /> {T.notice}

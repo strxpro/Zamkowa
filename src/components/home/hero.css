@@ -1,10 +1,116 @@
-/* The first screen (components/home/hero.tsx): two words and one pizza far too big for the screen,
-   made of two halves that keep being swapped. The wall is brick painted in the navy of the logo:
-   the pizza is all warm colours, so it stands off it, and the red of the logo is kept for the three
-   things that matter (the button, the full stop, the price). A pool of light lies where the pizza is.
-   Plain layers, transforms only: it must be cheap to paint. */
+/* The first screen (components/home/hero.tsx): the room of the restaurant seen over a castle wall,
+   two words, two buttons and one pizza far too big for the screen. The wall is brick painted in the
+   navy of the logo with battlements on top: the first word stands on them, the second is written on
+   the wall. The pizza is all warm colours, so it stands off the navy, and the red of the logo is kept
+   for the three things that matter (the button, the full stop, the price). Plain layers, transforms
+   and opacity only: it must be cheap to paint. */
+.hero {
+  /* the widest line of the title in em (--fit, lib/fit.ts) fills the column, but no line takes more
+     than a sixth of the screen's height */
+  --hero-fs: min(calc((100vw - 2 * var(--pad)) / var(--fit)), 15svh, 9.5rem);
+  /* the pizza's box; the pizza itself is 83% of it (the render's own margin) */
+  --hero-d: min(172vw, 60rem);
+  /* where the wall begins: the top of its merlons */
+  --wall-top: clamp(13.5rem, 33svh, 20rem);
+  min-height: 100svh;
+  background: var(--bg);
+}
+
+/* the room: pictures of the restaurant that take turns behind the wall */
+.hero-room {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--wall-top) + 2.5rem);
+  overflow: hidden;
+  background: var(--c-ink);
+  animation: hero-fade 0.9s var(--ease-soft) var(--intro, 0s) both;
+}
+.hero-room::after {
+  /* the lintel's shadow at the top, the dusk of the room at the foot of the wall */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(14 10 24 / 0.5), transparent 32%),
+    linear-gradient(transparent 46%, rgb(14 10 24 / 0.62));
+  pointer-events: none;
+}
+.hero-room-pic {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-soft);
+}
+.hero-room-pic.is-on {
+  opacity: 1;
+}
+.hero-room-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus, 50% 55%);
+  transform: scale(1.02);
+  transform-origin: var(--focus, 50% 55%);
+}
+/* the picture on show drifts closer, slowly; the one fading out keeps going */
+.hero-room-pic.is-live img {
+  animation: hero-drift 9s linear both;
+}
+@keyframes hero-drift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+.hero-room-tap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+/* which picture is on: a short course of bricks on the wall's edge, the current one filling up */
+.hero-ticks {
+  position: absolute;
+  z-index: 2;
+  right: var(--pad);
+  top: calc(var(--wall-top) - 1.35rem);
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.hero-ticks i {
+  position: relative;
+  width: 1rem;
+  height: 0.32rem;
+  overflow: hidden;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.28);
+}
+.hero-ticks i.is-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--c-paper);
+}
+.hero-ticks.is-live i.is-on::after {
+  transform-origin: 0 50%;
+  animation: hero-tick 6.5s linear both;
+}
+@keyframes hero-tick {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* the wall in front of the room: navy brick with battlements; a pool of light lies where the pizza is */
 .hero-wall {
   --pool: 110% 62% at 50% 100%;
+  --tooth: clamp(18px, 3.6vw, 34px);
+  position: absolute;
+  inset: var(--wall-top) 0 0;
+  z-index: 1;
   background-color: var(--bg);
   background-image:
     radial-gradient(var(--pool), rgb(255 255 255 / 0.3), transparent 70%),
@@ -13,18 +119,54 @@
   background-size: auto, auto, var(--wall-size) auto;
   background-blend-mode: soft-light, normal, multiply;
 }
-.hero-stop {
-  color: var(--accent);
+
+/* the words: the first line stands on the merlons, the second is on the wall */
+.hero-words {
+  /* the baseline of the first line sits 0.881em under the top of its box (Anton, line-height 0.92) */
+  padding-top: calc(var(--wall-top) - var(--hero-fs) * 0.881);
+  pointer-events: none;
 }
-/* --fit is the widest line of the title in em (lib/fit.ts): the two lines fill the column whatever
-   the language, but never take more than a quarter of the screen's height each */
-.hero {
-  --hero-fs: min(calc((100vw - 2 * var(--pad)) / var(--fit)), 14.5svh, 9rem);
-  /* the pizza's box; the pizza itself is 83% of it (the render's own margin) */
-  --hero-d: min(172vw, 60rem);
+.hero-words :is(a, button) {
+  pointer-events: auto;
 }
 .hero-title {
   font-size: var(--hero-fs);
+  line-height: 0.92;
+  letter-spacing: 0;
+}
+.hero-l1 {
+  /* room above for accents; nothing below the baseline shows: the word comes up from behind the wall */
+  margin-top: -0.16em;
+  padding-top: 0.16em;
+  text-shadow: 0 0.04em 0.18em rgb(10 6 20 / 0.35);
+}
+.hero-l2 {
+  margin-top: 0.02em;
+  margin-bottom: -0.12em;
+  padding-bottom: 0.12em;
+}
+/* the full stop is a brick in the red of the logo: a little wider than the face's own square dot */
+.hero-stop {
+  position: relative;
+  display: inline-block;
+  width: 0.3em;
+  color: transparent;
+}
+.hero-stop::after {
+  content: "";
+  position: absolute;
+  left: 0.045em;
+  width: 0.22em;
+  bottom: 0.012em;
+  height: 0.15em;
+  border-radius: 0.018em;
+  background: var(--accent);
+  box-shadow: inset 0 -0.025em 0 rgb(0 0 0 / 0.22);
+}
+.hero-pair {
+  margin-top: 2.25rem;
+  font-size: 1.7rem;
+  line-height: 1.16;
 }
 
 /* where the pizza lies: on a phone everything under the buttons, cut by the bottom and both sides */
@@ -217,6 +359,10 @@
     --hero-left: calc((100vw - min(100vw, 82rem)) / 2 + var(--pad));
     /* the column of the title ends where the board begins, whatever the window's shape */
     --hero-fs: min(calc((100vw - var(--hero-left) - var(--hero-d) * 0.79) / var(--fit)), calc((100svh - var(--header-h) - 15rem) / 1.9), 14rem);
+    --wall-top: clamp(15rem, 41svh, 26rem);
+  }
+  .hero-room {
+    height: calc(var(--wall-top) + 3rem);
   }
   .hero-stage {
     position: absolute;
@@ -304,7 +450,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-half-in,
-  .hero-clack {
+  .hero-clack,
+  .hero-room-pic.is-live img,
+  .hero-ticks.is-live i.is-on::after {
     animation: none;
   }
   .hero-half-swap {
@@ -313,4 +461,9 @@
   .hero-half-out {
     animation: hero-fade-out 0.2s both;
   }
+}
+
+/* a weak device keeps the room still */
+html[data-lite] .hero-room-pic.is-live img {
+  animation: none;
 }

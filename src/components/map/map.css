@@ -1,33 +1,41 @@
 /* The map kit: Leaflet and the site's own basemap in the house colours.
    The streets are painted on canvas by basemap.ts, which reads every `--map-*` colour below as the
    browser resolved it. While the map file loads (or when it cannot be read) the guest sees plaster
-   with a faint grid that pans and zooms with the map. */
+   with a faint grid that pans and zooms with the map.
+
+   The basemap is printed in the two inks of the logo on plaster. Everything the land has (water,
+   houses, road edges, rails, borders, every name) is the navy, in screens from a faint tint to full
+   ink; the only other hue is the grey-green of woods on an old printed map. The red of the logo is
+   kept for what we put on the map: the restaurant, the car, the route and the delivery rings.
+   Canvas colours stay plain hex: older canvases cannot read colour mixes. */
 .zk-map {
   /* the ground: lime-washed plaster, a shade warmer where people live */
-  --map-land: #f3ebdf;
-  --map-urban: #ece1d0;
-  --map-green: #e2e6cd;
-  --map-wood: #d0dbbb;
-  --map-plaza: #f8f2e8;
-  /* water takes the navy of the logo, thinned */
-  --map-water: #bcc4e6;
-  --map-building: #e0cfb8;
-  --map-building-edge: #cdb898;
-  /* streets are white, the roads that carry the town are sand, the main ones warm sand with an oak edge */
-  --map-road: #fffdf9;
-  --map-road-edge: #d9cab4;
-  --map-road-mid: #fbe7c6;
-  --map-road-mid-edge: #d6b98d;
-  --map-road-main: #f6cf96;
-  --map-road-main-edge: #c99a52;
-  --map-path: #c3b199;
-  --map-rail: #a3978a;
-  --map-border: #8f88b8;
-  /* lettering: navy ink on a paper halo */
-  --map-ink: #251d66;
-  --map-ink-soft: #57507f;
-  --map-ink-water: #4a55a0;
-  --map-halo: #fbf6ee;
+  --map-land: #f4ede3;
+  --map-urban: #ede4d8;
+  --map-plaza: #f9f4ec;
+  /* woods and parks: one quiet grey-green, a step lighter in town */
+  --map-green: #e5e5d6;
+  --map-wood: #d9dbc9;
+  /* water: a screen of the navy, its banks a deeper one */
+  --map-water: #cdd0e9;
+  --map-water-edge: #a6a9d4;
+  --map-building: #e3dcdb;
+  --map-building-edge: #c8c1cc;
+  /* every road is white; its edge is navy, heavier the more the road carries */
+  --map-road: #fffcf7;
+  --map-road-edge: #d6cfd6;
+  --map-road-mid: #fffcf7;
+  --map-road-mid-edge: #b8b0c6;
+  --map-road-main: #fffaf2;
+  --map-road-main-edge: #8f87ad;
+  --map-path: #b0a8bf;
+  --map-rail: #7d75a3;
+  --map-border: #9d94b4;
+  /* lettering: navy ink on a plaster halo */
+  --map-ink: #2c2378;
+  --map-ink-soft: #5d5595;
+  --map-ink-water: #4a45a0;
+  --map-halo: #f6efe6;
 
   --map-bg: var(--map-land);
   --map-line: color-mix(in oklab, var(--c-ink) 9%, transparent);
@@ -217,32 +225,33 @@ html[data-lite] .zk-m-driver .zk-ring {
   stroke-linejoin: round;
   fill: none;
 }
-/* the way already planned or driven: navy dots under the red line */
+/* the whole trip, planned or already driven: the same red, quieter, in dots under the line */
 .zk-map path.zk-trail {
-  stroke: color-mix(in oklab, var(--c-navy) 62%, transparent);
+  stroke: color-mix(in oklab, var(--c-wine) 46%, transparent);
   stroke-width: 4;
   stroke-dasharray: 0.1 9;
   stroke-linecap: round;
   fill: none;
 }
-/* delivery rings: navy, each one a breath darker towards the kitchen */
+/* delivery rings: ours, so red; each one adds a breath of colour towards the kitchen */
 .zk-map path.zk-zone {
-  stroke: color-mix(in oklab, var(--c-navy) 55%, transparent);
-  stroke-width: 1.5;
+  stroke: color-mix(in oklab, var(--c-wine) 62%, transparent);
+  stroke-width: 1.6;
   stroke-dasharray: 2 7;
   stroke-linecap: round;
-  fill: var(--c-navy);
-  fill-opacity: 0.03;
+  fill: var(--c-wine);
+  fill-opacity: 0.022;
 }
 .zk-map path.zk-zone-on {
-  stroke: var(--c-navy);
+  stroke: var(--c-wine);
   stroke-width: 2.5;
   stroke-dasharray: none;
-  fill-opacity: 0.12;
+  fill-opacity: 0.1;
 }
+/* the address is past the last ring: the rings go grey, nothing there is ours */
 .zk-map path.zk-zone-out {
-  stroke: color-mix(in oklab, var(--c-bad) 70%, transparent);
-  fill: var(--c-bad);
+  stroke: color-mix(in oklab, var(--c-ink) 42%, transparent);
+  fill: var(--c-ink);
   fill-opacity: 0.02;
 }
 
@@ -330,7 +339,8 @@ html[data-lite] .zk-m-driver .zk-ring {
 }
 .zk-map .leaflet-control-attribution {
   padding: 2px 8px 2px 9px;
-  border-top-left-radius: 9px;
+  border-top-left-radius: var(--r-sm);
+  corner-shape: squircle;
   background: color-mix(in oklab, var(--c-paper) 86%, transparent);
   color: color-mix(in oklab, var(--c-ink) 74%, transparent);
   font-size: 10.5px;

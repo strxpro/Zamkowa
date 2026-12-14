@@ -120,7 +120,18 @@ export function reviewPolicy(rating: number, s: Settings["reviews"]) {
   return { publish: rating >= s.publishMinStars, google: rating >= s.googleMinStars };
 }
 
-export type ReviewInput = { rating: unknown; name?: unknown; text?: unknown; contact?: unknown; /** URL answered by POST /api/reviews/photo */ photo?: unknown; locale: Locale; source?: unknown };
+export type ReviewInput = {
+  rating: unknown;
+  name?: unknown;
+  text?: unknown;
+  contact?: unknown;
+  /** URL answered by POST /api/reviews/photo */
+  photo?: unknown;
+  locale: Locale;
+  source?: unknown;
+  /** the order it is about, when the caller has proved it (its tracking token): one review per order */
+  order?: { id: string; code: string; demo?: boolean };
+};
 export type ReviewError = "rating" | "text" | "limit";
 export type SubmitResult = { review: Review; google: boolean; token: string; /** a good rating that would be public at once, held back because it carries a photo the owner has not seen */ held: boolean } | { error: ReviewError };
 
@@ -131,6 +142,10 @@ export type SubmitResult = { review: Review; google: boolean; token: string; /**
 export async function submitReview(input: ReviewInput, visitor: string): Promise<SubmitResult> {
   const rating = Number(input.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "rating" };
+  // an order is rated once: a second send (another tab, a double tap) answers with the first review
+  const order = input.order;
+  const earlier = order ? await db.find("reviews", (r) => r.orderId === order.id) : undefined;
+  if (earlier) return { review: earlier, google: false, token: "", held: false };
   const settings = await db.settings();
   const policy = reviewPolicy(rating, settings.reviews);
   const text = cleanText(input.text, REVIEW_MAX);
@@ -143,15 +158,18 @@ export async function submitReview(input: ReviewInput, visitor: string): Promise
   // only a picture our own upload stored and no other review has taken; anything else is dropped without a word
   const photoAt = photoKey(input.photo);
   const photo = photoAt && (await kv.get(photoTicket(photoAt)).catch(() => null)) ? (input.photo as string) : "";
-  // a guest's picture never goes public unseen: with a photo even a five-star review waits for the owner
-  const live = policy.publish && !photo;
+  // a guest's picture never goes public unseen: with a photo even a five-star review waits for the owner;
+  // nor does a rating of a sample order (its tracking link is public): it is kept as a sample, for the owner only
+  const live = policy.publish && !photo && !order?.demo;
   const review: Review = {
     id: uid(),
     rating: rating as Review["rating"],
     name: cleanText(input.name, 40, true) || GUEST_NAME,
     text,
     locale: input.locale,
-    source: sources.find((s) => s === input.source) ?? "site",
+    source: order ? "order" : (sources.find((s) => s === input.source) ?? "site"),
+    ...(order ? { orderId: order.id, orderCode: order.code } : {}),
+    ...(order?.demo ? { demo: true } : {}),
     ...(contact ? { contact } : {}),
     ...(photo ? { photo } : {}),
     status: live ? "published" : "pending",

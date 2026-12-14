@@ -1,14 +1,17 @@
 "use client";
 /**
- * The ordering screen: delivery / pickup, the menu, the basket, address, time, contact, payment —
- * one flowing page. Every number shown here comes from computeQuote() (pricing.ts); the server
- * runs the same function again on its own data before it saves anything.
+ * The ordering screen: the menu with the basket riding along (a button at the bottom on a phone
+ * that unfolds into the order and its pay button; a column on a wide screen), then the till in
+ * three steps — where and when, who, how to pay — one at a time. Every number shown here comes
+ * from computeQuote() (pricing.ts); the server runs the same function again on its own data
+ * before it saves anything. What the guest types is kept in the browser (zk_checkout).
  */
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/components/i18n";
+import { useMascot } from "@/components/mascot/context";
 import { Mark } from "@/components/ui/mark";
 import { Dots, Segmented } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
@@ -19,20 +22,27 @@ import { addDays, local, prettyPhone, telHref } from "@/lib/util";
 import { rememberOrder } from "./active-order";
 import { AddressBlock, BAD, type Address } from "./address";
 import { Totals } from "./basket";
+import { BasketDock } from "./basket-dock";
 import { useCart } from "./cart";
 import { BasketContent } from "./cart-sheet";
 import { useCartUi, useLocalCart } from "./cart-ui";
 import { cartView } from "./cart-view";
+import { StepBar, StepRail } from "./checkout";
 import { DemoPaySheet } from "./demo-pay";
 import { MenuList, type MenuGroup } from "./menu-list";
-import { computeQuote, emailOk, orderErrorCodes, paymentIcon, phoneOk, type OrderErrorCode, type OrderSettings, type OrderType } from "./pricing";
+import { computeQuote, emailOk, orderErrorCodes, paymentIcon, phoneOk, TIP_CHOICES, type OrderErrorCode, type OrderSettings, type OrderType } from "./pricing";
 import { Suggestions } from "./suggestions";
 import { fill } from "./text";
 
-type Saved = { type?: OrderType; street?: string; city?: string; addrNote?: string; lat?: number | null; lng?: number | null; name?: string; phone?: string; email?: string; pay?: PaymentMethod };
+type Saved = { type?: OrderType; street?: string; city?: string; addrNote?: string; lat?: number | null; lng?: number | null; name?: string; phone?: string; email?: string; pay?: PaymentMethod; note?: string };
 const STORE = "zk_checkout";
-const TIPS = [0, 500, 1000];
 const HARD_STOPS: OrderErrorCode[] = ["paused", "delivery_off", "pickup_off", "closed", "too_late"];
+
+/** What the till asks for, step by step, in the order it stands on the screen. */
+type Field = "street" | "city" | "pin" | "time" | "name" | "phone" | "email" | "payment";
+const FIELDS: Field[][] = [["street", "city", "pin", "time"], ["name", "phone", "email"], ["payment"]];
+const STEP_OF = Object.fromEntries(FIELDS.flatMap((fs, i) => fs.map((f) => [f, i]))) as Record<Field, number>;
+const LAST = FIELDS.length - 1;
 
 export function OrderPage({ settings: base, groups, online, now: serverNow }: { settings: OrderSettings; groups: MenuGroup[]; online: "stripe" | "demo"; now: number }) {
   const { d, t, money, href, locale } = useI18n();
@@ -41,6 +51,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
   const basket = useCartUi();
   const toast = useToast();
   const router = useRouter();
+  const mascot = useMascot();
 
   /* ── what the kitchen switched a moment ago (pause, delay) without waiting for a page refresh ── */
   const [live, setLive] = useState<Pick<OrderSettings, "delivery" | "pickup"> | null>(null);
@@ -80,11 +91,18 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
   const [pay, setPay] = useState<PaymentMethod | null>(null);
   const [tip, setTip] = useState(0);
   const [note, setNote] = useState("");
-  const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
   const [fail, setFail] = useState<OrderErrorCode | null>(null);
   const [demoPay, setDemoPay] = useState(false);
   const [restored, setRestored] = useState(false);
+
+  /* ── the till's steps ── */
+  const [step, setStep] = useState(0);
+  const [reached, setReached] = useState(0);
+  /** steps whose fields have been checked once: their mistakes are shown from then on */
+  const [tried, setTried] = useState<boolean[]>(() => FIELDS.map(() => false));
+  const [panel, setPanel] = useState(false);
+  const [flag, setFlag] = useState<{ field: Field; at: number } | null>(null);
 
   // what the guest typed last time (never the basket: the cart keeps that itself)
   useEffect(() => {
@@ -94,14 +112,14 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
       setAddr((a) => ({ street: s.street ?? a.street, city: s.city || a.city, note: s.addrNote ?? a.note, lat: typeof s.lat === "number" ? s.lat : null, lng: typeof s.lng === "number" ? s.lng : null }));
       setWho((w) => ({ name: s.name ?? w.name, phone: s.phone ?? w.phone, email: s.email ?? w.email }));
       if (s.pay) setPay(s.pay);
+      if (typeof s.note === "string") setNote(s.note);
     } catch {}
     setRestored(true);
   }, []);
+  const saved = useCallback((): Saved => ({ type, street: addr.street, city: addr.city, addrNote: addr.note, lat: addr.lat, lng: addr.lng, name: who.name, phone: who.phone, email: who.email, pay: pay ?? undefined, note: note || undefined }), [type, addr, who, pay, note]);
   useEffect(() => {
-    if (!restored) return;
-    const s: Saved = { type, street: addr.street, city: addr.city, addrNote: addr.note, lat: addr.lat, lng: addr.lng, name: who.name, phone: who.phone, email: who.email, pay: pay ?? undefined };
-    localStorage.setItem(STORE, JSON.stringify(s));
-  }, [restored, type, addr, who, pay]);
+    if (restored) localStorage.setItem(STORE, JSON.stringify(saved()));
+  }, [restored, saved]);
 
   /* ── numbers ── */
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
@@ -121,9 +139,10 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
     if (later && !win.slots.length) setLater(false);
   }, [win.asap, win.slots, later, when]);
   useEffect(() => {
-    if (!methods.length) return;
+    // after the saved choice is back: otherwise the first method would overwrite it
+    if (!restored || !methods.length) return;
     if (!pay || !methods.includes(pay)) setPay(methods[0]);
-  }, [methods, pay]);
+  }, [restored, methods, pay]);
   // the hour | minute boxes show exactly the times computeQuote() offers; the server checks the same list again
   const slotLine = type === "delivery" ? o.when.lineDelivery : o.when.linePickup;
   const slotOptions = useMemo<TimeOption[]>(() => win.slots.map((s) => ({ time: s.time, ok: true, note: fill(slotLine, { time: s.time }) })), [win.slots, slotLine]);
@@ -132,19 +151,71 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
     if (type === "delivery" && !settings.delivery.enabled && settings.pickup.enabled) setType("pickup");
     if (type === "pickup" && !settings.pickup.enabled && settings.delivery.enabled) setType("delivery");
   }, [type, settings.delivery.enabled, settings.pickup.enabled]);
+  // a pickup has no driver to tip
+  useEffect(() => {
+    if (type === "pickup" && tip) setTip(0);
+  }, [type, tip]);
 
-  const bad = {
+  const bad: Record<Field, boolean> = {
     street: type === "delivery" && addr.street.trim().length < 2,
     city: type === "delivery" && addr.city.trim().length < 2,
     pin: type === "delivery" && (!located || !quote.zone),
+    time: when !== "asap" && !win.slots.some((s) => s.time === when),
     name: who.name.trim().length < 2,
     phone: !phoneOk(who.phone),
     email: who.email.trim() !== "" && !emailOk(who.email),
+    payment: !pay || !methods.includes(pay),
   };
-  const show = (k: keyof typeof bad) => tried && bad[k];
+  const show = (k: Field) => tried[STEP_OF[k]] && bad[k];
   const hardStop = quote.problems.find((p) => HARD_STOPS.includes(p));
   const empty = quote.lines.length === 0;
   const amount = money(quote.total);
+  const payLabel = fill(pay === "online" ? o.cta.pay : o.cta.order, { amount });
+  const fieldLabel: Record<Field, string> = { street: o.address.street, city: o.address.city, pin: o.checkout.field.pin, time: o.checkout.field.time, name: d.common.form.name, phone: d.common.form.phone, email: d.common.form.email, payment: o.checkout.field.payment };
+
+  /* ── moving between steps ── */
+  const goTo = useCallback((i: number, scroll = true) => {
+    setStep(i);
+    setReached((r) => Math.max(r, i));
+    // the new step starts at the top of the till (not when a field is about to be pointed at)
+    if (scroll) requestAnimationFrame(() => document.getElementById("kasa")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, []);
+
+  // a field that is empty or wrong: once its step is on screen, bring it to the middle, put the cursor in it, and let the mascot say so
+  useEffect(() => {
+    if (!flag) return;
+    let tries = 0;
+    let id = 0;
+    const find = () => {
+      const el = document.querySelector<HTMLElement>(`#kasa [data-field="${flag.field}"]`);
+      if (!el) {
+        if (tries++ < 15) id = window.setTimeout(find, 60);
+        return;
+      }
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const target = el.matches("input, textarea, [tabindex]") ? el : el.querySelector<HTMLElement>("input, textarea, button");
+      target?.focus({ preventScroll: true });
+      id = window.setTimeout(() => mascot.forgot(fieldLabel[flag.field], el), 420);
+    };
+    find();
+    return () => clearTimeout(id);
+    // `fieldLabel` and `mascot` are read when the flag is raised; the flag alone starts this
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flag]);
+
+  const point = (field: Field) => {
+    const s = STEP_OF[field];
+    setTried((t) => t.map((v, i) => v || i <= s));
+    setPanel(false);
+    if (s !== step) goTo(s, false);
+    setFlag({ field, at: Date.now() });
+  };
+
+  const next = () => {
+    const missing = FIELDS[step].find((f) => bad[f]);
+    if (missing) return point(missing);
+    goTo(Math.min(step + 1, LAST));
+  };
 
   /* ── sending ── */
   const send = async () => {
@@ -162,7 +233,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
           when,
           customer: { name: who.name.trim(), phone: who.phone.trim(), email: who.email.trim() || undefined },
           payment: pay,
-          tip: type === "delivery" ? tip : 0,
+          tip: quote.tip,
           note: note.trim() || undefined,
           locale,
         }),
@@ -172,12 +243,12 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
         const code = orderErrorCodes.find((c) => c === json.code) ?? "server";
         setFail(code);
         setDemoPay(false);
-        toast(o.errors[code], { tone: "bad" });
         return;
       }
       leaving = true;
-      // the dock and the header lead back to this order from now on
+      // the dock and the header lead back to this order from now on; the note belonged to this order only
       rememberOrder({ token: json.token, code: json.code ?? "", type });
+      localStorage.setItem(STORE, JSON.stringify({ ...saved(), note: undefined }));
       cart.clear();
       if (json.payUrl) {
         toast(o.pay.redirect, { tone: "info", icon: "card" });
@@ -186,47 +257,43 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
     } catch {
       setFail("server");
       setDemoPay(false);
-      toast(o.errors.server, { tone: "bad" });
     } finally {
-      // on success the button stays busy until the tracking page takes over
+      // on success the button stays busy until the tracking or payment page takes over
       if (!leaving) setSending(false);
     }
   };
 
+  /** The pay button (the till's last step, or the unfolded basket): anything missing is pointed at first. */
   const submit = () => {
     if (sending) return;
-    setTried(true);
     setFail(null);
-    if (Object.values(bad).some(Boolean)) {
-      toast(o.cta.fix, { tone: "bad" });
-      requestAnimationFrame(() => {
-        const el = document.querySelector<HTMLElement>('#kasa [aria-invalid="true"], #kasa [data-invalid="true"]');
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        el?.focus({ preventScroll: true });
-      });
-      return;
-    }
+    const missing = FIELDS.flat().find((f) => bad[f]);
+    if (missing) return point(missing);
     const stop = quote.problems[0];
     if (stop) {
       setFail(stop);
-      toast(o.errors[stop], { tone: "bad" });
+      const at: Field | null = stop === "no_location" || stop === "out_of_zone" ? "pin" : stop === "bad_time" ? "time" : stop === "bad_payment" ? "payment" : null;
+      if (at) point(at);
       return;
     }
-    if (pay === "online" && online === "demo") return setDemoPay(true);
+    if (pay === "online" && online === "demo") {
+      setPanel(false);
+      return setDemoPay(true);
+    }
     void send();
   };
 
-  /* ── the phone's basket bar steps aside while the order button is on screen ── */
-  const cta = useRef<HTMLDivElement>(null);
-  const [ctaSeen, setCtaSeen] = useState(false);
+  /* ── where the till is: the phone's basket button steps aside while the till's own bar is on screen ── */
+  const till = useRef<HTMLDivElement>(null);
+  const [tillSeen, setTillSeen] = useState(false);
   useEffect(() => {
-    const el = cta.current;
+    const el = till.current;
     if (!el) return;
-    // on screen, or already scrolled past (no basket bar over the footer)
+    // on screen, or already scrolled past (no basket button over the footer)
     let raf = 0;
     const check = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setCtaSeen(el.getBoundingClientRect().top < window.innerHeight - 4));
+      raf = requestAnimationFrame(() => setTillSeen(el.getBoundingClientRect().top < window.innerHeight - 96));
     };
     check();
     window.addEventListener("scroll", check, { passive: true });
@@ -240,10 +307,16 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
   // the basket sheet closes first (it locks the page's scroll while it is open)
   const toCheckout = useCallback(() => setTimeout(() => document.getElementById("kasa")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60), []);
   const toMenu = useCallback(() => setTimeout(() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60), []);
+  const closePanel = useCallback(() => setPanel(false), []);
+  const editBasket = () => (window.matchMedia("(min-width: 1024px)").matches ? basket.show() : setPanel(true));
 
   /* ── the basket sheet of the site shows this page's own numbers: the same lines, the whole bill ── */
   const view = useMemo(() => cartView(quote, items, locale), [quote, items, locale]);
   useLocalCart(useMemo(() => ({ view, quote, type, located, locked: paused, toCheckout, toMenu }), [view, quote, type, located, paused, toCheckout, toMenu]));
+  // the last piece left the basket while it was unfolded
+  useEffect(() => {
+    if (panel && cart.ready && cart.count === 0) setPanel(false);
+  }, [panel, cart.ready, cart.count]);
 
   /* ── today's state, in words ── */
   const dayWord = (date: string) => {
@@ -256,9 +329,261 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
       <Icon name="phone" size={18} /> {fill(o.state.call, { phone: prettyPhone(settings.contact.phone) })}
     </a>
   );
+  const consent = (
+    <Rich
+      text={o.consent}
+      parts={{
+        terms: (
+          <Link href={href("/regulamin")} className="font-semibold underline underline-offset-2">
+            {d.common.form.terms}
+          </Link>
+        ),
+        privacy: (
+          <Link href={href("/prywatnosc")} className="font-semibold underline underline-offset-2">
+            {d.common.form.privacy}
+          </Link>
+        ),
+      }}
+    />
+  );
+  const stopCard = hardStop ? (
+    <div data-theme="paper" className="flex flex-col gap-3 rounded-[var(--r-xl)] bg-bg p-4 text-fg" role="status">
+      <p className="text-lg font-semibold">{o.errors[hardStop]}</p>
+      <div>{call}</div>
+    </div>
+  ) : null;
+  const typeSwitch = (className: string) => (
+    <Segmented
+      className={`max-sm:flex max-sm:w-full max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:shrink max-sm:[&>button]:px-3 ${className}`}
+      value={type}
+      onChange={setType}
+      options={[
+        { value: "delivery", label: <TypeLabel icon="scooter" text={o.type.delivery} />, disabled: !settings.delivery.enabled },
+        { value: "pickup", label: <TypeLabel icon="bag" text={o.type.pickup} />, disabled: !settings.pickup.enabled },
+      ]}
+    />
+  );
+  const stepLabels = [type === "delivery" ? o.checkout.steps.delivery : o.checkout.steps.pickup, o.checkout.steps.details, o.checkout.steps.pay];
+
+  /* ── the three steps ── */
+  const whereStep = (
+    <>
+      <Block title={type === "delivery" ? o.address.title : o.address.pickupTitle} first>
+        {settings.delivery.enabled && settings.pickup.enabled && typeSwitch("mb-5")}
+        <AnimatePresence mode="popLayout" initial={false}>
+          {type === "delivery" ? (
+            <motion.div key="delivery" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }}>
+              <AddressBlock value={addr} onChange={setAddr} settings={settings} quote={quote} errors={{ street: show("street"), city: show("city"), pin: show("pin") }} onPickup={settings.pickup.enabled ? () => setType("pickup") : undefined} />
+            </motion.div>
+          ) : (
+            <motion.div key="pickup" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }} className="card flex flex-wrap items-center justify-between gap-4 p-5">
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+                  <Icon name="bag" size={24} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-lg font-bold leading-tight">
+                    {settings.name}, {settings.contact.street}
+                  </p>
+                  <p className="text-muted">
+                    {settings.contact.postal} {settings.contact.city} · {o.address.pickupText}
+                  </p>
+                </div>
+              </div>
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${settings.contact.lat},${settings.contact.lng}`} target="_blank" rel="noreferrer" className="btn btn-soft btn-sm">
+                <Icon name="navigation" size={16} /> {o.address.directions}
+              </a>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Block>
+
+      <Block title={o.when.title}>
+        <div data-field="time" tabIndex={-1} className="outline-none">
+          {win.asap || win.slots.length ? (
+            <>
+              {/* on a narrow phone the two answers share the row and may take two lines: nothing is cut off, nothing scrolls sideways */}
+              <Segmented
+                className="[&>button]:min-w-0 [&>button]:shrink max-[389px]:[&>button]:px-3.5"
+                value={later || !win.asap ? "later" : "asap"}
+                onChange={(v) => setLater(v === "later")}
+                options={[
+                  { value: "asap", label: <span className="whitespace-normal text-balance text-center leading-tight">{o.when.asap}</span>, disabled: !win.asap },
+                  { value: "later", label: <span className="whitespace-normal text-balance text-center leading-tight">{o.when.later}</span>, disabled: !win.slots.length },
+                ]}
+              />
+              <AnimatePresence mode="popLayout" initial={false}>
+                {later || !win.asap ? (
+                  <motion.div key="slots" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4">
+                    <p className="mb-3 font-semibold text-muted">
+                      {o.when.pick} · {o.when.today}
+                    </p>
+                    <TimeBoxes align="start" className="[--tb-surface:var(--bg)]" options={slotOptions} value={when === "asap" ? null : when} onChange={(time) => time && setWhen(time)} labels={d.time} label={o.when.pick} />
+                  </motion.div>
+                ) : (
+                  <motion.p key="asap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex items-center gap-2 text-lg">
+                    <Icon name="clock" size={20} className="text-accent" />
+                    <span>
+                      {o.when.asap} — <b className="tnum">{fill(o.when.asapHint, { min: typicalLead })}</b>
+                    </span>
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </>
+          ) : (
+            <p className="rounded-[var(--r-md)] bg-fg/6 px-4 py-3 font-semibold">{win.reason === "too_late" ? o.when.none : o.state.closed}</p>
+          )}
+        </div>
+      </Block>
+    </>
+  );
+
+  const whoStep = (
+    <>
+      <Block title={o.contact.title} first>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="field">
+            <span>{d.common.form.name}</span>
+            <input className={`input ${show("name") ? BAD : ""}`} data-field="name" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} placeholder={o.contact.namePh} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" maxLength={60} aria-invalid={show("name") || undefined} />
+            {show("name") && <small className="text-sm font-semibold text-bad">{o.contact.nameShort}</small>}
+          </label>
+          <label className="field">
+            <span>{d.common.form.phone}</span>
+            <input className={`input ${show("phone") ? BAD : ""}`} data-field="phone" value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} type="tel" inputMode="tel" autoComplete="tel" placeholder="600 700 800" enterKeyHint="next" maxLength={24} aria-invalid={show("phone") || undefined} />
+            {show("phone") ? <small className="text-sm font-semibold text-bad">{d.common.form.badPhone}</small> : <small className="text-sm text-muted">{o.contact.phoneHint}</small>}
+          </label>
+          <label className="field sm:col-span-2">
+            <span>
+              {d.common.form.email} · {d.common.form.optional}
+            </span>
+            <input className={`input ${show("email") ? BAD : ""}`} data-field="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="ty@example.com" enterKeyHint="next" maxLength={120} aria-invalid={show("email") || undefined} />
+            {show("email") ? <small className="text-sm font-semibold text-bad">{d.common.form.badEmail}</small> : <small className="text-sm text-muted">{o.contact.emailHint}</small>}
+          </label>
+        </div>
+      </Block>
+      <Block title={o.note.label}>
+        <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={o.note.ph} maxLength={400} rows={2} aria-label={o.note.label} />
+      </Block>
+    </>
+  );
+
+  const payStep = (
+    <>
+      <Block title={o.pay.title} first>
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label={o.pay.title} data-field="payment" tabIndex={-1}>
+          {methods.map((m) => {
+            const on = pay === m;
+            const title = m === "cash" ? o.pay.cash : m === "card_on_delivery" ? o.pay.card : o.pay.online;
+            const hint = m === "cash" ? (type === "delivery" ? o.pay.cashDelivery : o.pay.cashPickup) : m === "card_on_delivery" ? (type === "delivery" ? o.pay.cardDelivery : o.pay.cardPickup) : o.pay.onlineHint;
+            return (
+              <button key={m} type="button" role="radio" aria-checked={on} onClick={() => setPay(m)} className={`relative flex min-h-[4.25rem] items-center gap-3.5 rounded-[var(--r-md)] px-4 py-3 text-left transition-colors ${on ? "text-on-accent" : "bg-card shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>
+                {on && <motion.span layoutId="pay" className="absolute inset-0 rounded-[var(--r-md)] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                <span className={`relative grid size-11 shrink-0 place-items-center rounded-full ${on ? "bg-on-accent/15" : "bg-fg/7"}`}>
+                  <Icon name={paymentIcon[m]} size={21} />
+                </span>
+                <span className="relative min-w-0 flex-1">
+                  <span className="block text-[1.05rem] font-bold leading-tight">{title}</span>
+                  <span className={`block text-sm ${on ? "opacity-85" : "text-muted"}`}>{hint}</span>
+                  {m === "online" && online === "demo" && <span className={`mt-0.5 block text-sm font-semibold ${on ? "" : "text-accent"}`}>{o.pay.onlineDemo}</span>}
+                </span>
+                <span className={`relative grid size-6 shrink-0 place-items-center rounded-full ${on ? "bg-on-accent text-accent" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Block>
+
+      {/* one more question before the bill, the way a till asks it */}
+      {!paused && !empty && view.suggestions.length > 0 && (
+        <Block title={o.suggest.title}>
+          <Suggestions items={view.suggestions} compact title={false} />
+        </Block>
+      )}
+
+      {/* the bill */}
+      <Block
+        title={o.summary.title}
+        action={
+          !empty && (
+            <button type="button" onClick={editBasket} className="btn btn-soft btn-sm !min-h-11">
+              <Icon name="edit" size={15} /> {o.summary.edit}
+            </button>
+          )
+        }
+      >
+        {empty && quote.gone.length === 0 ? (
+          <div className="flex items-center gap-4 rounded-[var(--r-md)] bg-fg/6 p-4">
+            <div className="w-20 shrink-0">
+              <Mark mood="shy" />
+            </div>
+            <div className="min-w-0">
+              <p className="display t-4">{o.basket.emptyTitle}</p>
+              <p className="text-muted">{o.basket.emptyText}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            {(win.asap || win.slots.length > 0) && (
+              <p className="mb-4 flex items-center gap-2.5 font-semibold" data-order-when>
+                <Icon name={type === "delivery" ? "scooter" : "bag"} size={19} className="shrink-0 text-accent" />
+                <span className="tnum min-w-0">{when === "asap" ? `${o.when.asap} — ${fill(o.when.asapHint, { min: typicalLead })}` : fill(slotLine, { time: when })}</span>
+              </p>
+            )}
+            <ul className="mb-4">
+              {view.lines.map((l) => (
+                <li key={l.key} className="flex items-baseline gap-2.5 py-1">
+                  <span className="tnum shrink-0 font-bold">{l.qty}×</span>
+                  <span className="min-w-0 flex-1">
+                    {l.name}
+                    {l.label && <span className="text-muted"> · {l.label}</span>}
+                  </span>
+                  <span className="tnum shrink-0 text-muted">{money(l.unitPrice * l.qty)}</span>
+                </li>
+              ))}
+            </ul>
+            {quote.gone.length > 0 && (
+              <p className="mb-4 flex items-start gap-2 rounded-[var(--r-md)] bg-bad/12 px-3.5 py-2.5 text-sm font-semibold text-bad">
+                <Icon name="alert" size={17} className="mt-0.5 shrink-0" /> {o.errors[quote.gone[0].reason]}
+              </p>
+            )}
+            <Totals quote={quote} type={type} located={located} />
+          </>
+        )}
+      </Block>
+
+      {/* the driver's tip: quiet, right before the button that pays */}
+      {type === "delivery" && !empty && !hardStop && (
+        <div className="border-t border-line pt-6">
+          <p className="text-lg font-bold leading-tight">{o.tip.title}</p>
+          <p className="mt-0.5 text-muted">{o.tip.hint}</p>
+          <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label={o.tip.title}>
+            {TIP_CHOICES.map((v) => {
+              const on = tip === v;
+              return (
+                <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setTip(v)} className={`tnum relative min-h-12 rounded-[var(--r-md)] px-1 font-semibold leading-tight transition-colors ${on ? "text-on-accent" : "bg-fg/7 hover:bg-fg/12"}`}>
+                  {on && <motion.span layoutId="tip" className="absolute inset-0 rounded-[var(--r-md)] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <span className="relative">{v ? money(v) : o.tip.none}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <AnimatePresence initial={false}>
+        {fail && !hardStop && (
+          <motion.p key={fail} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-6 flex items-start gap-2.5 rounded-[var(--r-md)] bg-bad/12 px-4 py-3 font-semibold text-bad" role="alert">
+            <Icon name="alert" size={19} className="mt-0.5 shrink-0" /> {o.errors[fail]}
+          </motion.p>
+        )}
+      </AnimatePresence>
+      {hardStop && <div className="mt-6">{stopCard}</div>}
+      {!hardStop && !(empty && quote.gone.length === 0) && <p className="mt-5 text-center text-sm text-muted">{consent}</p>}
+    </>
+  );
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* ───────────── what, where to ───────────── */}
       <section data-theme="wine" className="section page-top !pb-10 lg:!pb-14">
         <div className="wrap">
@@ -275,15 +600,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
           <p className="lead mt-4 max-w-xl opacity-90">{type === "delivery" ? o.hero.lead : o.hero.leadPickup}</p>
 
           {/* on a phone the two answers share the full width; a long one may take two lines, nothing is cut off */}
-          <Segmented
-            className="mt-7 max-sm:flex max-sm:w-full max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:shrink max-sm:[&>button]:px-3"
-            value={type}
-            onChange={setType}
-            options={[
-              { value: "delivery", label: <TypeLabel icon="scooter" text={o.type.delivery} />, disabled: !settings.delivery.enabled },
-              { value: "pickup", label: <TypeLabel icon="bag" text={o.type.pickup} />, disabled: !settings.pickup.enabled },
-            ]}
-          />
+          {typeSwitch("mt-7")}
 
           <div className="mt-5 flex flex-wrap items-center gap-2" role="status">
             {paused ? (
@@ -327,303 +644,91 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
         </div>
       </section>
 
-      {/* ───────────── menu + checkout (+ the basket column on wide screens) ───────────── */}
+      {/* ───────────── the menu (+ the basket column on wide screens), then the till ───────────── */}
       <section data-theme="paper" className="section !py-0">
-        <div className="wrap lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-12 xl:gap-16">
-          <div className="min-w-0">
-            <div id="menu" className="scroll-mt-[var(--header-h)]">
+        <div className="wrap">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-12 xl:gap-16">
+            <div id="menu" className="min-w-0 scroll-mt-[var(--header-h)]">
               <h2 className="display t-2 pb-4 pt-10">{o.menu.title}</h2>
               <MenuList groups={groups} locked={paused} />
             </div>
 
-            <div id="kasa" data-theme="cream" className="-mx-[var(--pad)] mt-14 scroll-mt-[var(--header-h)] bg-bg px-[var(--pad)] pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] pt-4 text-fg lg:mx-0 lg:mb-16 lg:rounded-[var(--r-xl)] lg:px-10 lg:pb-10">
-              {/* where */}
-              <Step title={type === "delivery" ? o.address.title : o.address.pickupTitle}>
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {type === "delivery" ? (
-                    <motion.div key="delivery" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }}>
-                      <AddressBlock value={addr} onChange={setAddr} settings={settings} quote={quote} errors={{ street: show("street"), city: show("city"), pin: show("pin") }} onPickup={settings.pickup.enabled ? () => setType("pickup") : undefined} />
-                    </motion.div>
-                  ) : (
-                    <motion.div key="pickup" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }} className="card flex flex-wrap items-center justify-between gap-4 p-5">
-                      <div className="flex min-w-0 items-center gap-4">
-                        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
-                          <Icon name="bag" size={24} />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-lg font-bold leading-tight">
-                            {settings.name}, {settings.contact.street}
-                          </p>
-                          <p className="text-muted">
-                            {settings.contact.postal} {settings.contact.city} · {o.address.pickupText}
-                          </p>
-                        </div>
-                      </div>
-                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${settings.contact.lat},${settings.contact.lng}`} target="_blank" rel="noreferrer" className="btn btn-soft btn-sm">
-                        <Icon name="navigation" size={16} /> {o.address.directions}
-                      </a>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </Step>
-
-              {/* when */}
-              <Step title={o.when.title}>
-                {win.asap || win.slots.length ? (
-                  <>
-                    {/* on a narrow phone the two answers share the row and may take two lines: nothing is cut off, nothing scrolls sideways */}
-                    <Segmented
-                      className="[&>button]:min-w-0 [&>button]:shrink max-[389px]:[&>button]:px-3.5"
-                      value={later || !win.asap ? "later" : "asap"}
-                      onChange={(v) => setLater(v === "later")}
-                      options={[
-                        { value: "asap", label: <span className="whitespace-normal text-balance text-center leading-tight">{o.when.asap}</span>, disabled: !win.asap },
-                        { value: "later", label: <span className="whitespace-normal text-balance text-center leading-tight">{o.when.later}</span>, disabled: !win.slots.length },
-                      ]}
-                    />
-                    <AnimatePresence mode="popLayout" initial={false}>
-                      {later || !win.asap ? (
-                        <motion.div key="slots" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4">
-                          <p className="mb-3 font-semibold text-muted">
-                            {o.when.pick} · {o.when.today}
-                          </p>
-                          <TimeBoxes align="start" className="[--tb-surface:var(--bg)]" options={slotOptions} value={when === "asap" ? null : when} onChange={(time) => time && setWhen(time)} labels={d.time} label={o.when.pick} />
-                        </motion.div>
-                      ) : (
-                        <motion.p key="asap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex items-center gap-2 text-lg">
-                          <Icon name="clock" size={20} className="text-accent" />
-                          <span>
-                            {o.when.asap} — <b className="tnum">{fill(o.when.asapHint, { min: typicalLead })}</b>
-                          </span>
-                        </motion.p>
-                      )}
-                    </AnimatePresence>
-                  </>
-                ) : (
-                  <p className="rounded-2xl bg-fg/6 px-4 py-3 font-semibold">{win.reason === "too_late" ? o.when.none : o.state.closed}</p>
-                )}
-              </Step>
-
-              {/* who */}
-              <Step title={o.contact.title}>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="field">
-                    <span>{d.common.form.name}</span>
-                    <input className={`input ${show("name") ? BAD : ""}`} value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} placeholder={o.contact.namePh} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" maxLength={60} aria-invalid={show("name") || undefined} />
-                    {show("name") && <small className="text-sm font-semibold text-bad">{o.contact.nameShort}</small>}
-                  </label>
-                  <label className="field">
-                    <span>{d.common.form.phone}</span>
-                    <input className={`input ${show("phone") ? BAD : ""}`} value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} type="tel" inputMode="tel" autoComplete="tel" placeholder="600 700 800" enterKeyHint="next" maxLength={24} aria-invalid={show("phone") || undefined} />
-                    {show("phone") ? <small className="text-sm font-semibold text-bad">{d.common.form.badPhone}</small> : <small className="text-sm text-muted">{o.contact.phoneHint}</small>}
-                  </label>
-                  <label className="field sm:col-span-2">
-                    <span>
-                      {d.common.form.email} · {d.common.form.optional}
-                    </span>
-                    <input className={`input ${show("email") ? BAD : ""}`} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="ty@example.com" enterKeyHint="next" maxLength={120} aria-invalid={show("email") || undefined} />
-                    {show("email") ? <small className="text-sm font-semibold text-bad">{d.common.form.badEmail}</small> : <small className="text-sm text-muted">{o.contact.emailHint}</small>}
-                  </label>
-                </div>
-              </Step>
-
-              {/* how to pay */}
-              <Step title={o.pay.title}>
-                <div className="flex flex-col gap-2" role="radiogroup" aria-label={o.pay.title}>
-                  {methods.map((m) => {
-                    const on = pay === m;
-                    const title = m === "cash" ? o.pay.cash : m === "card_on_delivery" ? o.pay.card : o.pay.online;
-                    const hint = m === "cash" ? (type === "delivery" ? o.pay.cashDelivery : o.pay.cashPickup) : m === "card_on_delivery" ? (type === "delivery" ? o.pay.cardDelivery : o.pay.cardPickup) : o.pay.onlineHint;
-                    return (
-                      <button key={m} type="button" role="radio" aria-checked={on} onClick={() => setPay(m)} className={`relative flex min-h-[4.25rem] items-center gap-3.5 rounded-[var(--r-md)] px-4 py-3 text-left transition-colors ${on ? "text-on-accent" : "bg-card shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>
-                        {on && <motion.span layoutId="pay" className="absolute inset-0 rounded-[var(--r-md)] bg-accent" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-                        <span className={`relative grid size-11 shrink-0 place-items-center rounded-full ${on ? "bg-on-accent/15" : "bg-fg/7"}`}>
-                          <Icon name={paymentIcon[m]} size={21} />
-                        </span>
-                        <span className="relative min-w-0 flex-1">
-                          <span className="block text-[1.05rem] font-bold leading-tight">{title}</span>
-                          <span className={`block text-sm ${on ? "opacity-85" : "text-muted"}`}>{hint}</span>
-                          {m === "online" && online === "demo" && <span className={`mt-0.5 block text-sm font-semibold ${on ? "" : "text-accent"}`}>{o.pay.onlineDemo}</span>}
-                        </span>
-                        <span className={`relative grid size-6 shrink-0 place-items-center rounded-full ${on ? "bg-on-accent text-accent" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </Step>
-
-              {/* tip */}
-              {type === "delivery" && (
-                <Step title={o.tip.title} hint={o.tip.hint}>
-                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={o.tip.title}>
-                    {TIPS.map((v) => {
-                      const on = tip === v;
-                      return (
-                        <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setTip(v)} className={`tnum relative min-h-12 rounded-full px-5 font-semibold transition-colors ${on ? "text-on-accent" : "bg-fg/7"}`}>
-                          {on && <motion.span layoutId="tip" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                          <span className="relative">{v ? money(v) : o.tip.none}</span>
-                        </button>
-                      );
-                    })}
+            {/* wide screens: the basket rides along on the right while the menu scrolls */}
+            <aside className="hidden lg:block" aria-label={o.basket.title}>
+              <div className="sticky top-[calc(var(--header-h)+1.5rem)] my-10">
+                <div className="card flex max-h-[calc(100dvh-var(--header-h)-3rem)] flex-col p-6">
+                  <h2 className="display t-3">{o.basket.title}</h2>
+                  <div className="no-scrollbar -mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1" data-lenis-prevent>
+                    <BasketContent column />
                   </div>
-                </Step>
-              )}
-
-              {/* note */}
-              <Step title={o.note.label}>
-                <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={o.note.ph} maxLength={400} rows={2} aria-label={o.note.label} />
-              </Step>
-
-              {/* one more question before the bill, the way a till asks it */}
-              {!paused && !empty && view.suggestions.length > 0 && (
-                <Step title={o.suggest.title}>
-                  <Suggestions items={view.suggestions} compact title={false} />
-                </Step>
-              )}
-
-              {/* the bill and the button */}
-              <div className="border-t border-line pt-7">
-                <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
-                  <h3 className="display t-3">{o.summary.title}</h3>
-                  {!empty && (
-                    <button type="button" onClick={basket.show} className="btn btn-soft btn-sm !min-h-11">
-                      <Icon name="edit" size={15} /> {o.summary.edit}
+                  {!empty && !tillSeen && (
+                    <button type="button" onClick={toCheckout} className="btn btn-block mt-5">
+                      {o.basket.toCheckout} <Icon name="arrow" size={18} />
                     </button>
                   )}
                 </div>
-                {empty && quote.gone.length === 0 ? (
-                  <div className="flex items-center gap-4 rounded-[var(--r-md)] bg-fg/6 p-4">
-                    <div className="w-20 shrink-0">
-                      <Mark mood="shy" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="display t-4">{o.basket.emptyTitle}</p>
-                      <p className="text-muted">{o.basket.emptyText}</p>
-                      <button type="button" onClick={toMenu} className="btn btn-sm mt-3">
-                        {d.common.cta.menu}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <ul className="mb-4 lg:hidden">
-                      {view.lines.map((l) => (
-                        <li key={l.key} className="flex items-baseline gap-2.5 py-1">
-                          <span className="tnum shrink-0 font-bold">{l.qty}×</span>
-                          <span className="min-w-0 flex-1">
-                            {l.name}
-                            {l.label && <span className="text-muted"> · {l.label}</span>}
-                          </span>
-                          <span className="tnum shrink-0 text-muted">{money(l.unitPrice * l.qty)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    {quote.gone.length > 0 && (
-                      <p className="mb-4 flex items-start gap-2 rounded-2xl bg-bad/12 px-3.5 py-2.5 text-sm font-semibold text-bad lg:hidden">
-                        <Icon name="alert" size={17} className="mt-0.5 shrink-0" /> {o.errors[quote.gone[0].reason]}
-                      </p>
-                    )}
-                    {(win.asap || win.slots.length > 0) && (
-                      <p className="mb-4 flex items-center gap-2.5 font-semibold" data-order-when>
-                        <Icon name="clock" size={19} className="shrink-0 text-accent" />
-                        <span className="tnum min-w-0">{when === "asap" ? `${o.when.asap} — ${fill(o.when.asapHint, { min: typicalLead })}` : fill(slotLine, { time: when })}</span>
-                      </p>
-                    )}
-                    <Totals quote={quote} type={type} located={located} />
-                  </>
-                )}
-
-                <div ref={cta} className="mt-6">
-                  <AnimatePresence initial={false}>
-                    {fail && !hardStop && (
-                      <motion.p key={fail} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-3 flex items-start gap-2.5 rounded-2xl bg-bad/12 px-4 py-3 font-semibold text-bad" role="alert">
-                        <Icon name="alert" size={19} className="mt-0.5 shrink-0" /> {o.errors[fail]}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-                  {hardStop ? (
-                    <div className="flex flex-col gap-3 rounded-[var(--r-md)] bg-fg/6 p-4" role="status">
-                      <p className="text-lg font-semibold">{o.errors[hardStop]}</p>
-                      <div>{call}</div>
-                    </div>
-                  ) : (
-                    !(empty && quote.gone.length === 0) && (
-                      <>
-                        <button type="button" onClick={submit} disabled={sending} className="btn btn-lg btn-block !min-h-[4.25rem] !text-[1.15rem]">
-                          {sending ? (
-                            <>
-                              <Dots /> <span className="sr-only">{o.cta.sending}</span>
-                            </>
-                          ) : (
-                            fill(pay === "online" ? o.cta.pay : o.cta.order, { amount })
-                          )}
-                        </button>
-                        <p className="mt-3 text-center text-sm text-muted">
-                          <Rich
-                            text={o.consent}
-                            parts={{
-                              terms: (
-                                <Link href={href("/regulamin")} className="font-semibold underline underline-offset-2">
-                                  {d.common.form.terms}
-                                </Link>
-                              ),
-                              privacy: (
-                                <Link href={href("/prywatnosc")} className="font-semibold underline underline-offset-2">
-                                  {d.common.form.privacy}
-                                </Link>
-                              ),
-                            }}
-                          />
-                        </p>
-                      </>
-                    )
-                  )}
-                </div>
               </div>
-            </div>
+            </aside>
           </div>
 
-          {/* wide screens: the basket rides along on the right */}
-          <aside className="hidden lg:block" aria-label={o.basket.title}>
-            <div className="sticky top-[calc(var(--header-h)+1.5rem)] my-10">
-              <div className="card flex max-h-[calc(100dvh-var(--header-h)-3rem)] flex-col p-6">
-                <h2 className="display t-3">{o.basket.title}</h2>
-                <div className="no-scrollbar -mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1" data-lenis-prevent>
-                  <BasketContent column />
-                </div>
-                {!empty && !ctaSeen && (
-                  <button type="button" onClick={toCheckout} className="btn btn-block mt-5">
-                    {o.basket.toCheckout} <Icon name="arrow" size={18} />
-                  </button>
-                )}
-              </div>
-            </div>
-          </aside>
+          {/* the till: three steps, one on screen at a time */}
+          <div id="kasa" ref={till} data-theme="cream" className="-mx-[var(--pad)] mt-14 scroll-mt-[var(--header-h)] overflow-clip bg-bg px-[var(--pad)] pt-8 text-fg lg:mx-auto lg:mb-16 lg:max-w-3xl lg:rounded-[var(--r-xl)] lg:px-10 lg:pt-10">
+            <StepRail labels={stepLabels} current={step} reached={reached} onPick={(i) => goTo(i)} />
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
+                {step === 0 ? whereStep : step === 1 ? whoStep : payStep}
+              </motion.div>
+            </AnimatePresence>
+            <StepBar back={step > 0 ? () => goTo(step - 1) : undefined}>
+              {step < LAST ? (
+                <button type="button" onClick={next} className="btn btn-lg btn-block">
+                  {o.checkout.next} <Icon name="arrow" size={20} />
+                </button>
+              ) : hardStop ? (
+                <a href={telHref(settings.contact.phone)} className="btn btn-lg btn-ink btn-block">
+                  <Icon name="phone" size={20} /> {fill(o.state.call, { phone: prettyPhone(settings.contact.phone) })}
+                </a>
+              ) : empty && quote.gone.length === 0 ? (
+                <button type="button" onClick={toMenu} className="btn btn-lg btn-block">
+                  {d.common.cta.menu}
+                </button>
+              ) : (
+                <button type="button" onClick={submit} disabled={sending} className="btn btn-lg btn-block !text-[1.15rem]">
+                  {sending ? (
+                    <>
+                      <Dots /> <span className="sr-only">{o.cta.sending}</span>
+                    </>
+                  ) : (
+                    payLabel
+                  )}
+                </button>
+              )}
+            </StepBar>
+          </div>
         </div>
       </section>
 
-      {/* phones: the basket bar */}
-      <AnimatePresence>
-        {cart.ready && cart.count > 0 && !ctaSeen && !basket.open && (
-          <motion.div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] z-40 lg:hidden" initial={{ y: 110, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 110, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}>
-            <button type="button" data-theme="ink" onClick={basket.show} className="flex min-h-16 w-full items-center gap-3 rounded-[1.6rem] bg-bg pl-3 pr-5 text-left text-fg shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55)] active:scale-[0.985]">
-              <span className="tnum grid size-11 shrink-0 place-items-center rounded-full bg-accent text-lg font-bold text-on-accent">
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span key={cart.count} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}>
-                    {cart.count}
-                  </motion.span>
-                </AnimatePresence>
-              </span>
-              <span className="flex-1 text-[1.05rem] font-bold">{o.basket.bar}</span>
-              <span className="tnum text-[1.05rem] font-bold">{amount}</span>
-              <Icon name="chevron" size={18} className="-rotate-90 opacity-70" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* phones: the basket button that unfolds into the order and its pay button */}
+      <BasketDock
+        shown={cart.ready && cart.count > 0 && !tillSeen && !basket.open}
+        open={panel}
+        onOpen={() => setPanel(true)}
+        onClose={closePanel}
+        count={cart.count}
+        view={view}
+        quote={quote}
+        type={type}
+        located={located}
+        payLabel={payLabel}
+        onPay={submit}
+        sending={sending}
+        notice={fail ? o.errors[fail] : null}
+        stop={stopCard}
+        footnote={consent}
+      />
 
       <DemoPaySheet open={demoPay} onClose={() => setDemoPay(false)} amount={amount} busy={sending} onPay={() => void send()} />
-    </>
+    </MotionConfig>
   );
 }
 
@@ -636,12 +741,15 @@ function TypeLabel({ icon, text }: { icon: "scooter" | "bag"; text: string }) {
   );
 }
 
-function Step({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+/** One question of a step; the first one's title is the step's headline. */
+function Block({ title, first = false, action, children }: { title: string; first?: boolean; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border-t border-line py-7 first:border-0">
-      <h3 className="display t-3">{title}</h3>
-      {hint && <p className="mt-1 text-muted">{hint}</p>}
-      <div className="mt-4">{children}</div>
+    <section className={first ? "pb-7 pt-6" : "border-t border-line py-7"}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className={`display ${first ? "t-2" : "t-3"}`}>{title}</h3>
+        {action}
+      </div>
+      <div className={first ? "mt-5" : "mt-4"}>{children}</div>
     </section>
   );
 }

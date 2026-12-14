@@ -18,7 +18,7 @@ export type MenuGroup = { id: string; name: string; note?: string; /** picture o
 const ease = [0.16, 1, 0.3, 1] as const;
 
 /** the widest word of a heading in em: the heading is sized so that this word fits beside the picture */
-const wordEm = (name: string) => Math.max(...name.split(/[ \n\t]+/).map((w) => lineEm(w, -0.025) * 1.04)).toFixed(3);
+const wordEm = (name: string) => Math.max(...name.split(/[ \n\t]+/).map((w) => lineEm(w, 0) * 1.04)).toFixed(3);
 /** lower-case, no diacritics, plain spaces: "Sałatka" matches "salatka", and a tied "z burratą" matches as typed */
 const plain = (s: string) =>
   s

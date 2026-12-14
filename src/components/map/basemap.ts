@@ -6,6 +6,11 @@
  * the restaurant the coarser; see README.md next to it). The browser reads it with HTTP range
  * requests and `protomaps-leaflet` paints it on canvas tiles, so no tile server is involved.
  *
+ * It is printed in the two inks of the logo on plaster (the palette is in map.css): the land, its
+ * water, houses, roads and names in navy, from a faint screen to full ink; the red stays off the
+ * basemap, for the pins, the car, the route and the rings drawn over it. Towns are named in the
+ * display face, everything else in the text face.
+ *
  * Browser only (it is imported by leaflet-map.tsx, which is loaded with ssr: false).
  */
 import L from "leaflet";
@@ -122,6 +127,7 @@ const COLOURS = [
   "green",
   "wood",
   "water",
+  "water-edge",
   "plaza",
   "building",
   "building-edge",
@@ -183,13 +189,19 @@ const grow =
     return stops[stops.length - 1][1];
   };
 
+const riverWidth = grow([[10, 1], [13, 2], [16, 5], [19, 14]]);
+const railWidth = grow([[11, 1], [13, 1.6], [15, 2.4], [17, 3], [19, 4]]);
+
 const URBAN = new Set(["residential", "commercial", "industrial", "retail", "railway", "school", "university", "college", "hospital", "kindergarten", "military"]);
 const GREEN = new Set(["park", "meadow", "grassland", "grass", "pitch", "playground", "allotments", "cemetery", "recreation_ground", "garden", "golf_course", "village_green", "scrub", "orchard", "vineyard", "zoo"]);
 const WOOD = new Set(["forest", "wood", "nature_reserve", "national_park", "protected_area"]);
 const PLAZA = new Set(["pedestrian", "platform", "pier"]);
 
-/** One class of road: who belongs to it and how wide it is. */
-type RoadClass = { test: (f: Feature) => boolean; width: (z: number) => number; fill: Colour; edge: Colour; from: number; edgeFrom: number };
+/**
+ * One class of road: who belongs to it, how wide it is and how heavy its edge. All roads are white:
+ * the hierarchy is read from the width and from the weight of the navy edge (`edgeK` widens it).
+ */
+type RoadClass = { test: (f: Feature) => boolean; width: (z: number) => number; fill: Colour; edge: Colour; from: number; edgeFrom: number; edgeK?: number };
 const isLink = (f: Feature) => f.props.is_link === true || detail(f).endsWith("_link");
 const ROADS: RoadClass[] = [
   // lowest first: a bigger road is painted over a smaller one where they meet
@@ -199,9 +211,9 @@ const ROADS: RoadClass[] = [
   { test: (f) => kind(f) === "major_road" && isLink(f), width: grow([[11, 0.5], [14, 1.6], [16, 4.5], [18, 11], [19, 18]]), fill: "road-mid", edge: "road-mid-edge", from: 11, edgeFrom: 13 },
   { test: (f) => kind(f) === "major_road" && !isLink(f) && detail(f) === "tertiary", width: grow([[10, 0.5], [12, 1.1], [14, 2.6], [16, 6.5], [18, 15], [19, 24]]), fill: "road", edge: "road-edge", from: 11, edgeFrom: 12 },
   { test: (f) => kind(f) === "major_road" && !isLink(f) && detail(f) === "secondary", width: grow([[10, 0.8], [12, 1.7], [14, 3.4], [16, 7.5], [18, 17], [19, 27]]), fill: "road-mid", edge: "road-mid-edge", from: 10, edgeFrom: 11 },
-  { test: (f) => kind(f) === "major_road" && !isLink(f) && detail(f) === "primary", width: grow([[10, 1.3], [12, 2.4], [14, 4.4], [16, 9], [18, 19], [19, 30]]), fill: "road-main", edge: "road-main-edge", from: 10, edgeFrom: 10 },
+  { test: (f) => kind(f) === "major_road" && !isLink(f) && detail(f) === "primary", width: grow([[10, 1.3], [12, 2.4], [14, 4.4], [16, 9], [18, 19], [19, 30]]), fill: "road-main", edge: "road-main-edge", from: 10, edgeFrom: 10, edgeK: 1.2 },
   { test: (f) => kind(f) === "highway" && isLink(f), width: grow([[10, 0.6], [14, 2], [16, 5], [18, 12], [19, 19]]), fill: "road-main", edge: "road-main-edge", from: 11, edgeFrom: 12 },
-  { test: (f) => (kind(f) === "highway" && !isLink(f)) || (kind(f) === "major_road" && !isLink(f) && detail(f) === "trunk"), width: grow([[10, 1.9], [12, 3.2], [14, 5.6], [16, 11], [18, 22], [19, 34]]), fill: "road-main", edge: "road-main-edge", from: 10, edgeFrom: 10 },
+  { test: (f) => (kind(f) === "highway" && !isLink(f)) || (kind(f) === "major_road" && !isLink(f) && detail(f) === "trunk"), width: grow([[10, 1.9], [12, 3.2], [14, 5.6], [16, 11], [18, 22], [19, 34]]), fill: "road-main", edge: "road-main-edge", from: 10, edgeFrom: 10, edgeK: 1.5 },
 ];
 
 export function paintRules(c: MapColours, lite: boolean): PaintRule[] {
@@ -212,31 +224,47 @@ export function paintRules(c: MapColours, lite: boolean): PaintRule[] {
     { dataLayer: "landuse", symbolizer: new PolygonSymbolizer({ fill: c.urban }), filter: (_z, f) => URBAN.has(kind(f)) },
     { dataLayer: "landuse", symbolizer: new PolygonSymbolizer({ fill: c.green }), filter: (_z, f) => GREEN.has(kind(f)) },
     { dataLayer: "landuse", symbolizer: new PolygonSymbolizer({ fill: c.wood }), filter: (_z, f) => WOOD.has(kind(f)) },
-    { dataLayer: "water", symbolizer: new PolygonSymbolizer({ fill: c.water }), filter: (_z, f) => f.geomType === GeomType.Polygon },
+    // water: a navy screen; lakes and the wide river get a deeper bank once they are big enough to have one
+    // (two rules, not one with a width by zoom: the library keeps stroking once a symbolizer has stroked)
+    { dataLayer: "water", maxzoom: 11, symbolizer: new PolygonSymbolizer({ fill: c.water }), filter: (_z, f) => f.geomType === GeomType.Polygon },
+    { dataLayer: "water", minzoom: 12, symbolizer: new PolygonSymbolizer({ fill: c.water, stroke: c["water-edge"], width: 0.9 }), filter: (_z, f) => f.geomType === GeomType.Polygon },
     {
+      // a river drawn as a line: a bank of deeper ink, the water inside it
       dataLayer: "water",
-      symbolizer: new LineSymbolizer({ color: c.water, width: grow([[10, 1], [13, 2], [16, 5], [19, 14]]), lineCap: "round", lineJoin: "round" }),
+      symbolizer: new LineSymbolizer({ color: c["water-edge"], width: (z) => riverWidth(z) + 1.2, lineCap: "round", lineJoin: "round" }),
       filter: (_z, f) => f.geomType === GeomType.Line && (kind(f) === "river" || kind(f) === "canal"),
     },
     {
       dataLayer: "water",
+      symbolizer: new LineSymbolizer({ color: c.water, width: riverWidth, lineCap: "round", lineJoin: "round" }),
+      filter: (_z, f) => f.geomType === GeomType.Line && (kind(f) === "river" || kind(f) === "canal"),
+    },
+    {
+      // brooks are too thin for a bank: one line of the deeper ink
+      dataLayer: "water",
       minzoom: 13,
-      symbolizer: new LineSymbolizer({ color: c.water, width: grow([[13, 0.6], [16, 1.6], [19, 5]]), lineCap: "round", lineJoin: "round" }),
+      symbolizer: new LineSymbolizer({ color: c["water-edge"], width: grow([[13, 0.7], [16, 1.4], [19, 4]]), lineCap: "round", lineJoin: "round" }),
       filter: (_z, f) => f.geomType === GeomType.Line && kind(f) !== "river" && kind(f) !== "canal",
     },
     { dataLayer: "landuse", minzoom: 14, symbolizer: new PolygonSymbolizer({ fill: c.plaza }), filter: (_z, f) => PLAZA.has(kind(f)) },
-    // two rules, not one with a width by zoom: the library keeps stroking once a symbolizer has stroked
-    { dataLayer: "buildings", minzoom: 14, maxzoom: 16, symbolizer: new PolygonSymbolizer({ fill: c.building, opacity: (z) => (z < 15 ? 0.55 : 1) }), filter: (_z, f) => f.geomType === GeomType.Polygon },
+    { dataLayer: "buildings", minzoom: 14, maxzoom: 16, symbolizer: new PolygonSymbolizer({ fill: c.building, opacity: (z) => (z < 15 ? 0.6 : 1) }), filter: (_z, f) => f.geomType === GeomType.Polygon },
     { dataLayer: "buildings", minzoom: 17, symbolizer: new PolygonSymbolizer({ fill: c.building, stroke: c["building-edge"], width: 0.8 }), filter: (_z, f) => f.geomType === GeomType.Polygon },
     {
       dataLayer: "boundaries",
-      symbolizer: new LineSymbolizer({ color: c.border, width: 1.4, dash: [6, 4], dashColor: c.border, dashWidth: 1.4 }),
+      symbolizer: new LineSymbolizer({ color: c.border, width: 1.4, dash: [6, 4] }),
       filter: (_z, f) => kind(f) === "country",
     },
     {
+      // the railway of a printed map: a navy line with plaster gaps in it
       dataLayer: "roads",
       minzoom: 11,
-      symbolizer: new LineSymbolizer({ color: c.rail, width: grow([[11, 0.7], [14, 1.1], [17, 2], [19, 3]]), dash: [7, 5], dashColor: c.rail, dashWidth: 1.1 }),
+      symbolizer: new LineSymbolizer({ color: c.rail, width: railWidth }),
+      filter: (_z, f) => kind(f) === "rail",
+    },
+    {
+      dataLayer: "roads",
+      minzoom: 13,
+      symbolizer: new LineSymbolizer({ color: c.halo, width: (z) => railWidth(z) - 1.1, dash: [6, 6] }),
       filter: (_z, f) => kind(f) === "rail",
     },
   ];
@@ -244,7 +272,7 @@ export function paintRules(c: MapColours, lite: boolean): PaintRule[] {
     rules.push({
       dataLayer: "roads",
       minzoom: 16,
-      symbolizer: new LineSymbolizer({ color: c.path, width: 1.2, dash: [3, 3], dashColor: c.path, dashWidth: 1.2 }),
+      symbolizer: new LineSymbolizer({ color: c.path, width: 1.2, dash: [3, 3] }),
       filter: (_z, f) => kind(f) === "path" && detail(f) !== "crossing" && detail(f) !== "sidewalk",
     });
   }
@@ -253,7 +281,7 @@ export function paintRules(c: MapColours, lite: boolean): PaintRule[] {
     rules.push({
       dataLayer: "roads",
       minzoom: r.edgeFrom,
-      symbolizer: new LineSymbolizer({ color: c[r.edge], width: (z) => r.width(z) + (z >= 15 ? 2.4 : 1.6), lineCap: "round", lineJoin: "round" }),
+      symbolizer: new LineSymbolizer({ color: c[r.edge], width: (z) => r.width(z) + (z >= 15 ? 2.4 : 1.6) * (r.edgeK ?? 1), lineCap: "round", lineJoin: "round" }),
       filter: (_z, f) => r.test(f),
     });
   }
@@ -398,28 +426,274 @@ class StreetLabel implements LabelSymbolizer {
     return labels.length ? labels : undefined;
   }
 }
+/**
+ * A name that follows a river: letter by letter along its bends, spaced like the water names of a
+ * printed map. Placed from the middle of the line outwards wherever the river bends gently enough.
+ */
+class CurvedLabel implements LabelSymbolizer {
+  constructor(private readonly o: { props: string[]; font: (z: number) => string; fill: string; halo: string; haloWidth: number; spacing: number; repeat: number }) {}
+
+  place(layout: Layout, geom: Pt[][], feature: Feature): Label[] | undefined {
+    let name = "";
+    for (const key of this.o.props) {
+      const v = feature.props[key];
+      if (typeof v === "string" && v) {
+        name = v;
+        break;
+      }
+    }
+    if (!name || name.length > 28) return undefined;
+
+    const font = this.o.font(layout.zoom);
+    layout.scratch.font = font;
+    const chars = Array.from(name);
+    const widths = chars.map((ch) => layout.scratch.measureText(ch).width);
+    const m = layout.scratch.measureText(name);
+    const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    const lift = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    const { spacing, fill, halo, haloWidth } = this.o;
+    const w = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+    const repeat = layout.overzoom > 4 ? this.o.repeat * (1 << (layout.overzoom - 4)) : this.o.repeat;
+    const labels: Label[] = [];
+
+    for (const raw of geom) {
+      if (raw.length < 2) continue;
+      // read left to right: the line runs the way the name is read
+      const line = raw[raw.length - 1].x < raw[0].x ? [...raw].reverse() : raw;
+      const dist = [0];
+      for (let i = 1; i < line.length; i++) dist.push(dist[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y));
+      const total = dist[dist.length - 1];
+      if (total < w + 2 * h) continue;
+
+      const at = (s: number): [number, number] => {
+        let i = 1;
+        while (i < line.length - 1 && dist[i] < s) i++;
+        const t = dist[i] === dist[i - 1] ? 0 : (s - dist[i - 1]) / (dist[i] - dist[i - 1]);
+        return [line[i - 1].x + (line[i].x - line[i - 1].x) * t, line[i - 1].y + (line[i].y - line[i - 1].y) * t];
+      };
+      /** the letters from s on, or null where the river turns too sharply under them */
+      const letters = (s: number) => {
+        const out: { x: number; y: number; a: number; i: number }[] = [];
+        let pos = s;
+        let turned = 0;
+        for (let i = 0; i < chars.length; i++) {
+          const half = Math.max(widths[i], h * 0.6) / 2;
+          const mid = pos + widths[i] / 2;
+          const [x0, y0] = at(mid - half);
+          const [x1, y1] = at(mid + half);
+          const a = Math.atan2(y1 - y0, x1 - x0);
+          if (Math.abs(a) > 1.5) return null;
+          if (out.length) {
+            let d = a - out[out.length - 1].a;
+            d = Math.atan2(Math.sin(d), Math.cos(d));
+            if (Math.abs(d) > 0.36) return null;
+            turned += d;
+            if (Math.abs(turned) > 1) return null;
+          }
+          const [x, y] = at(mid);
+          out.push({ x, y, a, i });
+          pos += widths[i] + spacing;
+        }
+        return out;
+      };
+
+      const first = h;
+      const last = total - w - h;
+      const step = Math.max(12, w / 3);
+      const mid = (first + last) / 2;
+      const starts: number[] = [];
+      for (let k = 0; mid - k * step >= first || mid + k * step <= last; k++) {
+        if (mid + k * step <= last) starts.push(mid + k * step);
+        if (k > 0 && mid - k * step >= first) starts.push(mid - k * step);
+      }
+      const taken: number[] = [];
+      for (const s of starts) {
+        if (taken.some((t) => Math.abs(t - s) < w + repeat)) continue;
+        const run = letters(s);
+        if (!run) continue;
+        taken.push(s);
+        const ax = run[0].x;
+        const ay = run[0].y;
+        const anchor = line[0].clone();
+        anchor.x = ax;
+        anchor.y = ay;
+        const r = h * 0.75;
+        labels.push({
+          anchor,
+          bboxes: run.map((g) => ({ minX: g.x - r, minY: g.y - r, maxX: g.x + r, maxY: g.y + r })),
+          deduplicationKey: name,
+          deduplicationDistance: repeat,
+          draw: (ctx) => {
+            ctx.globalAlpha = 1;
+            ctx.font = font;
+            ctx.lineJoin = "round";
+            ctx.lineWidth = haloWidth;
+            ctx.strokeStyle = halo;
+            ctx.fillStyle = fill;
+            // every halo first, then every letter: a halo never covers the letter beside it
+            for (const pass of [0, 1]) {
+              for (const g of run) {
+                ctx.save();
+                ctx.translate(g.x - ax, g.y - ay);
+                ctx.rotate(g.a);
+                if (pass === 0) ctx.strokeText(chars[g.i], -widths[g.i] / 2, lift);
+                else ctx.fillText(chars[g.i], -widths[g.i] / 2, lift);
+                ctx.restore();
+              }
+            }
+          },
+        });
+      }
+    }
+    return labels.length ? labels : undefined;
+  }
+}
+
+/**
+ * The number of a through road on a small plate, like the plates on the roadside: filled with ink for
+ * the expressway and the national roads, an ink outline for the regional ones. Horizontal, so it
+ * needs no straight stretch.
+ */
+class Shield implements LabelSymbolizer {
+  constructor(private readonly o: { font: string; ink: string; paper: string; repeat: number; solid: (f: Feature) => boolean }) {}
+
+  place(layout: Layout, geom: Pt[][], feature: Feature): Label[] | undefined {
+    const ref = str(feature, "ref").split(";")[0].trim();
+    if (!ref || ref.length > 6) return undefined;
+    const { font, ink, paper } = this.o;
+    layout.scratch.font = font;
+    const m = layout.scratch.measureText(ref);
+    const w = Math.ceil(m.width) + 10;
+    const h = 16;
+    const lift = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    const solid = this.o.solid(feature);
+    const repeat = layout.overzoom > 4 ? this.o.repeat * (1 << (layout.overzoom - 4)) : this.o.repeat;
+    const labels: Label[] = [];
+
+    for (const line of geom) {
+      if (line.length < 2) continue;
+      const dist = [0];
+      for (let i = 1; i < line.length; i++) dist.push(dist[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y));
+      const total = dist[dist.length - 1];
+      if (total < w * 2) continue;
+      for (const s of [total / 2, total / 2 - repeat, total / 2 + repeat]) {
+        if (s < w || s > total - w) continue;
+        let i = 1;
+        while (i < line.length - 1 && dist[i] < s) i++;
+        const t = dist[i] === dist[i - 1] ? 0 : (s - dist[i - 1]) / (dist[i] - dist[i - 1]);
+        const anchor = line[i - 1].clone();
+        anchor.x += (line[i].x - line[i - 1].x) * t;
+        anchor.y += (line[i].y - line[i - 1].y) * t;
+        labels.push({
+          anchor,
+          bboxes: [{ minX: anchor.x - w / 2 - 3, minY: anchor.y - h / 2 - 3, maxX: anchor.x + w / 2 + 3, maxY: anchor.y + h / 2 + 3 }],
+          deduplicationKey: `ref ${ref}`,
+          deduplicationDistance: repeat,
+          draw: (ctx) => {
+            ctx.globalAlpha = 1;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === "function") ctx.roundRect(-w / 2, -h / 2, w, h, 3.5);
+            else ctx.rect(-w / 2, -h / 2, w, h);
+            ctx.fillStyle = solid ? ink : paper;
+            ctx.fill();
+            ctx.lineWidth = solid ? 1.6 : 1.3;
+            ctx.strokeStyle = solid ? paper : ink;
+            ctx.stroke();
+            ctx.font = font;
+            ctx.fillStyle = solid ? paper : ink;
+            ctx.fillText(ref, -m.width / 2, lift);
+          },
+        });
+      }
+    }
+    return labels.length ? labels : undefined;
+  }
+}
+
+/** A point on the map that the basemap's names stay clear of (the restaurant's pin and its name). */
+export type MapSpot = { lat: number; lng: number };
+/** what a pin covers around its point, in screen pixels: the drop above it, its name below it */
+const PIN = { minX: -52, minY: -56, maxX: 52, maxY: 30 };
+
+/** A point's position in the labeller's world pixels at a zoom (web mercator, 256-px tiles). */
+const world = (p: MapSpot, z: number) => {
+  const n = 256 * 2 ** z;
+  const s = Math.sin((p.lat * Math.PI) / 180);
+  return { x: ((p.lng + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
+};
+
+/**
+ * Keeps a name off the restaurant's pin. A place name steps above the pin (or below the pin's own
+ * name); any other name that would lie under it is left out.
+ */
+const clearOf = (s: LabelSymbolizer, spots: MapSpot[], step: boolean): LabelSymbolizer =>
+  spots.length === 0
+    ? s
+    : {
+        place: (layout, geom, feature) => {
+          const labels = s.place(layout, geom, feature);
+          if (!labels) return labels;
+          const boxes = spots.map((p) => {
+            const c = world(p, layout.zoom);
+            return { minX: c.x + PIN.minX, minY: c.y + PIN.minY, maxX: c.x + PIN.maxX, maxY: c.y + PIN.maxY };
+          });
+          const hits = (l: Label, dy: number) => l.bboxes.some((b) => boxes.some((k) => b.minX < k.maxX && b.maxX > k.minX && b.minY + dy < k.maxY && b.maxY + dy > k.minY));
+          const out: Label[] = [];
+          for (const l of labels) {
+            if (!hits(l, 0)) {
+              out.push(l);
+              continue;
+            }
+            if (!step) continue;
+            const top = Math.min(...l.bboxes.map((b) => b.minY));
+            const bottom = Math.max(...l.bboxes.map((b) => b.maxY));
+            // above first: the pins' own names and the moving markers hang below their points
+            const moves = [...boxes.map((k) => k.minY - bottom - 2), ...boxes.map((k) => k.maxY - top + 2)];
+            const dy = moves.find((d) => !hits(l, d));
+            if (dy === undefined) continue;
+            const anchor = l.anchor.clone();
+            anchor.y += dy;
+            out.push({ ...l, anchor, bboxes: l.bboxes.map((b) => ({ ...b, minY: b.minY + dy, maxY: b.maxY + dy })) });
+          }
+          return out.length ? out : undefined;
+        },
+      };
+
 /** landmarks a guest steers by; everything else in the POI layer is noise at this size */
 const LANDMARKS = new Set(["station", "townhall", "place_of_worship", "hospital", "school", "university", "museum", "marketplace", "stadium", "castle", "attraction", "cemetery", "park", "fire_station", "police", "post_office"]);
+const HAMLETS = new Set(["hamlet", "isolated_dwelling", "farm", "locality"]);
 
-export function labelRules(c: MapColours, family: string, lite: boolean): LabelRule[] {
-  const font = (weight: number, size: number) => `${weight} ${size}px ${family}`;
+/** The typefaces of the lettering: `text` for streets and villages, `display` for towns. */
+export type MapFaces = { text: string; display: string };
+
+export function labelRules(c: MapColours, faces: MapFaces, lite: boolean, spots: MapSpot[] = []): LabelRule[] {
+  const font = (weight: number, size: number) => `${weight} ${size}px ${faces.text}`;
+  // the display face has one weight and is always set in capitals, like the headlines of the site
+  const town = (size: number) => `400 ${size}px ${faces.display}`;
   const place = detail;
   const byRank = (a: Feature["props"], b: Feature["props"]) => (typeof b.population_rank === "number" ? b.population_rank : 0) - (typeof a.population_rank === "number" ? a.population_rank : 0);
+  const keep = (s: LabelSymbolizer, step = false) => clearOf(s, spots, step);
 
   const rules: LabelRule[] = [
     {
-      // towns: the names people give when they say where they live
+      // towns: the names people give when they say where they live; inside a town its name is no help
       dataLayer: "places",
-      symbolizer: soft(
-        new CenteredTextSymbolizer({
-          labelProps: NAME,
-          fill: c.ink,
-          stroke: c.halo,
-          width: 2,
-          lineHeight: 1.25,
-          maxLineChars: 14,
-          font: (z, f) => font(700, place(f) === "city" ? (z >= 12 ? 19 : 16) : z >= 14 ? 19 : z >= 12 ? 16.5 : 14),
-        }),
+      maxzoom: 14,
+      symbolizer: keep(
+        soft(
+          new CenteredTextSymbolizer({
+            labelProps: NAME,
+            fill: c.ink,
+            stroke: c.halo,
+            width: 2.2,
+            lineHeight: 1.1,
+            maxLineChars: 16,
+            letterSpacing: (z) => (z >= 12 ? 1.4 : 1),
+            textTransform: "uppercase",
+            font: (z, f) => town(place(f) === "city" ? (z >= 12 ? 27 : z >= 11 ? 23 : 20) : z >= 13 ? 24 : z >= 12 ? 21 : z >= 11 ? 18 : 16),
+          }),
+        ),
+        true,
       ),
       sort: byRank,
       filter: (_z, f) => kind(f) === "locality" && (place(f) === "city" || place(f) === "town"),
@@ -427,17 +701,21 @@ export function labelRules(c: MapColours, family: string, lite: boolean): LabelR
     {
       dataLayer: "places",
       minzoom: 11,
-      symbolizer: soft(
-        new CenteredTextSymbolizer({
-          labelProps: NAME,
-          // far out the villages stand back so the towns can be found at a glance
-          fill: (z) => (z >= 13 ? c.ink : c["ink-soft"]),
-          stroke: c.halo,
-          width: 1.8,
-          lineHeight: 1.25,
-          maxLineChars: 14,
-          font: (z) => (z >= 13 ? font(600, z >= 14 ? 14.5 : 13) : font(500, 11.5)),
-        }),
+      maxzoom: 16,
+      symbolizer: keep(
+        soft(
+          new CenteredTextSymbolizer({
+            labelProps: NAME,
+            // far out the villages stand back so the towns can be found at a glance
+            fill: (z) => (z >= 13 ? c.ink : c["ink-soft"]),
+            stroke: c.halo,
+            width: 1.8,
+            lineHeight: 1.2,
+            maxLineChars: 14,
+            font: (z) => (z >= 13 ? font(700, z >= 14 ? 14.5 : 13.5) : font(600, 12)),
+          }),
+        ),
+        true,
       ),
       sort: byRank,
       filter: (_z, f) => kind(f) === "locality" && place(f) === "village",
@@ -447,45 +725,65 @@ export function labelRules(c: MapColours, family: string, lite: boolean): LabelR
       dataLayer: "roads",
       minzoom: 10,
       maxzoom: 14,
-      symbolizer: new StreetLabel({ props: ["ref"], fill: c.ink, halo: c.halo, haloWidth: 3.2, font: () => font(700, 11), repeat: 420, maxChars: 8 }),
-      filter: (_z, f) => (kind(f) === "highway" || (kind(f) === "major_road" && (detail(f) === "trunk" || detail(f) === "primary" || detail(f) === "secondary"))) && !isLink(f),
-    },
-    {
-      dataLayer: "water",
-      minzoom: 12,
-      symbolizer: new StreetLabel({ props: NAME, fill: c["ink-water"], halo: c.halo, haloWidth: 2.6, font: () => font(600, 12), repeat: 520 }),
-      filter: (_z, f) => f.geomType === GeomType.Line && kind(f) === "river",
-    },
-    {
-      // parts of town and hamlets, in spaced capitals like the site's small labels
-      dataLayer: "places",
-      minzoom: 13,
-      symbolizer: soft(
-        new CenteredTextSymbolizer({
-          labelProps: NAME,
-          fill: c["ink-soft"],
-          stroke: c.halo,
-          width: 1.6,
-          lineHeight: 1.3,
-          maxLineChars: 14,
-          letterSpacing: 0.9,
-          textTransform: "uppercase",
-          font: font(600, 10.5),
+      symbolizer: keep(
+        new Shield({
+          font: font(700, 10.5),
+          ink: c.ink,
+          paper: c.halo,
+          repeat: 380,
+          solid: (f) => kind(f) === "highway" || detail(f) === "trunk" || detail(f) === "primary",
         }),
       ),
-      filter: (z, f) => (kind(f) === "locality" && place(f) !== "city" && place(f) !== "town" && place(f) !== "village") || (kind(f) === "neighbourhood" && z >= 14),
+      filter: (z, f) => !isLink(f) && (kind(f) === "highway" || (kind(f) === "major_road" && (detail(f) === "trunk" || detail(f) === "primary" || (detail(f) === "secondary" && z >= 11)))),
+    },
+    {
+      // the Wisła and the other rivers, named along their bends
+      dataLayer: "water",
+      minzoom: 12,
+      symbolizer: keep(new CurvedLabel({ props: NAME, fill: c["ink-water"], halo: c.halo, haloWidth: 3, spacing: 2.2, repeat: 460, font: (z) => font(600, z >= 15 ? 14 : 13) })),
+      filter: (_z, f) => f.geomType === GeomType.Line && (kind(f) === "river" || kind(f) === "canal"),
+    },
+    {
+      // parts of town and hamlets, in spaced capitals like the site's small labels, only once there is room
+      dataLayer: "places",
+      minzoom: 14,
+      symbolizer: keep(
+        soft(
+          new CenteredTextSymbolizer({
+            labelProps: NAME,
+            fill: c["ink-soft"],
+            stroke: c.halo,
+            width: 1.6,
+            lineHeight: 1.3,
+            maxLineChars: 14,
+            letterSpacing: 0.9,
+            textTransform: "uppercase",
+            font: font(600, 10.5),
+          }),
+        ),
+      ),
+      sort: (a, b) => (typeof a.min_zoom === "number" ? a.min_zoom : 99) - (typeof b.min_zoom === "number" ? b.min_zoom : 99),
+      filter: (z, f) =>
+        (kind(f) === "locality" && HAMLETS.has(place(f)) && (z >= 15 || num(f, "min_zoom") <= 13)) || ((kind(f) === "neighbourhood" || kind(f) === "macrohood") && z >= 15),
     },
     {
       dataLayer: "roads",
       minzoom: 14,
-      symbolizer: new StreetLabel({ props: NAME, fill: c.ink, halo: c.halo, haloWidth: 3.2, font: (z) => font(600, z >= 16 ? 12.5 : 11.5), repeat: 360 }),
+      symbolizer: keep(new StreetLabel({ props: NAME, fill: c.ink, halo: c.halo, haloWidth: 3.2, font: (z) => font(600, z >= 16 ? 12.5 : 11.5), repeat: 360 })),
       filter: (_z, f) => kind(f) === "highway" || kind(f) === "major_road",
     },
     {
       dataLayer: "roads",
       minzoom: 16,
-      symbolizer: new StreetLabel({ props: NAME, fill: c["ink-soft"], halo: c.halo, haloWidth: 3, font: (z) => font(500, z >= 17 ? 12 : 11), repeat: 320 }),
+      symbolizer: keep(new StreetLabel({ props: NAME, fill: c["ink-soft"], halo: c.halo, haloWidth: 3, font: (z) => font(500, z >= 17 ? 12 : 11), repeat: 320 })),
       filter: (z, f) => (kind(f) === "minor_road" && (z >= 18 || (detail(f) !== "service" && detail(f) !== "parking_aisle"))) || kind(f) === "other",
+    },
+    {
+      // brooks get their names once the streets have theirs
+      dataLayer: "water",
+      minzoom: 16,
+      symbolizer: keep(new CurvedLabel({ props: NAME, fill: c["ink-water"], halo: c.halo, haloWidth: 2.6, spacing: 1.2, repeat: 420, font: () => font(500, 11.5) })),
+      filter: (_z, f) => f.geomType === GeomType.Line && kind(f) === "stream",
     },
   ];
   if (lite) return rules;
@@ -494,23 +792,25 @@ export function labelRules(c: MapColours, family: string, lite: boolean): LabelR
     {
       dataLayer: "pois",
       minzoom: 16,
-      symbolizer: new GroupSymbolizer([
-        new CircleSymbolizer({ radius: 2.6, fill: c["ink-soft"], stroke: c.halo, width: 1.4 }),
-        soft(
-          new OffsetTextSymbolizer({
-            labelProps: NAME,
-            fill: c["ink-soft"],
-            stroke: c.halo,
-            width: 1.6,
-            lineHeight: 1.25,
-            maxLineChars: 16,
-            offsetX: 6,
-            offsetY: 5,
-            placements: [TextPlacements.E, TextPlacements.W, TextPlacements.S, TextPlacements.N],
-            font: font(500, 11),
-          }),
-        ),
-      ]),
+      symbolizer: keep(
+        new GroupSymbolizer([
+          new CircleSymbolizer({ radius: 2.6, fill: c["ink-soft"], stroke: c.halo, width: 1.4 }),
+          soft(
+            new OffsetTextSymbolizer({
+              labelProps: NAME,
+              fill: c["ink-soft"],
+              stroke: c.halo,
+              width: 1.6,
+              lineHeight: 1.25,
+              maxLineChars: 16,
+              offsetX: 6,
+              offsetY: 5,
+              placements: [TextPlacements.E, TextPlacements.W, TextPlacements.S, TextPlacements.N],
+              font: font(500, 11),
+            }),
+          ),
+        ]),
+      ),
       sort: (a, b) => (typeof a.min_zoom === "number" ? a.min_zoom : 99) - (typeof b.min_zoom === "number" ? b.min_zoom : 99),
       filter: (z, f) => LANDMARKS.has(kind(f)) && str(f, "name") !== "" && (z >= 17 || num(f, "min_zoom") <= 15),
     },
@@ -518,7 +818,7 @@ export function labelRules(c: MapColours, family: string, lite: boolean): LabelR
       // house numbers, for setting the pin on the right door
       dataLayer: "buildings",
       minzoom: 18,
-      symbolizer: new CenteredTextSymbolizer({ labelProps: ["addr_housenumber"], fill: c["ink-soft"], stroke: c.halo, width: 1.2, font: font(500, 10) }),
+      symbolizer: keep(new CenteredTextSymbolizer({ labelProps: ["addr_housenumber"], fill: c["ink-soft"], stroke: c.halo, width: 1.2, font: font(500, 10) })),
       filter: (_z, f) => kind(f) === "address",
     },
   );
@@ -533,9 +833,10 @@ const waitFor = <T,>(p: Promise<T>, ms: number): Promise<"late" | "ok"> =>
 
 /**
  * Builds the layer for one map. Resolves with null when the file cannot be read (offline, a host
- * without range requests): the caller keeps its plain grid.
+ * without range requests): the caller keeps its plain grid. The names of the map keep clear of
+ * `spots` (the restaurant's pin).
  */
-export async function createBasemap(box: HTMLElement): Promise<L.GridLayer | null> {
+export async function createBasemap(box: HTMLElement, spots: MapSpot[] = []): Promise<L.GridLayer | null> {
   const source = new PmtilesSource(MAP_FILE, false);
   try {
     await source.p.getHeader();
@@ -544,8 +845,15 @@ export async function createBasemap(box: HTMLElement): Promise<L.GridLayer | nul
   }
 
   const lite = document.documentElement.hasAttribute("data-lite");
-  const family = getComputedStyle(box).fontFamily || "sans-serif";
-  const fonts = Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 12px ${family}`, "Skoczów Wisła ąęłńóśźż 52")));
+  // the faces as the page resolved them at this moment (the display face is a token that may change)
+  const style = getComputedStyle(box);
+  const text = style.fontFamily || "sans-serif";
+  const display = style.getPropertyValue("--font-display").trim() || text;
+  const sample = "Skoczów Wisła ąęłńóśźż 52";
+  const fonts = Promise.all([
+    ...[500, 600, 700].map((w) => document.fonts.load(`${w} 12px ${text}`, sample)),
+    document.fonts.load(`400 20px ${display}`, sample.toUpperCase()),
+  ]);
   const inTime = await waitFor(fonts, 1200);
 
   // protomaps-leaflet builds its layer class on the global Leaflet
@@ -556,7 +864,7 @@ export async function createBasemap(box: HTMLElement): Promise<L.GridLayer | nul
   const layer = leafletLayer({
     url: source.p,
     paintRules: paintRules(colours, lite),
-    labelRules: labelRules(colours, family, lite),
+    labelRules: labelRules(colours, { text, display }, lite, spots),
     backgroundColor: colours.land,
     attribution: MAP_ATTRIBUTION,
     maxDataZoom: DATA_MAX,

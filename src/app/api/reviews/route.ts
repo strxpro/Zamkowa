@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { db } from "@/lib/db";
 import { isLocale } from "@/lib/i18n";
 import { publishedReviews, reviewStats, submitReview, toPublic, visitorKey } from "@/lib/reviews";
 
@@ -11,6 +12,8 @@ const Body = z.object({
   photo: z.unknown().optional(),
   locale: z.string().optional(),
   source: z.string().optional(),
+  /** the tracking token of the order this review is about (the card on the tracking page) */
+  order: z.string().min(12).max(80).optional(),
   /** honeypot: a field no person can see */
   website: z.string().optional(),
   /** milliseconds the form was open in the browser */
@@ -42,7 +45,10 @@ export async function POST(req: Request) {
     return Response.json({ id: "", token: "", status: "pending", google: false });
   }
 
-  const out = await submitReview({ rating: b.rating, name: b.name, text: b.text, contact: b.contact, photo: b.photo, locale: isLocale(b.locale) ? b.locale : "pl", source: b.source }, visitorKey(req.headers));
+  // the token proves the order; only one that has reached the guest can be rated
+  const order = b.order ? await db.find("orders", (o) => o.token === b.order && (o.status === "delivered" || o.status === "picked_up")) : undefined;
+  if (b.order && !order) return Response.json({ error: "rating" }, { status: 400 });
+  const out = await submitReview({ rating: b.rating, name: b.name, text: b.text, contact: b.contact, photo: b.photo, locale: isLocale(b.locale) ? b.locale : "pl", source: b.source, order: order ? { id: order.id, code: order.code, demo: order.demo } : undefined }, visitorKey(req.headers));
   if ("error" in out) return Response.json({ error: out.error }, { status: out.error === "limit" ? 429 : 400 });
   return Response.json({ id: out.review.id, token: out.token, status: out.review.status, google: out.google, held: out.held });
 }

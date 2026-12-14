@@ -56,7 +56,8 @@ const byTime = (a: Reservation, b: Reservation) => a.time.localeCompare(b.time);
 export function dayStats(b: Books, date = local().date) {
   const made = b.orders.filter((o) => local(o.createdAt).date === date);
   const counted = made.filter((o) => o.status !== "cancelled");
-  const revenue = sum(counted.map((o) => o.total));
+  // the drivers' tips go to the drivers: they are not the restaurant's takings
+  const revenue = sum(counted.map((o) => o.total - (o.tip || 0)));
   const live = (r: Reservation) => r.status !== "cancelled";
   const today = b.reservations.filter((r) => r.date === date && live(r)).sort(byTime);
   const tomorrow = b.reservations.filter((r) => r.date === addDays(date, 1) && live(r)).sort(byTime);

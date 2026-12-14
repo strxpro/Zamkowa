@@ -168,7 +168,8 @@ export default function LeafletMap(props: LiveMapProps) {
     if (zoomControl) L.control.zoom({ position: "topright", zoomInTitle: "+", zoomOutTitle: "−" }).addTo(m);
     new GridFallback({ zIndex: 1, tileSize: 256 }).addTo(m);
     let gone = false;
-    void createBasemap(el.current).then((layer) => {
+    // the restaurant does not move: the names of the basemap are laid out around its pin
+    void createBasemap(el.current, restaurant ? [restaurant] : []).then((layer) => {
       if (layer && !gone) layer.addTo(m);
     });
     m.on("dragstart", () => {

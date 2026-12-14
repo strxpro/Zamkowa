@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { getDict } from "@/lib/dict";
 import { occasionLabel } from "@/lib/dict/reserve";
 import { guestCanCancel } from "@/lib/reservations";
+import { instant } from "@/lib/util";
 import { Manage, type ManageView } from "./manage";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return { title: `${d.reserve.manage.eyebrow} ${r.code} · Zamkowa`, robots: { index: false, follow: false } };
 }
 
+/** A seated table is still "Smacznego!" for this long after the booked time is over (the waiter may not close it). */
+const SEATED_GRACE_MS = 2 * 3600_000;
+
 /** The guest's own page of one booking. The token in the URL is the only key: a wrong one is a 404. */
 export default async function ReservationPage({ params, searchParams }: Props) {
   const [{ token }, q] = await Promise.all([params, searchParams]);
@@ -34,6 +38,10 @@ export default async function ReservationPage({ params, searchParams }: Props) {
     .filter((t) => r.tableIds.includes(t.id))
     .sort(byLabel)
     .map((t) => t.label);
+  // a booking nobody closed (no "completed" / "no show") is over once its time has run out
+  const end = instant(r.date, r.time).getTime() + (r.durationMin || settings.reservations.durationMin) * 60_000;
+  const now = Date.now();
+  const past = r.status === "seated" ? now > end + SEATED_GRACE_MS : (r.status === "pending" || r.status === "confirmed") && now > end;
   const view: ManageView = {
     token: r.token,
     code: r.code,
@@ -47,6 +55,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
     occasion: r.occasion ? occasionLabel(r.occasion, locale) : undefined,
     hasEmail: !!r.email,
     canCancel: guestCanCancel(r),
+    past,
     phone: settings.contact.phone,
     address: `${settings.contact.street}, ${settings.contact.postal} ${settings.contact.city}`,
     mapsUrl: settings.contact.mapsUrl,

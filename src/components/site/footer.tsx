@@ -21,7 +21,7 @@ export function Footer({ settings, d, locale }: { settings: Settings; d: Dict; l
   ].filter(Boolean) as { href: string; label: string; icon: "facebook" | "instagram" }[];
 
   return (
-    <footer data-theme="ink" className="relative z-10 -mt-[clamp(16px,2.6vw,30px)]">
+    <footer data-site-footer data-theme="ink" className="relative z-10 -mt-[clamp(16px,2.6vw,30px)]">
       <div className="battlement brick safe-bottom text-fg">
         <div className="wrap pt-[clamp(4.5rem,10vw,8rem)]">
           <p className="display t-1 max-w-[14ch]" data-reveal>
@@ -128,7 +128,10 @@ export function Footer({ settings, d, locale }: { settings: Settings; d: Dict; l
             </div>
           </div>
         </div>
+        {/* room at the very end for the mascot, which rises from below the edge with a sign (components/mascot/footer-pet.tsx) */}
+        <div aria-hidden className="h-[7.5rem] md:h-[14.5rem]" />
       </div>
+      <div data-pet-stage aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[21rem] overflow-hidden md:h-[25rem]" />
     </footer>
   );
 }

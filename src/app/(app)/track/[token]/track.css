@@ -10,7 +10,7 @@ html.trk-lock {
 .trk {
   --trk-t: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 0.8rem); /* where the lintel's teeth end */
   --trk-top: calc(var(--trk-t) + 1.3rem); /* where the pulled-up sheet stops: clear of the logo plate */
-  --trk-r: 1.75rem;
+  --trk-r: var(--r-xl);
   --trk-side: 26rem; /* wide screens: the panel and its margin */
   position: fixed;
   inset: 0;
@@ -192,6 +192,7 @@ html.trk-lock {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--trk-r) var(--trk-r) 0 0;
+  corner-shape: squircle;
   box-shadow: 0 -16px 44px -20px rgb(20 10 10 / 0.5);
 }
 /* once the page has measured itself the sheet is as tall as it can get and hangs out below the
@@ -357,7 +358,8 @@ html.trk-lock {
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.5rem 0.5rem 0.6rem;
-  border-radius: calc(var(--trk-r) - 1rem);
+  border-radius: max(var(--r-xs), calc(var(--trk-r) - 1rem * var(--sq)));
+  corner-shape: squircle;
   background: var(--card);
 }
 .trk-driver-pic {
@@ -366,7 +368,8 @@ html.trk-lock {
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--r-xs);
+  corner-shape: squircle;
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -377,6 +380,173 @@ html.trk-lock {
   margin-top: 0.9rem;
   font-weight: 600;
   line-height: 1.35;
+}
+
+/* ── once it has arrived: the card that rises (after-card.tsx), a tip and the stars ── */
+.trk-status.is-done {
+  grid-template-columns: minmax(0, 1fr);
+}
+.trk-status.is-done .trk-num {
+  display: none;
+}
+/* a box that holds boxes: the chips, the field and the button inside take --r-in (outer − its padding) */
+.trk-after {
+  --r-out: var(--r-lg);
+  --inset: 0.9rem;
+  --r-in: max(var(--r-xs), calc(var(--r-out) - var(--inset) * var(--sq)));
+  margin-top: 0.9rem;
+  padding: 0.15rem var(--inset) var(--inset);
+  border-radius: var(--r-out);
+  corner-shape: squircle;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 6px 14px 30px -18px rgb(20 10 10 / 0.6);
+}
+.trk-after-part {
+  padding-top: 0.7rem;
+}
+.trk-after-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.trk-after-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--muted);
+}
+.trk-after-sub {
+  margin-top: 0.15rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.trk-after-fine {
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--muted);
+  text-align: center;
+}
+.trk-after-done {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.trk-after-hr {
+  margin: 0.8rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.trk-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.trk-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 2.85rem;
+  border-radius: var(--r-in);
+  corner-shape: squircle;
+  background: color-mix(in oklab, var(--fg) 8%, transparent);
+  font-weight: 700;
+  transition: color 0.2s;
+}
+.trk-chip.is-on {
+  color: var(--on-accent);
+}
+.trk-chip-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.trk-typed {
+  position: relative;
+  display: block;
+  margin-top: 0.45rem;
+}
+.trk-typed .input {
+  width: 100%;
+  padding-right: 2.6rem;
+}
+.trk-typed-unit {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: var(--muted);
+  pointer-events: none;
+}
+.trk-after-btn {
+  margin-top: 0.55rem;
+}
+.trk-stars {
+  margin-top: 0.3rem;
+}
+.trk-words {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+.trk-words .input {
+  width: 100%;
+}
+.trk-send {
+  flex: none;
+  width: 3.25rem;
+  padding: 0;
+}
+
+/* "Powiadom mnie": a switch as tall as a thumb, its track drawn inside */
+.trk-switch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 2.75rem;
+}
+.trk-switch i {
+  position: relative;
+  width: 3.1rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--fg) 20%, transparent);
+  transition: background-color 0.25s;
+}
+.trk-switch i::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.35s var(--ease-expo);
+}
+.trk-switch.is-on i {
+  background: var(--accent);
+}
+.trk-switch.is-on i::after {
+  transform: translateX(1.25rem);
+}
+.trk-switch:disabled {
+  opacity: 0.45;
 }
 
 /* the order itself: a paper slip under the coloured head */
@@ -434,7 +604,8 @@ html.trk-lock {
   gap: 0.75rem;
   margin-top: 0.6rem;
   padding: 0.9rem 1rem;
-  border-radius: calc(var(--trk-r) - 1rem);
+  border-radius: max(var(--r-xs), calc(var(--trk-r) - 1rem * var(--sq)));
+  corner-shape: squircle;
   background: color-mix(in oklab, var(--fg) 6%, transparent);
 }
 .trk-box.is-warn {
@@ -465,6 +636,20 @@ html.trk-lock {
   .trk-sum {
     min-height: 3rem;
   }
+  /* the card keeps its chips, its button and its stars; the side notes go */
+  .trk-after {
+    margin-top: 0.7rem;
+  }
+  .trk-after-sub.is-extra {
+    display: none;
+  }
+  .trk-chip {
+    height: 2.6rem;
+  }
+  .trk-after-btn {
+    min-height: 2.9rem;
+    padding-block: 0.6rem;
+  }
 }
 
 /* ── wide screens: a panel floats at the left, everything in it is in view ── */
@@ -486,6 +671,7 @@ html.trk-lock {
     width: calc(var(--trk-side) - 1rem);
     max-height: calc(100% - var(--trk-top) - 1rem);
     border-radius: var(--trk-r);
+    corner-shape: squircle;
     box-shadow: 10px 28px 54px -26px rgb(20 10 10 / 0.6);
     /* the phone's pull-up never applies here */
     transform: none !important;
@@ -549,7 +735,8 @@ html.trk-lock {
   }
   .trk-brick::after,
   .trk-toggle svg,
-  .trk-back svg {
+  .trk-back svg,
+  .trk-switch i::after {
     transition: none;
   }
 }

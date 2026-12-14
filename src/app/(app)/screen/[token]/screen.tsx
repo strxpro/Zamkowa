@@ -168,8 +168,8 @@ export function Screen({ token }: { token: string }) {
       <div className="flex-1 px-3 pb-8 pt-4 sm:px-5">
         {!data ? (
           <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-            <div className="skeleton h-[60vh] rounded-[1.75rem]" />
-            <div className="skeleton h-[60vh] rounded-[1.75rem]" />
+            <div className="skeleton h-[60vh] rounded-[var(--r-xl)]" />
+            <div className="skeleton h-[60vh] rounded-[var(--r-xl)]" />
           </div>
         ) : (
           <AnimatePresence mode="wait" initial={false}>
@@ -236,7 +236,7 @@ function Ticket({ o, now, post }: { o: ScreenOrder; now: string; post: (body: un
   };
   const due = o.promisedAt ? clock(o.promisedAt) : o.when !== "asap" ? clock(o.when) : null;
   return (
-    <article className={cx("flex flex-col rounded-[1.75rem] border-2 bg-card p-4", isNew ? "border-accent" : "border-line")}>
+    <article className={cx("flex flex-col rounded-[var(--r-xl)] border-2 bg-card p-4", isNew ? "border-accent" : "border-line")}>
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="display tnum text-[2.6rem] leading-none">{o.code}</p>
@@ -272,7 +272,10 @@ function Ticket({ o, now, post }: { o: ScreenOrder; now: string; post: (body: un
       <p className="mt-3 text-fg/75">
         {o.name} · <span className="tnum">{prettyPhone(o.phone)}</span>
         {o.street && <span className="block">{o.street}</span>}
-        <span className="block">{o.paid ? "Opłacone online" : `Do zapłaty: ${money(o.total)}`}</span>
+        <span className="block">
+          {o.paid ? "Opłacone online" : `Do zapłaty: ${money(o.total)}`}
+          {o.tip > 0 && ` · w tym napiwek ${money(o.tip)}`}
+        </span>
       </p>
 
       <div className="mt-4 space-y-2">

@@ -48,7 +48,7 @@ export async function orderCreated(order: Order) {
     ];
     if (order.address?.lat && order.address.lng) buttons.push([{ text: "🗺 Mapa", url: `https://www.google.com/maps/search/?api=1&query=${order.address.lat},${order.address.lng}` }]);
     await notifyAdmins(
-      `🔔 <b>Nowe zamówienie ${tgEsc(order.code)}</b> · ${money(order.total)}\n${where}\n⏱ ${whenText(order)} · 💳 ${payLabel(order)}\n\n${tgEsc(linesText(order))}${order.note ? `\n\n📝 ${tgEsc(order.note)}` : ""}\n\n👤 ${tgEsc(order.customer.name)} · ${tgEsc(order.customer.phone)}`,
+      `🔔 <b>Nowe zamówienie ${tgEsc(order.code)}</b> · ${money(order.total)}${order.tip ? ` (w tym napiwek dla kierowcy ${money(order.tip)})` : ""}\n${where}\n⏱ ${whenText(order)} · 💳 ${payLabel(order)}\n\n${tgEsc(linesText(order))}${order.note ? `\n\n📝 ${tgEsc(order.note)}` : ""}\n\n👤 ${tgEsc(order.customer.name)} · ${tgEsc(order.customer.phone)}`,
       buttons,
     );
   });
@@ -66,7 +66,9 @@ export async function orderCreated(order: Order) {
         p(L(l, `Dziękujemy, ${esc(order.customer.name)}! Kuchnia za chwilę potwierdzi czas.`, `Thank you, ${esc(order.customer.name)}! The kitchen will confirm the time in a moment.`, `Grazie, ${esc(order.customer.name)}! La cucina confermerà l'orario tra un attimo.`)) +
         rows([
           ...order.lines.map((x) => [`${x.qty}× ${x.name}`, money(x.unitPrice * x.qty, l)] as [string, string]),
+          ...(order.packagingFee ? [[L(l, "Opakowania", "Packaging", "Imballaggi"), money(order.packagingFee, l)] as [string, string]] : []),
           ...(order.deliveryFee ? [[L(l, "Dostawa", "Delivery", "Consegna"), money(order.deliveryFee, l)] as [string, string]] : []),
+          ...(order.tip ? [[L(l, "Napiwek dla kierowcy", "Tip for the driver", "Mancia per il corriere"), money(order.tip, l)] as [string, string]] : []),
           [L(l, "Razem", "Total", "Totale"), money(order.total, l)],
         ]) +
         cta(L(l, "Śledź zamówienie", "Track your order", "Segui l'ordine"), abs(`/track/${order.token}`)),
@@ -98,12 +100,6 @@ export async function orderChanged(order: Order, prev: OrderStatus, by?: string)
         title: L(l, "Kierowca wyruszył", "Your driver has set off", "Il corriere è partito"),
         body: p(L(l, "Na mapie zobaczysz, gdzie jest kierowca i ile minut zostało.", "The map shows where your driver is and how many minutes are left.", "Sulla mappa vedi dov'è il corriere e quanti minuti mancano.")) + cta(L(l, "Zobacz na mapie", "See it on the map", "Guarda sulla mappa"), track),
       },
-      delivered: {
-        template: "order_delivered",
-        subject: L(l, "Smacznego! Jak nam poszło?", "Enjoy! How did we do?", "Buon appetito! Com'è andata?"),
-        title: L(l, "Smacznego!", "Enjoy your meal!", "Buon appetito!"),
-        body: p(L(l, "Dziękujemy za zamówienie. Jedno kliknięcie i wiemy, co poprawić albo czym się pochwalić.", "Thank you for ordering. One tap tells us what to improve or what to be proud of.", "Grazie per l'ordine. Un clic e sappiamo cosa migliorare o di cosa andare fieri.")) + cta(L(l, "Oceń zamówienie", "Rate your order", "Valuta l'ordine"), abs(`/${l}/opinie?z=${order.code}`)),
-      },
       cancelled: {
         template: "order_cancelled",
         subject: L(l, `Zamówienie ${order.code} zostało anulowane`, `Order ${order.code} was cancelled`, `L'ordine ${order.code} è stato annullato`),
@@ -111,7 +107,8 @@ export async function orderChanged(order: Order, prev: OrderStatus, by?: string)
         body: p(L(l, "Przepraszamy — nie możemy teraz zrealizować tego zamówienia. Zadzwoń, jeśli chcesz ustalić inny termin.", "Sorry — we cannot fulfil this order right now. Call us if you would like another time.", "Ci dispiace: al momento non possiamo evadere l'ordine. Chiamaci per concordare un altro orario.")),
       },
     };
-    msg.picked_up = msg.delivered;
+    // delivered / collected: no mail now — the tracking page says thank you on the spot, and the
+    // "Czy smakowało?" e-mail follows two hours later (lib/followup.ts)
     const m = msg[order.status];
     if (m) await sendMail({ to: order.customer.email, locale: l, related: { type: "order", id: order.id }, ...m });
   });
@@ -119,7 +116,7 @@ export async function orderChanged(order: Order, prev: OrderStatus, by?: string)
 }
 
 /** what leaves the building: no secrets (token) and no e-mail */
-const publicOrder = (o: Order) => ({ id: o.id, code: o.code, type: o.type, status: o.status, lines: o.lines, subtotal: o.subtotal, deliveryFee: o.deliveryFee, total: o.total, payment: o.payment, customer: { name: o.customer.name, phone: o.customer.phone }, address: o.address, when: o.when, note: o.note, promisedAt: o.promisedAt, createdAt: o.createdAt });
+const publicOrder = (o: Order) => ({ id: o.id, code: o.code, type: o.type, status: o.status, lines: o.lines, subtotal: o.subtotal, deliveryFee: o.deliveryFee, packagingFee: o.packagingFee, tip: o.tip, total: o.total, payment: o.payment, customer: { name: o.customer.name, phone: o.customer.phone }, address: o.address, when: o.when, note: o.note, promisedAt: o.promisedAt, createdAt: o.createdAt });
 
 /* ───────────────────────────── reservations ───────────────────────────── */
 
@@ -205,7 +202,7 @@ export async function reviewCreated(review: Review) {
     const stars = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
     const pending = review.status === "pending";
     await notifyAdmins(
-      `${review.rating <= 3 ? "⚠️" : "⭐"} <b>Opinia ${stars}</b> — ${tgEsc(review.name || "anonim")}\n${tgEsc(review.text || "(bez komentarza)")}${review.contact ? `\n📮 ${tgEsc(review.contact)}` : ""}${review.photo ? `\n📷 Ze zdjęciem: ${tgEsc(photoLink(review.photo))}` : ""}\n\n${pending ? "Nie jest widoczna na stronie — czeka na Twoją decyzję." : "Jest już widoczna na stronie."}`,
+      `${review.rating <= 3 ? "⚠️" : "⭐"} <b>Opinia ${stars}</b> — ${tgEsc(review.name || "anonim")}${review.orderCode ? ` · zamówienie ${tgEsc(review.orderCode)}` : ""}\n${tgEsc(review.text || "(bez komentarza)")}${review.contact ? `\n📮 ${tgEsc(review.contact)}` : ""}${review.photo ? `\n📷 Ze zdjęciem: ${tgEsc(photoLink(review.photo))}` : ""}\n\n${pending ? "Nie jest widoczna na stronie — czeka na Twoją decyzję." : "Jest już widoczna na stronie."}`,
       [
         pending ? [{ text: "✅ Opublikuj", data: `v:${review.id}:pub` }, { text: "🙈 Zostaw ukrytą", data: `v:${review.id}:hide` }] : [{ text: "🙈 Ukryj", data: `v:${review.id}:hide` }],
         [{ text: "💬 Odpowiedz", data: `v:${review.id}:reply` }],
@@ -218,9 +215,12 @@ export async function reviewCreated(review: Review) {
 
 export async function tipPaid(tip: Tip) {
   await safe("tip tg", async () => {
-    const staff = await db.list("staff");
-    const who = tip.shares.map((s) => `${staff.find((x) => x.id === s.staffId)?.name ?? "?"} ${money(s.amount)}`).join(" · ");
-    await notifyAdmins(`💸 <b>Napiwek ${money(tip.amount)}</b>${tip.rating ? ` · ${"★".repeat(tip.rating)}` : ""}\n${tgEsc(who)}${tip.message ? `\n„${tgEsc(tip.message)}”` : ""}`);
+    const [staff, drivers, order] = await Promise.all([db.list("staff"), tip.driverId ? db.list("drivers") : [], tip.orderId ? db.get("orders", tip.orderId) : undefined]);
+    const name = (id: string) => staff.find((x) => x.id === id)?.name ?? drivers.find((x) => x.id === id)?.name ?? "?";
+    const who = tip.shares.map((s) => `${name(s.staffId)} ${money(s.amount)}`).join(" · ");
+    // a tip from the tracking page: for whom and for which order
+    const from = tip.orderId ? `\n${tip.driverId ? `🛵 dla kierowcy (${tgEsc(name(tip.driverId))})` : "🥡 dla zespołu"} · zamówienie ${tgEsc(order?.code ?? "?")}` : "";
+    await notifyAdmins(`💸 <b>Napiwek ${money(tip.amount)}</b>${tip.rating ? ` · ${"★".repeat(tip.rating)}` : ""}${from}\n${tgEsc(who)}${tip.message ? `\n„${tgEsc(tip.message)}”` : ""}`);
   });
 }
 

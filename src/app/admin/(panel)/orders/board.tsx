@@ -283,6 +283,7 @@ function OrderCard({ o, board, busy, run, onOpen, onPick }: { o: Order; board: A
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Badge tone={fresh ? "muted" : pay.tone}>{pay.text}</Badge>
+          {o.tip > 0 && <Badge tone={fresh ? "muted" : "info"}>napiwek {money(o.tip)}</Badge>}
           {!done && o.status !== "new" && <Badge tone={statusTone[o.status]}>{statusText[o.status]}</Badge>}
           {o.promisedAt && !done && <Badge tone={late > 0 ? "bad" : "muted"}>{late > 0 ? `spóźnione ${late} min` : `na ${clock(o.promisedAt)}`}</Badge>}
           {o.when !== "asap" && !o.promisedAt && <Badge tone="info">na godzinę {clock(o.when)}</Badge>}
@@ -562,7 +563,7 @@ function DetailSheet({ o, board, busy, run, onClose, onPick }: { o?: Order; boar
           <dl className="mt-3 flex flex-col gap-1 text-sm">
             {(shown.packagingFee ?? 0) > 0 && <Sum label="Opakowania" value={money(shown.packagingFee ?? 0)} />}
             {shown.type === "delivery" && <Sum label="Dostawa" value={shown.deliveryFee ? money(shown.deliveryFee) : "gratis"} />}
-            {shown.tip > 0 && <Sum label="Napiwek" value={money(shown.tip)} />}
+            {shown.tip > 0 && <Sum label="Napiwek dla kierowcy" value={money(shown.tip)} />}
             <div className="mt-1 flex items-baseline justify-between gap-3 text-base">
               <dt className="font-bold">Razem</dt>
               <dd className="display tnum text-3xl leading-none">{money(shown.total)}</dd>

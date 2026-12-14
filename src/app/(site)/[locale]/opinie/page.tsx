@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: d.reviews.meta.title, description: d.reviews.meta.description };
 }
 
-export default async function Page({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ z?: string; s?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ z?: string; s?: string; o?: string; t?: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const query = await searchParams;
@@ -28,8 +28,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const d = getDict(locale, settings.texts);
   const r = d.reviews;
 
-  const orderCode = typeof query.z === "string" ? query.z.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12) : "";
+  // ?t=<tracking token> (the e-mail and the dock's "Oceń zamówienie"): the review is tied to that order,
+  // and only an order that has reached the guest; the bare code (?z=) only names it in the lead
+  const token = typeof query.t === "string" && /^[A-Za-z0-9_-]{12,80}$/.test(query.t) ? query.t : "";
+  const order = token ? await db.find("orders", (o) => o.token === token && (o.status === "delivered" || o.status === "picked_up")) : undefined;
+  const orderCode = order ? order.code : typeof query.z === "string" ? query.z.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12) : "";
   const source: Review["source"] = orderCode ? "order" : query.s === "tip" ? "tip" : query.s === "qr" ? "qr" : "site";
+  // the stars of the "Czy smakowało?" e-mail: ?o=1…5 opens the form with that many already picked
+  const picked = Number(query.o);
+  const preset = Number.isInteger(picked) && picked >= 1 && picked <= 5 ? picked : 0;
   const stats = reviewStats(published);
   const { googleReviewUrl, googleRating, googleCount } = settings.contact;
 
@@ -42,7 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <p className="lead mt-6 max-w-xl text-muted">{orderCode ? fill(r.leadOrder, { code: orderCode }) : r.lead}</p>
           </div>
           <div className="lg:pt-36">
-            <ReviewFlow publishMin={settings.reviews.publishMinStars} googleMin={settings.reviews.googleMinStars} googleUrl={googleReviewUrl} source={source} />
+            <ReviewFlow publishMin={settings.reviews.publishMinStars} googleMin={settings.reviews.googleMinStars} googleUrl={googleReviewUrl} source={source} rating={preset} order={order ? token : undefined} />
           </div>
         </div>
       </section>

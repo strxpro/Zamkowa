@@ -289,7 +289,10 @@ export function DriverApp({ token, initial }: { token: string; initial: DriverVi
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                         <span className="inline-flex min-w-0 items-center gap-2 font-semibold leading-snug">
                           <Icon name={o.toCollect <= 0 ? "check" : o.payment.method === "cash" ? "cash" : "card"} size={20} className="shrink-0" />
-                          {collect(o)}
+                          <span>
+                            {collect(o)}
+                            {o.tip > 0 && <span className="text-muted"> · {fill(T.tip.short, { amount: money(o.tip) })}</span>}
+                          </span>
                         </span>
                         <span className="tnum shrink-0 text-sm font-semibold text-muted">{on ? etaLine(o) : o.promisedAt ? fill(T.promised, { time: clock(o.promisedAt) }) : null}</span>
                       </div>
@@ -316,7 +319,10 @@ export function DriverApp({ token, initial }: { token: string; initial: DriverVi
                         {typeof o.distanceM === "number" ? ` · ${km(o.distanceM, locale)} km` : ""}
                         {o.promisedAt ? ` · ${fill(T.promised, { time: clock(o.promisedAt) })}` : ""}
                       </p>
-                      <p className="mt-2 font-semibold">{collect(o)}</p>
+                      <p className="mt-2 font-semibold">
+                        {collect(o)}
+                        {o.tip > 0 && <span className="text-muted"> · {fill(T.tip.short, { amount: money(o.tip) })}</span>}
+                      </p>
                     </button>
                     <button type="button" onClick={() => act("take", o.id)} disabled={busy !== null} className="btn btn-lg btn-block mt-4">
                       {busy === `take:${o.id}` ? <Dots /> : T.take}
@@ -340,6 +346,11 @@ export function DriverApp({ token, initial }: { token: string; initial: DriverVi
                   </p>
                   <p className="display tnum mt-1 text-4xl">{money(view.today.cash)}</p>
                 </div>
+                {view.today.tips > 0 && (
+                  <p className="col-span-2 font-semibold text-muted">
+                    {T.today} · {T.todayTips}: <span className="tnum text-fg">{money(view.today.tips)}</span>
+                  </p>
+                )}
               </footer>
             </motion.div>
           )}
@@ -351,6 +362,7 @@ export function DriverApp({ token, initial }: { token: string; initial: DriverVi
           <div className="pt-2">
             <p className="lead text-muted">{confirmPay.payment.method === "cash" ? T.cashText : T.cardText}</p>
             <p className="display tnum mt-4 text-6xl">{money(confirmPay.toCollect)}</p>
+            {confirmPay.tip > 0 && <p className="mt-2 font-semibold text-muted">{fill(T.tip.inside, { amount: money(confirmPay.tip) })}</p>}
             <button type="button" onClick={() => deliver(confirmPay, confirmPay.payment.method === "cash")} disabled={busy !== null} className="btn btn-lg btn-block mt-6 !min-h-[4.5rem]">
               {busy ? <Dots /> : confirmPay.payment.method === "cash" ? T.cashYes : T.cardYes}
             </button>
@@ -405,7 +417,7 @@ function Detail({
   statusLabel: string;
   etaLine: string | null;
 }) {
-  const { d } = useI18n();
+  const { d, money } = useI18n();
   const T = d.driver;
   const on = o.status === "on_the_way";
   const pin = hasPin(o) ? { lat: o.address.lat, lng: o.address.lng } : null;
@@ -479,7 +491,10 @@ function Detail({
       {/* what to take at the door */}
       <div data-theme={o.toCollect > 0 ? "saffron" : "forest"} className="mt-4 flex items-center gap-3 rounded-[var(--r-md)] bg-bg px-4 py-4 text-fg">
         <Icon name={o.toCollect <= 0 ? "check" : o.payment.method === "cash" ? "cash" : "card"} size={28} className="shrink-0" />
-        <p className="text-xl font-bold leading-tight">{collect}</p>
+        <p className="text-xl font-bold leading-tight">
+          {collect}
+          {o.tip > 0 && <span className="mt-1 block text-base font-semibold opacity-80">{fill(o.toCollect > 0 ? T.tip.inside : T.tip.paid, { amount: money(o.tip) })}</span>}
+        </p>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
@@ -549,7 +564,7 @@ function Detail({
               </p>
             )}
             <SimSwitch on={sim} onChange={onSim} label={T.sim.label} hint={T.sim.hint} />
-            <button type="button" onClick={onStart} disabled={busy !== null || o.status === "new"} className="btn btn-block !min-h-24 flex-col !gap-1.5 !rounded-[2rem]">
+            <button type="button" onClick={onStart} disabled={busy !== null || o.status === "new"} className="btn btn-block !min-h-24 flex-col !gap-1.5 !rounded-[var(--r-xl)]">
               {busy?.startsWith("start") ? (
                 <Dots />
               ) : (
@@ -636,7 +651,7 @@ function HoldButton({ label, hint, hold, busy, onConfirm }: { label: string; hin
       onContextMenu={(e) => e.preventDefault()}
       // tap when there is money to confirm first; keyboard "click" (detail 0) always works
       onClick={(e) => (!hold || e.detail === 0) && onConfirm()}
-      className="relative flex min-h-24 w-full touch-none flex-col items-center justify-center gap-1 overflow-hidden rounded-[2rem] bg-ok text-paper transition-transform active:scale-[0.985] disabled:opacity-60"
+      className="relative flex min-h-24 w-full touch-none flex-col items-center justify-center gap-1 overflow-hidden rounded-[var(--r-xl)] bg-ok text-paper transition-transform active:scale-[0.985] disabled:opacity-60"
     >
       <span className="absolute inset-0 origin-left bg-paper/30" style={{ transform: `scaleX(${holding ? 1 : 0})`, transition: holding ? "transform 900ms linear" : "transform 180ms ease-out" }} aria-hidden="true" />
       {busy ? (

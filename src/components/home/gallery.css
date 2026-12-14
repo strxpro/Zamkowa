@@ -1,0 +1,145 @@
+/* The gallery viewer: an endless cover flow (components/home/gallery.tsx). Only transform and
+   opacity move; the blur under each photo is painted once and never animated. */
+
+.cf {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  /* the size of the photo in the middle: a box it fits in */
+  --cf-w: 78vw;
+  --cf-h: 60svh;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (min-width: 768px) {
+  .cf {
+    --cf-w: 60vw;
+    --cf-h: 70svh;
+  }
+}
+
+.cf-backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--c-ink) 95%, transparent);
+}
+
+.cf-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 1000px;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.cf-stage:active {
+  cursor: grabbing;
+}
+@media (min-width: 768px) {
+  .cf-stage {
+    perspective: 1700px;
+  }
+}
+
+.cf-slot {
+  grid-area: 1 / 1;
+  width: min(var(--cf-w), calc(var(--cf-h) * var(--r)));
+  aspect-ratio: var(--r);
+  will-change: transform, opacity;
+}
+
+.cf-pic {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--c-ink);
+  /* light from the upper left: the shadow falls down and to the right */
+  box-shadow: 14px 26px 60px -18px rgb(0 0 0 / 0.85);
+  will-change: transform;
+}
+
+/* a tiny copy, blurred once: what a photo at the side shows */
+.cf-pic > .cf-soft {
+  object-fit: cover;
+  transform: scale(1.12);
+  filter: blur(10px);
+  opacity: 0.6;
+}
+/* on a weak device the soft copy is just the tiny picture, dimmed: no filter at all */
+html[data-lite] .cf-pic > .cf-soft {
+  filter: none;
+}
+
+.cf-sharp {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.cf-close {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  right: calc(env(safe-area-inset-right, 0px) + 0.75rem);
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 999px;
+  background: var(--c-paper);
+  color: var(--c-ink);
+  box-shadow: 3px 6px 18px -6px rgb(0 0 0 / 0.6);
+  transition: transform 0.2s var(--ease-soft);
+}
+.cf-close:active {
+  transform: scale(0.9);
+}
+
+.cf-bar {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  pointer-events: none;
+}
+.cf-arrow {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-paper) 12%, transparent);
+  color: var(--c-paper);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-paper) 22%, transparent);
+  transition:
+    transform 0.2s var(--ease-soft),
+    background-color 0.2s;
+}
+.cf-arrow:active {
+  transform: scale(0.9);
+}
+@media (hover: hover) {
+  .cf-arrow:hover {
+    background: color-mix(in srgb, var(--c-paper) 22%, transparent);
+  }
+}
+.cf-count {
+  min-width: 4.5rem;
+  text-align: center;
+  color: var(--c-paper);
+}
+
+/* a weak device turns the side photos flat (a squeeze, not a 3D turn): far less work per frame */
+html[data-lite] .cf-stage {
+  perspective: none;
+}

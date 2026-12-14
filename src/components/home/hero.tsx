@@ -19,16 +19,29 @@ export type HeroPizza = {
   src: string;
 };
 
+/** a picture of the room for the band above the wall */
+export type HeroRoom = {
+  src: string;
+  /** what must stay in the frame when the band is narrower than the picture (CSS object-position) */
+  focus?: string;
+};
+
 type Side = 0 | 1;
 /** what one side shows, and the half that is on its way out */
 type Slot = { cur: number; out: number | null };
 
 const img = (src: string, first: boolean) => getImageProps({ src: render(src), alt: "", width: 1400, height: 1400, sizes: "(max-width: 1023px) 172vw, 70vw", priority: first }).props;
+/** the room is a wide picture in a band that is narrower on a phone: 16:9 shown about 180vw wide there */
+const roomImg = (src: string, first: boolean) => getImageProps({ src, alt: "", width: 2560, height: 1440, sizes: "(max-width: 1023px) 190vw, 110vw", priority: first, quality: 75 }).props;
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 /** a half changes by itself this often */
 const AUTO = 4300;
+/** a picture of the room stays this long */
+const ROOM = 6500;
 /** the letter-spacing of the title, in em (the same number sizes it: lib/fit.ts) */
-const TRACK = -0.03;
+const TRACK = 0;
+/** the full stop is drawn a little wider (a brick, hero.css): its extra width in em */
+const STOP = 0.07;
 /** the full stop that ends a line is the one red brick of the screen */
 const stop = (line: string) =>
   line.endsWith(".") ? (
@@ -41,21 +54,84 @@ const stop = (line: string) =>
   );
 
 /**
- * First screen: two words and one pizza far too big for the screen. The pizza is two halves of two
- * real pizzas from the menu; every few seconds one half is swapped for another (and at once when it
- * is tapped): the old one shoots out, the new one flies in, hangs a finger's width away and slams
- * shut (the travel is CSS, hero.css: sideways on a phone, up and down on a wide screen). Their names
- * stand beside them, and the price of the pair is a sticker that opens the half-and-half builder
- * with exactly these two.
- * Everything that moves is a transform; the first two halves are in the HTML, so they show at once.
+ * The pictures of the room behind the wall: they cross-fade every few seconds and each drifts
+ * closer while it is shown (a transform on the picture, nothing else). Only the first is in the
+ * HTML; the next one is fetched a moment before its turn. A tap shows the next at once.
  */
-export function Hero({ pizzas }: { pizzas: HeroPizza[] }) {
+/**
+ * `live`: the band is on screen (the drift and the ticks run; CSS stills them for reduced motion).
+ * `auto`: the pictures change by themselves (not with reduced motion: then only a tap changes them).
+ * Neither changes the first render, so the server's markup is the browser's.
+ */
+function Room({ rooms, live, auto, alt, next }: { rooms: HeroRoom[]; live: boolean; auto: boolean; alt: string; next: string }) {
+  const n = rooms.length;
+  const [at, setAt] = useState(0);
+  /** the picture that is fading out keeps drifting until it is gone */
+  const [prev, setPrev] = useState<number | null>(null);
+  /** how many pictures are in the page so far */
+  const [have, setHave] = useState(1);
+  const go = useCallback(() => {
+    setAt((a) => {
+      setPrev(a);
+      return (a + 1) % n;
+    });
+    setHave((h) => Math.min(n, Math.max(h, 2)));
+  }, [n]);
+  useEffect(() => {
+    if (n < 2) return;
+    const ahead = setTimeout(() => setHave((h) => Math.min(n, Math.max(h, at + 2))), 1500);
+    const gone = setTimeout(() => setPrev(null), 1600);
+    const turn = live && auto ? setTimeout(go, ROOM) : undefined;
+    return () => {
+      clearTimeout(ahead);
+      clearTimeout(gone);
+      clearTimeout(turn);
+    };
+  }, [at, live, auto, n, go]);
+
+  return (
+    <div className="hero-room">
+      {rooms.slice(0, have).map((r, i) => (
+        <div key={r.src} className={`hero-room-pic ${i === at ? "is-on" : ""} ${i === at || i === prev ? "is-live" : ""}`} style={r.focus ? ({ "--focus": r.focus } as React.CSSProperties) : undefined}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...roomImg(r.src, i === 0)} alt={i === 0 ? alt : ""} draggable={false} />
+        </div>
+      ))}
+      {n > 1 && (
+        <>
+          <button type="button" className="hero-room-tap" aria-label={next} onClick={go} />
+          <span aria-hidden className={`hero-ticks ${live ? "is-live" : ""}`}>
+            {rooms.map((r, i) => (
+              <i key={r.src} className={i === at ? "is-on" : ""} />
+            ))}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * First screen: the room seen over a castle wall, two words, two buttons, and under them one pizza
+ * far too big for the screen. The upper part is a band of pictures of the restaurant itself; the
+ * navy brick wall rises in front of it with battlements, the first word stands on the wall and the
+ * second is written on it. Only the top of the pizza shows at first: the rest comes with the scroll.
+ * The pizza is two halves of two real pizzas from the menu; every few seconds one half is swapped
+ * for another (and at once when it is tapped): the old one shoots out, the new one flies in, hangs
+ * a finger's width away and slams shut (the travel is CSS, hero.css: sideways on a phone, up and
+ * down on a wide screen). Their names stand beside them, and the price of the pair is a sticker
+ * that opens the half-and-half builder with exactly these two.
+ * Everything that moves is a transform; the first picture and the first two halves are in the HTML.
+ */
+export function Hero({ pizzas, rooms }: { pizzas: HeroPizza[]; rooms: HeroRoom[] }) {
   const { d, money, href } = useI18n();
   const h = d.home.hero;
   const builder = useHalfBuilder();
   const reduce = useReducedMotion() ?? false;
   const ref = useRef<HTMLElement>(null);
   const seen = useRef(true);
+  /** the same as a state, for what is drawn: the room's pictures change only while they are looked at */
+  const [onScreen, setOnScreen] = useState(true);
   const n = pizzas.length;
   /** a pizza in two flavours when it can be ordered like that (settings.delivery.halves); otherwise one whole pizza that changes */
   const split = builder.enabled && n > 1;
@@ -77,7 +153,13 @@ export function Hero({ pizzas }: { pizzas: HeroPizza[] }) {
   const rotate = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 26]);
 
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting), { threshold: 0.3 });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        seen.current = e.isIntersecting;
+        setOnScreen(e.isIntersecting);
+      },
+      { threshold: 0.3 },
+    );
     if (ref.current) io.observe(ref.current);
     return () => io.disconnect();
   }, []);
@@ -151,7 +233,8 @@ export function Hero({ pizzas }: { pizzas: HeroPizza[] }) {
 
   const [L, R] = [pizzas[pair[0]], pizzas[pair[1]]];
   // the widest line decides the size of both: together they fill the column (lib/fit.ts)
-  const fit = (Math.max(lineEm(h.title1, TRACK), lineEm(h.title2, TRACK)) * 1.03).toFixed(3);
+  const lineW = (line: string) => lineEm(line, TRACK) + (line.endsWith(".") ? STOP : 0);
+  const fit = (Math.max(lineW(h.title1), lineW(h.title2)) * 1.02).toFixed(3);
   const price = L && R ? Math.max(L.price, R.price) : 0;
 
   const half = (side: Side) => {
@@ -193,21 +276,26 @@ export function Hero({ pizzas }: { pizzas: HeroPizza[] }) {
   );
 
   return (
-    <section ref={ref} data-theme="navy" className="hero hero-wall relative isolate flex min-h-[100svh] flex-col overflow-hidden text-fg" style={{ "--fit": fit } as React.CSSProperties}>
-      <div className="wrap relative z-[2] flex flex-col pt-[calc(var(--header-h)+1.1rem)] lg:pointer-events-none lg:flex-1 lg:justify-center lg:pb-10 lg:pt-[calc(var(--header-h)+1rem)]">
-        <h1 className="display hero-title flex flex-col !leading-[0.84] !tracking-[-0.03em]">
-          {/* each line rises from behind its own baseline; the padding keeps accents and descenders inside the mask */}
-          <span className="-my-[0.12em] block self-start overflow-hidden py-[0.12em]">
+    <section ref={ref} data-theme="navy" className="hero relative isolate flex flex-col overflow-hidden text-fg" style={{ "--fit": fit } as React.CSSProperties}>
+      <Room rooms={rooms} live={onScreen} auto={!reduce} alt={h.room} next={h.next} />
+      {/* the wall in front of the room: navy brick, battlements on top */}
+      <div aria-hidden className="hero-wall battlement" />
+
+      <div className="hero-words wrap relative z-[2] flex flex-col">
+        <h1 className="display hero-title flex flex-col">
+          {/* the first word rises from behind the wall and stands on it; the second is written on the wall.
+              The padding keeps accents and tails inside the masks. */}
+          <span className="hero-l1 block self-start overflow-hidden">
             <span className="hero-line block">{stop(h.title1)}</span>
           </span>
-          <span className="-mb-[0.26em] -mt-[0.12em] block self-start overflow-hidden pb-[0.26em] pt-[0.12em]">
+          <span className="hero-l2 block self-start overflow-hidden">
             <span className="hero-line block" style={{ "--d": "0.09s" } as React.CSSProperties}>
               {stop(h.title2)}
             </span>
           </span>
         </h1>
 
-        <div className="hero-rise mt-4 grid grid-cols-2 gap-2.5 lg:pointer-events-auto lg:mt-9 lg:flex" style={{ "--d": "0.22s" } as React.CSSProperties}>
+        <div className="hero-rise hero-cta mt-4 grid grid-cols-2 gap-2.5 lg:mt-7 lg:flex" style={{ "--d": "0.22s" } as React.CSSProperties}>
           <Link href={href("/zamow")} className="btn btn-lg !px-4">
             <Icon name="bag" size={20} />
             <span className="lg:hidden">{d.common.cta.orderShort}</span>
@@ -220,11 +308,11 @@ export function Hero({ pizzas }: { pizzas: HeroPizza[] }) {
           </Link>
         </div>
 
-        {/* on a wide screen the two names stand under the buttons, one per line: nothing shifts when one changes */}
+        {/* on a wide screen the two names stand beside the pizza, one per line: nothing shifts when one changes */}
         {L && R && (
-          <p className="display hero-rise mt-8 hidden flex-col text-[1.6rem] !leading-[1.3] lg:flex" style={{ "--d": "0.5s" } as React.CSSProperties}>
-            <span className="block h-[1.3em] overflow-hidden">{name(L)}</span>
-            {split && <span className="block h-[1.3em] overflow-hidden">{name(R)}</span>}
+          <p className="display hero-rise hero-pair hidden flex-col lg:flex" style={{ "--d": "0.5s" } as React.CSSProperties}>
+            <span className="block h-[1.16em] overflow-hidden">{name(L)}</span>
+            {split && <span className="block h-[1.16em] overflow-hidden">{name(R)}</span>}
           </p>
         )}
       </div>

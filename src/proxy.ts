@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isLocale, localeFromCountry, pickLocale } from "@/lib/i18n";
 
 /** Paths that are not localized: the panel and the app-like pages opened from links, QR codes and NFC tags. */
-const APP = new Set(["admin", "track", "driver", "screen", "t", "r"]);
+const APP = new Set(["admin", "track", "pay", "driver", "screen", "t", "r"]);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

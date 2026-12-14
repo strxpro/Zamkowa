@@ -2,6 +2,7 @@
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { useMascot } from "@/components/mascot/context";
 import { Mark } from "@/components/ui/mark";
 import { Icon } from "@/components/ui/icon";
 import { TimeBoxes, type TimeOption } from "@/components/ui/time-boxes";
@@ -76,6 +77,7 @@ export function StepWhen({
 }) {
   const { d, t, locale } = useI18n();
   const w = d.reserve.when;
+  const mascot = useMascot();
   const cfg = settings.reservations;
   const still = useReducedMotion();
   const last = useMemo(() => addDays(today, cfg.maxDaysAhead), [today, cfg.maxDaysAhead]);
@@ -197,7 +199,18 @@ export function StepWhen({
   }, [noTimes]);
 
   const cta = (
-    <button type="button" className="btn btn-lg btn-block" disabled={!time} onClick={onNext}>
+    // with no time picked yet the button still answers: the mascot points at the hour | minute boxes
+    <button
+      type="button"
+      className="btn btn-lg btn-block"
+      disabled={!time && noTimes}
+      aria-disabled={!time || undefined}
+      onClick={() => {
+        if (time) return onNext();
+        boxes.current?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+        mascot.forgot(w.time, boxes.current);
+      }}
+    >
       {time ? (
         <>
           {w.cta} <Icon name="arrow" size={20} />
@@ -302,8 +315,8 @@ export function StepWhen({
                       onClick={() => pick(day)}
                       className={cx("relative grid h-12 place-items-center rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-accent", !off && "transition-transform duration-150 active:scale-90")}
                     >
-                      {!off && !on && <span className={cx("absolute inset-0.5 rounded-[0.9rem] bg-fg/6", day === today && "shadow-[inset_0_0_0_2px_var(--accent)]")} />}
-                      {on && <motion.span layoutId="booking-day" className="absolute inset-0.5 rounded-[0.9rem] bg-accent" transition={glide} />}
+                      {!off && !on && <span className={cx("absolute inset-0.5 rounded-[var(--r-sm)] bg-fg/6", day === today && "shadow-[inset_0_0_0_2px_var(--accent)]")} />}
+                      {on && <motion.span layoutId="booking-day" className="absolute inset-0.5 rounded-[var(--r-sm)] bg-accent" transition={glide} />}
                       <span className={cx("tnum relative text-[1.08rem] font-semibold leading-none", on ? "text-on-accent" : off ? "text-fg/30" : m === "full" ? "text-fg/45" : "text-fg", m === "closed" && "line-through decoration-2")}>{Number(day.slice(8))}</span>
                       {(m === "few" || m === "full") && <span className={cx("absolute bottom-[0.42rem] left-1/2 size-1.5 -translate-x-1/2 rounded-full", on ? "bg-on-accent" : m === "few" ? "bg-warn" : "bg-fg/30")} />}
                       {sp && <span className={cx("absolute right-1.5 top-1.5 size-1.5 rounded-full", on ? "bg-on-accent" : "bg-accent-2")} />}

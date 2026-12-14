@@ -72,7 +72,7 @@ function Card({ review: r, index, roomy = false }: { review: WallReview; index: 
   return (
     <motion.li
       data-theme={look.theme}
-      className={`relative mb-4 break-inside-avoid overflow-hidden rounded-[2rem] p-6 text-fg shadow-[0_1px_0_var(--line),0_26px_50px_-36px_rgb(26_19_23/0.5)] sm:p-7 lg:mb-5 ${look.theme === "paper" ? "bg-card" : "bg-bg"}`}
+      className={`relative mb-4 break-inside-avoid overflow-hidden rounded-[var(--r-xl)] p-6 text-fg shadow-[0_1px_0_var(--line),0_26px_50px_-36px_rgb(26_19_23/0.5)] sm:p-7 lg:mb-5 ${look.theme === "paper" ? "bg-card" : "bg-bg"}`}
       initial={{ opacity: 0, y: 36, rotate: tilt }}
       whileInView={{ opacity: 1, y: 0, rotate: 0 }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}

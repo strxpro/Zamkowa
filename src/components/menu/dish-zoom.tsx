@@ -124,7 +124,7 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
                   </span>
                 )}
               </div>
-              <motion.div data-theme="paper" className="wall pointer-events-auto relative rounded-t-[2rem] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-[6.5rem] text-fg sm:rounded-[2rem] sm:px-8 sm:pb-8" initial={{ opacity: 0, y: 60 }} animate={{ opacity: leaving ? 0 : 1, y: leaving ? 30 : 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }}>
+              <motion.div data-theme="paper" className="wall nest pointer-events-auto relative rounded-t-[var(--r-out)] px-5 [--inset:1.25rem] [--r-out:var(--r-xl)] sm:[--inset:2rem] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-[6.5rem] text-fg sm:rounded-[var(--r-out)] sm:px-8 sm:pb-8" initial={{ opacity: 0, y: 60 }} animate={{ opacity: leaving ? 0 : 1, y: leaving ? 30 : 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }}>
                 {both && (
                   <div className="mb-4 flex justify-center">
                     <Segmented value={view} onChange={setView} options={[{ value: "auto", label: m.photo }, { value: "render", label: m.render }]} />
@@ -151,7 +151,7 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
                         const size = sizeLabel(item, v, locale) ?? "";
                         const name = `${t(item.name)} ${size}`;
                         return (
-                          <div key={v.id} className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl py-1.5 pl-4 pr-2 transition-[background-color,box-shadow] duration-200 ${n > 0 ? "bg-accent/10 shadow-[inset_0_0_0_2px_var(--accent)]" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>
+                          <div key={v.id} className={`flex min-h-16 items-center justify-between gap-3 rounded-[var(--r-in)] py-1.5 pl-4 pr-2 transition-[background-color,box-shadow] duration-200 ${n > 0 ? "bg-accent/10 shadow-[inset_0_0_0_2px_var(--accent)]" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`}>
                             <p className="min-w-0 font-semibold leading-tight">
                               <span className="block [overflow-wrap:anywhere]">{size}</span>
                               <span className="tnum block font-medium text-muted">{money(v.price)}</span>

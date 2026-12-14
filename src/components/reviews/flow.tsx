@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "@/components/i18n";
+import { useMascot } from "@/components/mascot/context";
 import { CheckMark, Dots } from "@/components/ui/controls";
 import { GoogleG, Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
@@ -47,7 +48,7 @@ function copyNow(text: string): boolean {
  *   at or above `googleMin` → one more step: copy the text and open the Google review page
  * The Google link is offered after every rating — as the big step or as a quiet line.
  */
-export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }: { publishMin: number; googleMin: number; googleUrl: string; source?: Review["source"] }) {
+export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site", rating: preset = 0, order }: { publishMin: number; googleMin: number; googleUrl: string; source?: Review["source"]; /** stars already picked (a star tapped in the e-mail) */ rating?: number; /** the tracking token of the order being rated: the review is tied to that order */ order?: string }) {
   const { d, locale } = useI18n();
   const r = d.reviews;
   const toast = useToast();
@@ -57,7 +58,8 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
   const opened = useRef(0);
   const wrap = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const [rating, setRating] = useState(0);
+  const mascot = useMascot();
+  const [rating, setRating] = useState(preset);
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
@@ -88,6 +90,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
     if (low && text.trim().length < 3) {
       setError({ at: "text", msg: r.form.textRequired });
       textRef.current?.focus();
+      mascot.forgot(r.form.textLow, textRef.current);
       return;
     }
     setSending(true);
@@ -104,6 +107,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
         ...(photoUrl ? { photo: photoUrl } : {}),
         locale,
         source,
+        ...(order ? { order } : {}),
         website: trap,
         elapsed: Date.now() - opened.current,
       });
@@ -148,7 +152,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
   );
 
   const googleStep = sent && (
-    <motion.div key="google" layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={spring} className="mt-6 rounded-[1.5rem] bg-fg/6 p-4 text-left sm:p-5">
+    <motion.div key="google" layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={spring} className="mt-6 rounded-[var(--r-lg)] bg-fg/6 p-4 text-left sm:p-5">
       <p className="flex items-center gap-2.5 text-lg font-semibold leading-tight">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-[inset_0_0_0_1px_var(--line)]">
           <GoogleG size={18} />
@@ -293,7 +297,7 @@ export function ReviewFlow({ publishMin, googleMin, googleUrl, source = "site" }
                     {r.low.contactSaved}
                   </motion.p>
                 ) : (
-                  <form onSubmit={saveContact} className="mt-6 rounded-[1.5rem] bg-fg/6 p-4 text-left sm:p-5">
+                  <form onSubmit={saveContact} className="mt-6 rounded-[var(--r-lg)] bg-fg/6 p-4 text-left sm:p-5">
                     <p className="text-lg font-semibold leading-tight">{r.low.contactTitle}</p>
                     <p className="mt-1 text-muted">{r.low.contactText}</p>
                     <label className="field mt-3">

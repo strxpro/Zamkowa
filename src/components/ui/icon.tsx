@@ -26,6 +26,9 @@ const paths = {
   card: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18M7 15h4",
   cash: "M3 7h18v10H3V7Zm9 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6 10v4m12-4v4",
   chat: "M4 5h16v11H9l-5 4V5Z",
+  send: "M12 19V5m-6.5 6.5L12 5l6.5 6.5",
+  /** a speech bubble with merlons on top: the chat launcher */
+  chatKeep: "M4 21V5h3.5v3h3V5h3v3h3V5H20v12H9l-5 4Z",
   mail: "M3 6h18v12H3V6Zm0 1 9 6.5L21 7",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-9-9h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z",
   bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4.5h4",

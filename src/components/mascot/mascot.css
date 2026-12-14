@@ -1,0 +1,364 @@
+/* ───────────────────────── Baszta, the mascot (components/mascot/) ─────────────────────────
+   The drawing (tower.tsx) is driven by data attributes on the <svg>: data-mood, data-pose, data-look,
+   data-facing, data-walk. Every part moves with transform and opacity only. Loops (blink, breath, wave,
+   talk, orbit, "z", steps) stop under reduced motion; the idle ones also on weak devices (html[data-lite])
+   and while the pet is off screen (.pet-off). */
+
+.tw {
+  position: relative; /* paints over the sign's stick, which comes before it */
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  --tw-brick: var(--c-brick);
+  --tw-plaster: var(--c-cream);
+  --tw-ink: var(--c-navy);
+  --tw-dark: var(--c-ink);
+  --tw-limb: var(--c-navy);
+}
+/* on a dark wall the limbs would vanish into the soot: there they are plaster */
+.tw-on-dark .tw {
+  --tw-limb: var(--c-sand);
+  --tw-plaster: var(--c-paper);
+}
+
+.tw-brick { fill: var(--tw-brick); }
+.tw-mortar { fill: none; stroke: rgb(255 228 206 / 0.3); stroke-width: 1; }
+.tw-plaster { fill: var(--tw-plaster); stroke: rgb(26 19 20 / 0.3); stroke-width: 1.2; }
+.tw-shade { fill: rgb(26 19 20 / 0.22); }
+.tw-lit { fill: rgb(255 240 226 / 0.12); }
+.tw-shadow { fill: rgb(26 19 20 / 0.32); }
+.tw-dark { fill: var(--tw-dark); }
+.tw-door { fill: var(--c-oak); }
+.tw-plank { stroke: rgb(26 19 20 / 0.35); stroke-width: 1.2; }
+.tw-white { fill: #fffaf3; }
+.tw-ink { fill: var(--tw-ink); }
+.tw-glint { fill: #fffaf3; }
+.tw-lid { fill: var(--tw-brick); }
+.tw-stroke { fill: none; stroke: var(--tw-ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.tw-thin { stroke-width: 2.4; }
+.tw-tongue { fill: var(--c-rose); }
+.tw-cheek { fill: var(--c-rose); opacity: 0; transition: opacity 0.3s; }
+.tw-star { fill: var(--c-sand); stroke: var(--tw-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.tw-pivot { fill: transparent; pointer-events: none; }
+.tw-foot { fill: var(--tw-limb); }
+.tw-limb { fill: none; stroke: var(--tw-limb); stroke-width: 5.2; stroke-linecap: round; }
+.tw-hand { fill: var(--tw-limb); }
+
+/* the parts that move turn around their own box */
+.tw-bob,
+.tw-foot,
+.tw-open,
+.tw-pupil,
+.tw-brow,
+.tw-m,
+.tw-orbit,
+.tw-z,
+.tw-arm {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tw-bob { transform-origin: 50% 100%; }
+
+/* ── what shows for each mood ── */
+.tw-happy,
+.tw-shut,
+.tw-squeeze,
+.tw-spiral,
+.tw-lid,
+.tw-m,
+.tw-stars,
+.tw-z,
+.tw-back {
+  opacity: 0;
+}
+.tw-open,
+.tw-m-smile,
+.tw-front {
+  opacity: 1;
+}
+.tw-open,
+.tw-happy,
+.tw-shut,
+.tw-squeeze,
+.tw-spiral,
+.tw-lid,
+.tw-m {
+  transition: opacity 0.12s;
+}
+
+.tw[data-mood="talk"] .tw-m-smile { opacity: 0; }
+.tw[data-mood="talk"] .tw-m-talk { opacity: 1; }
+
+.tw[data-mood="happy"] .tw-open,
+.tw[data-mood="happy"] .tw-m-smile { opacity: 0; }
+.tw[data-mood="happy"] .tw-happy,
+.tw[data-mood="happy"] .tw-m-grin { opacity: 1; }
+.tw[data-mood="happy"] .tw-cheek { opacity: 0.85; }
+
+.tw[data-mood="hurt"] .tw-open,
+.tw[data-mood="hurt"] .tw-m-smile { opacity: 0; }
+.tw[data-mood="hurt"] .tw-squeeze,
+.tw[data-mood="hurt"] .tw-m-ouch { opacity: 1; }
+.tw[data-mood="hurt"] .tw-cheek { opacity: 1; }
+
+.tw[data-mood="dizzy"] .tw-open,
+.tw[data-mood="dizzy"] .tw-m-smile { opacity: 0; }
+.tw[data-mood="dizzy"] .tw-spiral,
+.tw[data-mood="dizzy"] .tw-m-o,
+.tw[data-mood="dizzy"] .tw-stars { opacity: 1; }
+
+.tw[data-mood="offended"] .tw-m-smile { opacity: 0; }
+.tw[data-mood="offended"] .tw-lid,
+.tw[data-mood="offended"] .tw-m-flat { opacity: 1; }
+.tw[data-mood="offended"] .tw-cheek { opacity: 0.7; }
+
+.tw[data-mood="sleepy"] .tw-open,
+.tw[data-mood="sleepy"] .tw-m-smile { opacity: 0; }
+.tw[data-mood="sleepy"] .tw-shut,
+.tw[data-mood="sleepy"] .tw-m-o,
+.tw[data-mood="sleepy"] .tw-z { opacity: 1; }
+.tw[data-mood="sleepy"] .tw-m-o { transform: scale(0.7); }
+
+/* ── brows ── */
+.tw-brow { transition: transform 0.3s var(--ease-soft); }
+.tw[data-mood="talk"] .tw-brow { transform: translateY(-1.5px); }
+.tw[data-mood="happy"] .tw-brow { transform: translateY(-3.5px); }
+.tw[data-mood="hurt"] .tw-brow-l { transform: translateY(-1px) rotate(-16deg); }
+.tw[data-mood="hurt"] .tw-brow-r { transform: translateY(-1px) rotate(16deg); }
+.tw[data-mood="dizzy"] .tw-brow-l { transform: translateY(-3px) rotate(-10deg); }
+.tw[data-mood="dizzy"] .tw-brow-r { transform: translateY(-1px) rotate(8deg); }
+.tw[data-mood="offended"] .tw-brow-l { transform: translateY(3px) rotate(17deg); }
+.tw[data-mood="offended"] .tw-brow-r { transform: translateY(3px) rotate(-17deg); }
+.tw[data-mood="sleepy"] .tw-brow { transform: translateY(3.5px); }
+
+/* ── pupils ── */
+.tw-pupil { transition: transform 0.35s var(--ease-soft); }
+.tw[data-look="left"] .tw-pupil { transform: translate(-3.6px, 1px); }
+.tw[data-look="right"] .tw-pupil { transform: translate(3.6px, 1px); }
+.tw[data-look="up"] .tw-pupil { transform: translate(1.5px, -4px); }
+.tw[data-mood="offended"] .tw-pupil { transform: translate(-3.2px, 2.5px); }
+
+/* ── back ── */
+.tw[data-facing="back"] .tw-face,
+.tw[data-facing="back"] .tw-front { opacity: 0; }
+.tw[data-facing="back"] .tw-back { opacity: 1; }
+
+/* ── arms: 0deg hangs straight down; positive turns the left arm out, negative the right ── */
+.tw-arm { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.tw-arm-l { transform: rotate(16deg); }
+.tw-arm-r { transform: rotate(-16deg); }
+.tw[data-pose="wave"] .tw-arm-r { transform: rotate(-152deg); }
+.tw[data-pose="point-l"] .tw-arm-l { transform: rotate(96deg); }
+.tw[data-pose="point-r"] .tw-arm-r { transform: rotate(-96deg); }
+.tw[data-pose="up"] .tw-arm-l { transform: rotate(152deg); }
+.tw[data-pose="up"] .tw-arm-r { transform: rotate(-152deg); }
+.tw[data-pose="cross"] .tw-arm-l { transform: rotate(-66deg); }
+.tw[data-pose="cross"] .tw-arm-r { transform: rotate(66deg); }
+.tw[data-pose^="sign"] .tw-arm-r { transform: rotate(-168deg); }
+.tw[data-pose="sign-wave"] .tw-arm-l { transform: rotate(150deg); }
+.tw[data-facing="back"] .tw-arm-l { transform: rotate(10deg); }
+.tw[data-facing="back"] .tw-arm-r { transform: rotate(-10deg); }
+
+/* ── loops ── */
+@keyframes tw-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.08); }
+}
+@keyframes tw-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 0.982); }
+}
+@keyframes tw-talk {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}
+@keyframes tw-wave {
+  from { transform: rotate(-138deg); }
+  to { transform: rotate(-172deg); }
+}
+@keyframes tw-wave-l {
+  from { transform: rotate(136deg); }
+  to { transform: rotate(170deg); }
+}
+@keyframes tw-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes tw-z {
+  0% { transform: translate(0, 0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(6px, -16px); opacity: 0; }
+}
+@keyframes tw-step-l {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes tw-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.tw[data-mood="idle"] .tw-open,
+.tw[data-mood="talk"] .tw-open {
+  animation: tw-blink 4.8s 1.2s infinite;
+}
+.tw-eye-r .tw-open { animation-delay: 1.24s !important; }
+.tw[data-mood="idle"]:not([data-walk]) .tw-bob {
+  animation: tw-breathe 3.4s ease-in-out infinite;
+}
+.tw[data-mood="talk"] .tw-m-talk {
+  animation: tw-talk 0.19s ease-in-out infinite alternate;
+}
+.tw[data-pose="wave"] .tw-arm-r {
+  animation: tw-wave 0.42s ease-in-out 0.45s 4 alternate;
+}
+.tw[data-pose="sign-wave"] .tw-arm-l {
+  animation: tw-wave-l 0.42s ease-in-out 0.45s 4 alternate;
+}
+.tw[data-mood="dizzy"] .tw-orbit {
+  animation: tw-orbit 1.1s linear infinite;
+}
+.tw[data-mood="sleepy"] .tw-z {
+  animation: tw-z 2.2s ease-out infinite;
+}
+.tw[data-walk] .tw-bob { animation: tw-bob 0.34s ease-in-out infinite; }
+.tw[data-walk] .tw-foot-l { animation: tw-step-l 0.34s ease-in-out infinite; }
+.tw[data-walk] .tw-foot-r { animation: tw-step-l 0.34s ease-in-out 0.17s infinite; }
+
+html[data-lite] .tw[data-mood] .tw-open,
+html[data-lite] .tw[data-mood] .tw-bob,
+html[data-lite] .tw .tw-z,
+.pet-off .tw * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw *,
+  .pet-sign-board {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ───────────────────────── the floating pet (mascot.tsx) ───────────────────────── */
+.pet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pet {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pet-body {
+  position: relative;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pet-body:active { cursor: grabbing; }
+
+/* what it says: paper, ink, a tail that points at the tower; its shadow falls down and right */
+.pet-bubble {
+  position: absolute;
+  top: 2px;
+  width: max-content;
+  padding: 0.62rem 0.9rem 0.68rem;
+  border-radius: var(--r-md);
+  corner-shape: squircle;
+  background: var(--c-paper);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.32;
+  text-wrap: pretty;
+  box-shadow: 5px 7px 0 -1px rgb(26 19 20 / 0.2), 0 0 0 1.5px rgb(26 19 20 / 0.12);
+  pointer-events: none;
+}
+.pet-bubble::after {
+  content: "";
+  position: absolute;
+  top: 1.05rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: inherit;
+  rotate: 45deg;
+  border-radius: 0 0 0 3px;
+}
+.pet-bubble[data-side="left"] { right: calc(100% + 0.55rem); }
+.pet-bubble[data-side="left"]::after { right: -0.32rem; border-radius: 0 3px 0 0; }
+.pet-bubble[data-side="right"] { left: calc(100% + 0.55rem); }
+.pet-bubble[data-side="right"]::after { left: -0.32rem; }
+
+.pet-star {
+  position: absolute;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: -0.525rem 0 0 -0.525rem;
+  fill: var(--c-sand);
+  stroke: var(--c-navy);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* ───────────────────────── the pet at the end of every page (footer-pet.tsx) ───────────────────────── */
+.pet-stand {
+  position: absolute;
+  bottom: 0.2rem;
+  left: max(0.5rem, calc(50% - 16rem));
+  width: clamp(7.5rem, 33vw, 10.5rem);
+  pointer-events: none;
+}
+.pet-stick {
+  position: absolute;
+  left: 80.4%;
+  width: 0.36rem;
+  margin-left: -0.18rem;
+  bottom: 55%;
+  height: 37%;
+  border-radius: 0.2rem;
+  background: var(--c-oak);
+  box-shadow: inset -0.12rem 0 0 rgb(26 19 20 / 0.25);
+}
+.pet-sign {
+  position: absolute;
+  left: 80.4%;
+  bottom: 88%;
+  width: 0;
+  display: flex;
+  justify-content: center;
+  perspective: 600px;
+  pointer-events: auto;
+  z-index: 1; /* over the tower's box, which it overlaps a little */
+}
+.pet-sign-board {
+  display: block;
+  flex-shrink: 0;
+  width: max-content;
+  max-width: min(11.5rem, 52vw);
+  padding: 0.5rem 0.8rem 0.42rem;
+  border-radius: var(--r-sm);
+  corner-shape: squircle;
+  background: var(--c-paper);
+  color: var(--c-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 4.8vw, 1.65rem);
+  line-height: 1.02;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 4px 6px 0 -1px rgb(0 0 0 / 0.35);
+  transform-origin: 50% 100%;
+  cursor: pointer;
+}
+.pet-sign-board[data-tone="wine"] {
+  background: var(--c-wine);
+  color: #fff6ec;
+}

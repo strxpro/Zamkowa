@@ -1,19 +1,24 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { markRated, OrderGlyph, trackHref, trackValue, useActiveOrder } from "@/components/order/active-order";
 import { useCart } from "@/components/order/cart";
 import { useCartActions } from "@/components/order/cart-ui";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
+import { lineEm } from "@/lib/fit";
 import { localeNames, locales, type Locale } from "@/lib/i18n";
 import { telHref } from "@/lib/util";
 import { Logo } from "./logo";
 
 export type OpenInfo = { open: boolean; until?: string; nextDay?: string; nextTime?: string };
+export type Social = { href: string; label: string; icon: "instagram" | "facebook" };
+
+/** a page of this visit was opened from another page of the site: "Wróć" can go back in history */
+let inner = false;
 
 /** Remember the language picked by hand (the proxy reads this cookie on the next visit). */
 const rememberLocale = (l: Locale) => {
@@ -60,14 +65,44 @@ export function LangSwitch({ className = "" }: { className?: string }) {
   );
 }
 
-/* the curtain comes down and goes up on one slow-fast-slow curve; what is written on it arrives after */
+/* the curtain falls like a wall would: it speeds up, hits, gives a little and settles; it goes back
+   up on one quick slow-fast-slow curve. What is written on it arrives after, with the same ramp:
+   fast up, a long slow settle. */
+const DROP = [0.55, 0, 1, 0.45] as const;
 const CURTAIN = [0.76, 0, 0.24, 1] as const;
 const OUT = [0.16, 1, 0.3, 1] as const;
 const IN = [0.5, 0, 0.75, 0] as const;
 
-export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone: string; address: string; mapUrl: string }) {
+/**
+ * The quick way back on every page but the home page (phones): to the page the guest came from on
+ * this site, or home when the page was opened from outside. It is a link to the home page, so it
+ * works before the scripts have loaded.
+ */
+function BackPill({ hidden }: { hidden: boolean }) {
+  const { d, href } = useI18n();
+  const router = useRouter();
+  return (
+    <Link
+      href={href("/")}
+      onClick={(e) => {
+        if (!inner || window.history.length < 2) return;
+        e.preventDefault();
+        router.back();
+      }}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+      className={`back-pill transition-[opacity,translate] duration-300 ${hidden ? "pointer-events-none -translate-x-2 opacity-0" : ""}`}
+    >
+      <Icon name="arrowLeft" size={19} />
+      <span>{d.common.cta.back}</span>
+    </Link>
+  );
+}
+
+export function Header({ info, phone, address, mapUrl, socials = [] }: { info: OpenInfo; phone: string; address: string; mapUrl: string; socials?: Social[] }) {
   const { d, href, locale } = useI18n();
   const pathname = usePathname();
+  const home = pathname === `/${locale}` || pathname === `/${locale}/`;
   const cart = useCart();
   const basket = useCartActions();
   // an order placed in this browser: "Śledź" while it is alive, "Oceń zamówienie" once it is there
@@ -78,14 +113,23 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
   const liveLabel = liveValue ? `${d.common.cta.trackOrder}: ${liveValue}` : d.common.cta.trackOrder;
   const [menu, setMenu] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
-  useEffect(() => setMenu(false), [pathname]);
+  const first = useRef(true);
+  useEffect(() => {
+    setMenu(false);
+    if (first.current) first.current = false;
+    else inner = true;
+  }, [pathname]);
   useEffect(() => {
     if (!menu) return;
-    document.documentElement.style.overflow = "hidden";
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    // the dock and the chat step aside while the curtain is down
+    root.dataset.menu = "";
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
     window.addEventListener("keydown", onKey);
     return () => {
-      document.documentElement.style.overflow = "";
+      root.style.overflow = "";
+      delete root.dataset.menu;
       window.removeEventListener("keydown", onKey);
     };
   }, [menu]);
@@ -97,6 +141,8 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
     { href: href("/opinie"), label: d.common.nav.reviews },
     { href: `${href("/")}#kontakt`, label: d.common.nav.contact },
   ];
+  // the longest word of the menu fills the line between its number and its arrow; the rest follow its size
+  const menuFit = Math.max(...links.map((l) => lineEm(l.label))) * 1.03;
   const active = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
   const current = links.find((l) => active(l.href))?.href ?? null;
   // the red brick under the links: it sits under the current page and slides to the link being pointed at
@@ -125,9 +171,16 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
             <nav className="hidden items-center lg:flex" aria-label="Zamkowa" onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}>
               {links.slice(0, 3).map(navLink)}
             </nav>
-            <div className={`transition-opacity duration-300 lg:hidden ${menu ? "opacity-0" : ""}`}>
-              <OpenSign info={info} compact />
-            </div>
+            {/* on a phone the left of the lintel says whether the door is open; on any other page it is the way back */}
+            {home ? (
+              <div className={`transition-opacity duration-300 lg:hidden ${menu ? "opacity-0" : ""}`}>
+                <OpenSign info={info} compact />
+              </div>
+            ) : (
+              <div className="lg:hidden">
+                <BackPill hidden={menu} />
+              </div>
+            )}
             {/* the left half has room to spare on a wide screen; the right half does not */}
             <div className="ml-4 hidden min-[1400px]:block">
               <OpenSign info={info} />
@@ -135,7 +188,7 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
           </div>
 
           <Link href={href("/")} aria-label="Zamkowa — start" className="relative z-[60] flex h-full w-[clamp(8.2rem,32vw,11rem)] items-start justify-center pt-[0.55rem]">
-            <Logo tone={menu ? "mono" : "brand"} className={`h-[3.35rem] w-auto lg:h-[3.9rem] ${menu ? "text-white" : ""}`} />
+            <Logo tone={menu ? "mono" : "brand"} className={`lintel-logo h-[3.35rem] w-auto lg:h-[3.9rem] ${menu ? "text-white" : ""}`} />
           </Link>
 
           <div className="flex min-w-0 items-center justify-end gap-3">
@@ -174,7 +227,7 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
                   {liveValue && <span className="tnum -mr-1 grid h-5 place-items-center whitespace-nowrap rounded-full bg-on-accent px-1.5 text-[0.7rem] font-bold text-accent lg:max-xl:hidden">{liveValue}</span>}
                 </a>
               ) : rate ? (
-                <Link href={href(`/opinie?z=${encodeURIComponent(rate.code)}`)} onClick={() => markRated(rate.code)} aria-label={d.common.cta.rate} className="btn btn-sm lg:max-xl:!px-3">
+                <Link href={href(`/opinie?z=${encodeURIComponent(rate.code)}&t=${encodeURIComponent(rate.token)}`)} onClick={() => markRated(rate.code)} aria-label={d.common.cta.rate} className="btn btn-sm lg:max-xl:!px-3">
                   <Icon name="star" size={18} />
                   <span className="max-[1399px]:hidden">{d.common.cta.rate}</span>
                   <span className="lg:max-xl:hidden min-[1400px]:hidden">{d.common.cta.rateShort}</span>
@@ -202,36 +255,53 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
       <AnimatePresence>
         {menu && (
           <motion.div key="nav" id="site-nav" data-theme="wine" data-lenis-prevent className="fixed inset-0 z-40 text-fg lg:hidden" initial="shut" animate="open" exit="shut">
-            <motion.div aria-hidden className="wall absolute inset-0" variants={{ shut: { y: "-101%", transition: { duration: 0.6, ease: CURTAIN, delay: 0.1 } }, open: { y: 0, transition: { duration: 0.7, ease: CURTAIN } } }} />
+            {/* the curtain: a wine-red brick wall with battlements on its lower edge, dropped from the lintel */}
+            <motion.div
+              aria-hidden
+              className="absolute inset-x-0 top-0 h-[calc(100%+2.2rem)]"
+              variants={{
+                shut: { y: "-104%", transition: { duration: 0.5, ease: CURTAIN, delay: 0.12 } },
+                open: { y: ["-104%", "1.4%", "-0.5%", "0%"], transition: { duration: 0.78, times: [0, 0.6, 0.82, 1], ease: [DROP, OUT, CURTAIN] } },
+              }}
+            >
+              <div className="wall battlement-down absolute inset-0" />
+            </motion.div>
             <div className="relative flex h-full flex-col overflow-y-auto">
-              <nav className="wrap flex flex-1 flex-col justify-center pb-5 pt-[calc(var(--header-h)+1.75rem)]" aria-label="Zamkowa">
+              <nav className="wrap flex flex-1 flex-col justify-center pb-5 pt-[calc(var(--header-h)+1.5rem)]" aria-label="Zamkowa">
                 <ul>
                   {links.map((l, i) => {
                     const on = l.href === current;
                     return (
                       <li key={l.href} className="relative">
-                        <Link href={l.href} onClick={() => setMenu(false)} aria-current={on ? "page" : undefined} className="group flex items-baseline gap-3.5 py-[0.3rem]">
-                          <motion.span className="tnum w-6 shrink-0 text-[0.78rem] font-semibold" variants={{ shut: { opacity: 0, transition: { duration: 0.15 } }, open: { opacity: 0.6, transition: { duration: 0.6, delay: 0.42 + i * 0.07 } } }}>
+                        <Link href={l.href} onClick={() => setMenu(false)} aria-current={on ? "page" : undefined} className="menu-link group flex items-center gap-3.5 py-[0.18rem]">
+                          <motion.span className="tnum w-6 shrink-0 self-start pt-[0.9em] text-[0.78rem] font-semibold" variants={{ shut: { opacity: 0, transition: { duration: 0.12 } }, open: { opacity: 0.6, transition: { duration: 0.5, delay: 0.5 + i * 0.06 } } }}>
                             {String(i + 1).padStart(2, "0")}
                           </motion.span>
-                          {/* the word rises from behind its own baseline */}
-                          <span className="-my-[0.1em] block min-w-0 flex-1 overflow-hidden py-[0.1em]">
-                            <motion.span className={`display block text-[clamp(2.7rem,13.5vw,4.6rem)] leading-[1.04] ${on ? "display-accent" : ""}`} variants={{ shut: { y: "118%", transition: { duration: 0.28, ease: IN } }, open: { y: 0, transition: { duration: 0.85, ease: OUT, delay: 0.24 + i * 0.07 } } }}>
+                          {/* the word comes up from behind its own baseline: fast, then a long slow settle */}
+                          <span className="-my-[0.08em] block min-w-0 flex-1 overflow-hidden py-[0.08em]">
+                            <motion.span
+                              className={`display block !leading-[0.98] ${on ? "display-accent" : ""}`}
+                              style={{ fontSize: `min(5.4rem, calc((100vw - 2 * var(--pad) - 6.4rem) / ${menuFit.toFixed(3)}))` }}
+                              variants={{
+                                shut: { y: "112%", transition: { duration: 0.24, ease: IN, delay: (links.length - 1 - i) * 0.025 } },
+                                open: { y: ["112%", "-7%", "0%"], transition: { duration: 1, times: [0, 0.3, 1], ease: [OUT, CURTAIN], delay: 0.34 + i * 0.06 } },
+                              }}
+                            >
                               {l.label}
                             </motion.span>
                           </span>
-                          <motion.span className="self-center" variants={{ shut: { opacity: 0, x: -10, transition: { duration: 0.15 } }, open: { opacity: on ? 1 : 0.45, x: 0, transition: { duration: 0.6, ease: OUT, delay: 0.46 + i * 0.07 } } }}>
-                            <Icon name={on ? "arrow" : "arrowUpRight"} size={26} />
+                          <motion.span className="menu-link-arrow grid size-11 shrink-0 place-items-center rounded-full" variants={{ shut: { opacity: 0, scale: 0.6, transition: { duration: 0.12 } }, open: { opacity: 1, scale: 1, transition: { type: "spring", stiffness: 420, damping: 22, delay: 0.56 + i * 0.06 } } }}>
+                            <Icon name={on ? "arrow" : "arrowUpRight"} size={22} />
                           </motion.span>
                         </Link>
-                        <motion.span aria-hidden className="block h-px origin-left bg-line" variants={{ shut: { scaleX: 0, transition: { duration: 0.2 } }, open: { scaleX: 1, transition: { duration: 0.9, ease: OUT, delay: 0.3 + i * 0.07 } } }} />
+                        <motion.span aria-hidden className="block h-px origin-left bg-line" variants={{ shut: { scaleX: 0, transition: { duration: 0.18 } }, open: { scaleX: 1, transition: { duration: 0.9, ease: OUT, delay: 0.4 + i * 0.06 } } }} />
                       </li>
                     );
                   })}
                 </ul>
               </nav>
 
-              <motion.div className="wrap grid grid-cols-[minmax(0,1fr)] gap-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]" variants={{ shut: { opacity: 0, y: 12, transition: { duration: 0.18 } }, open: { opacity: 1, y: 0, transition: { duration: 0.7, ease: OUT, delay: 0.62 } } }}>
+              <motion.div className="wrap grid grid-cols-[minmax(0,1fr)] gap-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)]" variants={{ shut: { opacity: 0, y: 12, transition: { duration: 0.16 } }, open: { opacity: 1, y: 0, transition: { duration: 0.7, ease: OUT, delay: 0.7 } } }}>
                 <div className="grid grid-cols-2 gap-4 text-[0.95rem] leading-snug">
                   <a href={mapUrl} target="_blank" rel="noreferrer" className="block">
                     <span className="eyebrow block text-muted">{d.common.footer.find}</span>
@@ -242,11 +312,18 @@ export function Header({ info, phone, address, mapUrl }: { info: OpenInfo; phone
                     <OpenSign info={info} compact className="mt-2" />
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <a href={telHref(phone)} className="btn btn-lg min-w-0 flex-1 basis-[13rem]">
-                    <Icon name="phone" size={20} />
-                    <span className="tnum truncate">{phone}</span>
-                  </a>
+                <a href={telHref(phone)} className="btn btn-lg btn-block">
+                  <Icon name="phone" size={20} />
+                  <span className="tnum">{phone}</span>
+                </a>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    {socials.map((x) => (
+                      <a key={x.href} href={x.href} target="_blank" rel="noopener noreferrer" aria-label={x.label} title={x.label} className="social-btn grid size-11 place-items-center rounded-full">
+                        <Icon name={x.icon} size={21} />
+                      </a>
+                    ))}
+                  </div>
                   <LangSwitch />
                 </div>
               </motion.div>
