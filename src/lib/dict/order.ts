@@ -63,6 +63,25 @@ const pl = {
     loadFail: "Nie udało się wczytać koszyka.",
   },
   suggest: { title: "Może coś jeszcze?" },
+  /** what a dish asks before it lands in the basket (components/order/options.tsx): a pizza its size and toppings, a sauce which one */
+  options: {
+    size: "Rozmiar",
+    extras: "Dodatki",
+    /** how many toppings one pizza takes */
+    extrasMax: "najwyżej {n}",
+    /** the one thing to pick (a sauce: which one) */
+    choice: "Smak",
+    /** the main button while that is not picked */
+    pickFirst: "Wybierz smak",
+    /** the price of a topping or a sauce on top of the dish */
+    plus: "+{amount}",
+    /** a topping that cannot be picked now */
+    off: "chwilowo brak",
+    /** the line under a topping row on the menu and on the ordering list */
+    onPizza: "Wybierasz je przy pizzy.",
+    /** the topping limit was reached: said where the finger is */
+    full: "Więcej się nie zmieści",
+  },
   /** a pizza of two halves: the builder (components/order/half-builder.tsx) and the ways into it */
   half: {
     title: "Pół na pół",
@@ -165,6 +184,10 @@ const pl = {
     field: { address: "Adres", pin: "Pinezka na mapie", time: "Godzina", payment: "Płatność" },
     open: "Pokaż koszyk",
     close: "Zwiń koszyk",
+    /** the headline of the ordering page when it opens with a basket: the basket and the till first, the menu under them */
+    head: { a: "Twoje", b: "zamówienie" },
+    /** the menu under the till */
+    more: "Całe menu",
   },
   /** the page a guest lands on back from the online payment (/pay/<token>) */
   payPage: {
@@ -275,6 +298,17 @@ const en: typeof pl = {
     loadFail: "We couldn't load your basket.",
   },
   suggest: { title: "Anything else?" },
+  options: {
+    size: "Size",
+    extras: "Extra toppings",
+    extrasMax: "up to {n}",
+    choice: "Flavour",
+    pickFirst: "Pick a flavour",
+    plus: "+{amount}",
+    off: "out for now",
+    onPizza: "You pick these with your pizza.",
+    full: "That's all it'll take",
+  },
   half: {
     title: "Half and half",
     rule: "Two flavours, one pizza. You pay for the pricier half.",
@@ -368,6 +402,8 @@ const en: typeof pl = {
     field: { address: "Address", pin: "Pin on the map", time: "Time", payment: "Payment" },
     open: "Show basket",
     close: "Hide basket",
+    head: { a: "Your", b: "order" },
+    more: "The whole menu",
   },
   payPage: {
     title: "Payment · order {code}",
@@ -477,6 +513,17 @@ const it: typeof pl = {
     loadFail: "Non siamo riusciti a caricare il carrello.",
   },
   suggest: { title: "Qualcos'altro?" },
+  options: {
+    size: "Formato",
+    extras: "Aggiunte",
+    extrasMax: "al massimo {n}",
+    choice: "Gusto",
+    pickFirst: "Scegli il gusto",
+    plus: "+{amount}",
+    off: "al momento finito",
+    onPizza: "Le scegli insieme alla pizza.",
+    full: "Di più non ci sta",
+  },
   half: {
     title: "Metà e metà",
     rule: "Due gusti, una pizza. Paghi la metà più cara.",
@@ -570,6 +617,8 @@ const it: typeof pl = {
     field: { address: "Indirizzo", pin: "Punto sulla mappa", time: "Orario", payment: "Pagamento" },
     open: "Mostra il carrello",
     close: "Chiudi il carrello",
+    head: { a: "Il tuo", b: "ordine" },
+    more: "Tutto il menù",
   },
   payPage: {
     title: "Pagamento · ordine {code}",

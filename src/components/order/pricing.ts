@@ -5,7 +5,7 @@
  */
 import { openState } from "@/lib/hours";
 import { packagingOf } from "@/lib/menu";
-import type { DeliveryZone, MenuItem, MenuVariant, PaymentMethod, Settings } from "@/lib/types";
+import type { DeliveryZone, MenuChoice, MenuItem, MenuVariant, PaymentMethod, Settings } from "@/lib/types";
 import { clamp, haversine, local, toMin, fromMin } from "@/lib/util";
 
 /** The slice of the settings the ordering page needs (nothing secret in it). */
@@ -28,8 +28,12 @@ export const orderSettings = (s: Settings): OrderSettings => ({
 });
 
 export type OrderType = "delivery" | "pickup";
-/** `halfId` makes the line a half-and-half pizza: the pizza on the other half, in the size `variantId` names. */
-export type LineIn = { itemId: string; variantId?: string; halfId?: string; qty: number; note?: string };
+/**
+ * `halfId` makes the line a half-and-half pizza: the pizza on the other half, in the size `variantId` names.
+ * `choice` is the picked MenuChoice of the dish (a sauce: which one); `extras` are toppings priced into
+ * the line, "itemId:choiceId" each (see options below).
+ */
+export type LineIn = { itemId: string; variantId?: string; halfId?: string; choice?: string; extras?: string[]; qty: number; note?: string };
 export type QuoteIn = { type: OrderType; lines: LineIn[]; lat?: number | null; lng?: number | null; tip?: number; /** "asap" or a slot "HH:mm" */ when?: string };
 
 /**
@@ -45,7 +49,7 @@ export const tipFor = (type: OrderType, raw: unknown): number => (type === "deli
 export const orderErrorCodes = ["paused", "delivery_off", "pickup_off", "closed", "too_late", "empty", "item_gone", "item_unavailable", "no_location", "out_of_zone", "min_order", "bad_time", "bad_payment", "bad_input", "rate_limited", "payment_failed", "expired", "server"] as const;
 export type OrderErrorCode = (typeof orderErrorCodes)[number];
 
-export type QuoteLine = { key: string; itemId: string; variantId?: string; /** a half-and-half: the other pizza */ halfId?: string; /** Polish name + variant: the snapshot stored on the order */ name: string; qty: number; unitPrice: number; packaging: number; note?: string };
+export type QuoteLine = { key: string; itemId: string; variantId?: string; /** a half-and-half: the other pizza */ halfId?: string; choice?: string; /** sorted, without repeats */ extras?: string[]; /** Polish name + variant (+ choice and toppings): the snapshot stored on the order */ name: string; qty: number; /** the dish and its toppings, one piece */ unitPrice: number; packaging: number; note?: string };
 
 export type Slot = { time: string; at: string };
 export type OrderWindow = {
@@ -87,14 +91,82 @@ export type Quote = {
 };
 
 /**
- * A basket line's name for itself: "pizza-roma:b", and for a half-and-half "pizza-fungi+pizza-roma:b".
+ * A basket line's name for itself: "pizza-roma:b", for a half-and-half "pizza-fungi+pizza-roma:b",
+ * with a choice "sos:a~czosnkowy", with toppings "pizza-roma:b&dodatek-warzywny:cebula,…".
  * The two pizzas of a half-and-half always stand in one order (the smaller id first), so
- * "½ A + ½ B" and "½ B + ½ A" are the same line.
+ * "½ A + ½ B" and "½ B + ½ A" are the same line; so are the same toppings picked in any order.
  */
-export const lineKey = (itemId: string, variantId?: string, halfId?: string) => {
+export const lineKey = (itemId: string, variantId?: string, halfId?: string, choice?: string, extras?: readonly string[]) => {
   const id = halfId && halfId !== itemId ? halfPair(itemId, halfId).join("+") : itemId;
-  return variantId ? `${id}:${variantId}` : id;
+  const tops = normExtras(extras);
+  return `${variantId ? `${id}:${variantId}` : id}${choice ? `~${choice}` : ""}${tops.length ? `&${tops.join(",")}` : ""}`;
 };
+
+/* ── options: a choice to pick, toppings on a dish, a sauce beside it ──
+   The menu says it with three optional fields (lib/types.ts): `choices` (pick one), `extraFor`
+   (a topping for the dishes of these categories, priced into their line in their size) and
+   `sideFor` (offered beside those dishes as a line of its own). */
+
+/** At most this many toppings on one dish. */
+export const MAX_EXTRAS = 8;
+/** toppings as a set: no repeats, one order, at most MAX_EXTRAS */
+export const normExtras = (extras?: readonly string[]) => [...new Set(extras ?? [])].filter(Boolean).sort().slice(0, MAX_EXTRAS);
+/** "dodatek-warzywny:cebula" → its two halves */
+export const splitExtra = (key: string): [string, string | undefined] => {
+  const at = key.indexOf(":");
+  return at < 0 ? [key, undefined] : [key.slice(0, at), key.slice(at + 1)];
+};
+/** a topping, not a dish: picked on a dish, never ordered on its own */
+export const isExtra = (item: MenuItem) => Boolean(item.extraFor?.length);
+/** the toppings offered on this dish */
+export const extrasOf = (dish: MenuItem, items: readonly MenuItem[]) => items.filter((x) => x.orderable && x.id !== dish.id && x.extraFor?.includes(dish.categoryId));
+/** what is offered beside this dish as a line of its own (a sauce next to a pizza) */
+export const sidesOf = (dish: MenuItem, items: readonly MenuItem[]) => items.filter((x) => x.orderable && x.id !== dish.id && !isExtra(x) && x.sideFor?.includes(dish.categoryId));
+/** a tap on "add" asks first: there is something to pick (a sauce) or toppings to put on it (a pizza) */
+export const asksOptions = (dish: MenuItem, items: readonly MenuItem[]) => dish.orderable && !isExtra(dish) && (Boolean(dish.choices?.length) || extrasOf(dish, items).length > 0);
+
+const sizeNums = (text: string | undefined) => (text ?? "").match(/\d+/g)?.join(" ") ?? "";
+/**
+ * The size of a topping that goes with this dish: the one whose label has the dish's numbers
+ * ("do ø 40 cm" for "ø 40 cm"), else the one with the same id, else the same place in the list,
+ * else the first.
+ */
+export function extraVariant(x: MenuItem, dish: MenuItem, variant?: MenuVariant): MenuVariant | undefined {
+  if (!x.variants?.length) return undefined;
+  const nums = sizeNums(variant?.label.pl ?? dish.size);
+  const at = dish.variants?.findIndex((v) => v.id === variant?.id) ?? -1;
+  return (nums && x.variants.find((v) => sizeNums(v.label.pl) === nums)) || x.variants.find((v) => v.id === variant?.id) || (at >= 0 ? x.variants[at] : undefined) || x.variants[0];
+}
+/** what a topping costs on this dish in this size */
+export const extraPrice = (x: MenuItem, dish: MenuItem, variant?: MenuVariant) => extraVariant(x, dish, variant)?.price ?? x.price;
+
+/** where a topping stands in the menu: its group, then its place among the choices */
+export const extraRank = (x: MenuItem, c?: MenuChoice) => x.order * 1000 + (c ? (x.choices?.indexOf(c) ?? 0) : 0);
+
+type Picked = { choice?: MenuChoice; extras: { key: string; item: MenuItem; choice?: MenuChoice; price: number }[] };
+/** The choice and the toppings of a line checked against today's menu: a choice that is gone, or a topping that does not belong on this dish, makes the line gone. */
+function pickedOf(l: LineIn, dish: MenuItem, variant: MenuVariant | undefined, byId: Map<string, MenuItem>): Picked | "item_gone" | "item_unavailable" {
+  let choice: MenuChoice | undefined;
+  if (l.choice) {
+    choice = dish.choices?.find((c) => c.id === l.choice);
+    if (!choice) return "item_gone";
+  }
+  const extras: Picked["extras"] = [];
+  for (const key of normExtras(l.extras)) {
+    const [xid, cid] = splitExtra(key);
+    const x = byId.get(xid);
+    if (!x || !x.orderable || !x.extraFor?.includes(dish.categoryId)) return "item_gone";
+    const c = cid ? x.choices?.find((ch) => ch.id === cid) : undefined;
+    if (x.choices?.length ? !c : cid) return "item_gone";
+    if (!x.available) return "item_unavailable";
+    extras.push({ key, item: x, choice: c, price: extraPrice(x, dish, variant) });
+  }
+  // named the way the menu lists them: vegetables, then cheese and meat, each in its own order
+  extras.sort((a, b) => extraRank(a.item, a.choice) - extraRank(b.item, b.choice));
+  return { choice, extras };
+}
+/** " + pieczarki, cebula": the toppings of a line, as the kitchen reads them */
+const extrasName = (p: Picked) => (p.extras.length ? ` + ${p.extras.map((e) => e.choice?.name.pl || e.item.name.pl || e.item.name.en || "").join(", ")}` : "");
 export const halfPair = <T extends string | { id: string }>(a: T, b: T): [T, T] => ((typeof a === "string" ? a : a.id) <= (typeof b === "string" ? b : b.id) ? [a, b] : [b, a]);
 
 /* ── half-and-half pizzas ──
@@ -112,9 +184,9 @@ export const sameSize = (item: MenuItem, like: MenuVariant) => item.variants?.fi
 /** "½ Margharita + ½ Capriciossa ø 40 cm": the Polish snapshot stored on the order. */
 const halfName = (a: MenuItem, b: MenuItem, variant: MenuVariant) => `½ ${a.name.pl || a.name.en || ""} + ½ ${b.name.pl || b.name.en || ""} ${variant.label.pl ?? ""}`.trim();
 
-/** "Prosciutto ø 40 cm", "Zbójnicki — zestaw z frytkami", "Coca-Cola 0,85 l" */
-export function lineName(item: MenuItem, variantId?: string): string {
-  const name = item.name.pl || item.name.en || "";
+/** "Prosciutto ø 40 cm", "Zbójnicki — zestaw z frytkami", "Coca-Cola 0,85 l"; with a choice "Sos czosnkowy 50 ml" */
+export function lineName(item: MenuItem, variantId?: string, choice?: MenuChoice): string {
+  const name = `${item.name.pl || item.name.en || ""}${choice ? ` ${choice.name.pl || choice.name.en || choice.id}` : ""}`;
   const label = item.variants?.find((v) => v.id === variantId)?.label.pl;
   if (label) return /^[ø\d]/i.test(label) ? `${name} ${label}` : `${name} — ${label}`;
   return item.size ? `${name} ${item.size}` : name;
@@ -188,9 +260,15 @@ function priceLine(l: LineIn, byId: Map<string, MenuItem>, halves: boolean): Omi
   const variant = hasVariants ? item!.variants!.find((v) => v.id === l.variantId) : undefined;
   if (!item || !item.orderable || (hasVariants && !variant)) return "item_gone";
 
+  const picked = pickedOf(l, item, variant, byId);
+  if (typeof picked === "string") return picked;
+  const extras = picked.extras.map((e) => e.key);
+  const onTop = picked.extras.reduce((sum, e) => sum + e.price, 0);
+  const opts = { ...(picked.choice ? { choice: picked.choice.id } : {}), ...(extras.length ? { extras } : {}) };
+
   if (!l.halfId || l.halfId === item.id) {
     if (!item.available) return "item_unavailable";
-    return { key: lineKey(item.id, variant?.id), itemId: item.id, variantId: variant?.id, name: lineName(item, variant?.id), unitPrice: variant?.price ?? item.price, packaging: packagingOf(item, variant?.id) };
+    return { key: lineKey(item.id, variant?.id, undefined, picked.choice?.id, extras), itemId: item.id, variantId: variant?.id, ...opts, name: lineName(item, variant?.id, picked.choice) + extrasName(picked), unitPrice: (variant?.price ?? item.price) + onTop, packaging: packagingOf(item, variant?.id) };
   }
 
   const other = byId.get(l.halfId);
@@ -201,12 +279,13 @@ function priceLine(l: LineIn, byId: Map<string, MenuItem>, halves: boolean): Omi
   const [a, b] = halfPair(item, other);
   const size = a === item ? variant : otherVariant;
   return {
-    key: lineKey(a.id, size.id, b.id),
+    key: lineKey(a.id, size.id, b.id, picked.choice?.id, extras),
     itemId: a.id,
     variantId: size.id,
     halfId: b.id,
-    name: halfName(a, b, size),
-    unitPrice: Math.max(variant.price, otherVariant.price),
+    ...opts,
+    name: halfName(a, b, size) + extrasName(picked),
+    unitPrice: Math.max(variant.price, otherVariant.price) + onTop,
     packaging: Math.max(packagingOf(item, variant.id), packagingOf(other, otherVariant.id)),
   };
 }
@@ -222,7 +301,7 @@ export function computeQuote(input: QuoteIn, s: OrderSettings, items: MenuItem[]
     if (typeof priced === "string") {
       // a half is reported in the basket's own order (smaller id first), like a priced line
       const [itemId, halfId] = l.halfId && l.halfId !== l.itemId ? halfPair(l.itemId, l.halfId) : [l.itemId, undefined];
-      gone.push({ key: lineKey(itemId, l.variantId, halfId), itemId, ...(halfId ? { halfId } : {}), reason: priced });
+      gone.push({ key: lineKey(itemId, l.variantId, halfId, l.choice, l.extras), itemId, ...(halfId ? { halfId } : {}), reason: priced });
       continue;
     }
     const qty = clamp(Math.round(Number(l.qty) || 0), 1, 30);

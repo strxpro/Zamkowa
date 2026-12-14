@@ -1,0 +1,43 @@
+/* The answers of the options sheet (options.tsx): a topping, a sauce, a flavour. */
+.opt-chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: left;
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.18s var(--ease-soft);
+}
+.opt-chip:active {
+  transform: scale(0.95);
+}
+
+/* tapped while the pizza is full: a short shake of the head, where the finger is */
+.opt-nope {
+  animation: opt-nope 0.4s var(--ease-soft);
+}
+@keyframes opt-nope {
+  20% {
+    transform: translateX(-5px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opt-nope {
+    animation: none;
+  }
+}

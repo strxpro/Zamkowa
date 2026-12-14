@@ -9,6 +9,7 @@ import { CartSheet } from "@/components/order/cart-sheet";
 import { CartUiProvider } from "@/components/order/cart-ui";
 import { DeliveredNotice } from "@/components/order/delivered-notice";
 import { HalfBuilder, HalfBuilderProvider } from "@/components/order/half-builder";
+import { OptionsProvider } from "@/components/order/options";
 import { MascotProvider } from "@/components/mascot/mascot";
 import { halvesOn } from "@/components/order/pricing";
 import { AnalyticsBeacon } from "@/components/site/analytics-beacon";
@@ -57,8 +58,11 @@ export default async function SiteLayout({ children, params }: Props) {
   const { locale: raw } = await params;
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
-  const settings = await db.settings();
+  const [settings, categories, menu] = await Promise.all([db.settings(), db.list("categories"), db.list("items")]);
   const d = getDict(locale, settings.texts);
+  // what the options sheet needs on every page: toppings, things offered beside a dish, dishes with a choice
+  const hidden = new Set(categories.filter((x) => x.hidden).map((x) => x.id));
+  const optionItems = menu.filter((i) => i.orderable && !hidden.has(i.categoryId) && Boolean(i.choices?.length || i.extraFor?.length || i.sideFor?.length));
   // the first page of a visit opens behind the intro
   const intro = (await headers()).get("x-zk-intro") === "1";
 
@@ -109,24 +113,27 @@ export default async function SiteLayout({ children, params }: Props) {
             <CartProvider>
               {/* the priced basket and its one sheet: the dock, the header and every add button talk to it */}
               <CartUiProvider>
-                {/* half-and-half pizzas: one builder sheet, opened from the menu, the ordering list and a pizza's own sheet */}
-                <HalfBuilderProvider enabled={halvesOn(settings)}>
-                  {/* Baszta, the little tower: pops up beside a forgotten field, and holds a sign at the end of every page */}
-                  <MascotProvider>
-                    <SmoothScroll />
-                    <LiveRefresh />
-                    <AnalyticsBeacon locale={locale} />
-                    <Header info={info} phone={c.phone} address={`${c.street}, ${c.city}`} mapUrl={mapUrl} socials={socials} />
-                    <main>{children}</main>
-                    <Footer settings={settings} d={d} locale={locale} />
-                    <Dock phone={c.phone} />
-                    <CartSheet />
-                    <Chat phone={c.phone} mapUrl={mapUrl} />
-                    <HalfBuilder />
-                    {notice && <Notice text={notice} tone={n.tone} />}
-                    <DeliveredNotice />
-                  </MascotProvider>
-                </HalfBuilderProvider>
+                {/* what a dish asks before it is added (a pizza: size and toppings; a sauce: which one): one sheet for every add button */}
+                <OptionsProvider items={optionItems}>
+                  {/* half-and-half pizzas: one builder sheet, opened from the menu, the ordering list and a pizza's own sheet */}
+                  <HalfBuilderProvider enabled={halvesOn(settings)}>
+                    {/* Baszta, the little tower: pops up beside a forgotten field, and holds a sign at the end of every page */}
+                    <MascotProvider>
+                      <SmoothScroll />
+                      <LiveRefresh />
+                      <AnalyticsBeacon locale={locale} />
+                      <Header info={info} phone={c.phone} address={`${c.street}, ${c.city}`} mapUrl={mapUrl} socials={socials} />
+                      <main>{children}</main>
+                      <Footer settings={settings} d={d} locale={locale} />
+                      <Dock phone={c.phone} />
+                      <CartSheet />
+                      <Chat phone={c.phone} mapUrl={mapUrl} />
+                      <HalfBuilder />
+                      {notice && <Notice text={notice} tone={n.tone} />}
+                      <DeliveredNotice />
+                    </MascotProvider>
+                  </HalfBuilderProvider>
+                </OptionsProvider>
               </CartUiProvider>
             </CartProvider>
           </ToastProvider>

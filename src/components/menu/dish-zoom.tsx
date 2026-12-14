@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useI18n } from "@/components/i18n";
 import { AddButton } from "@/components/order/add-button";
 import { useHalfBuilder } from "@/components/order/half-builder";
+import { OptionsForm } from "@/components/order/options";
+import { useOptions } from "@/components/order/options-ctx";
 import { canHalve } from "@/components/order/pricing";
 import { DishThumb } from "@/components/site/dish-art";
 import { DishApart, DishHop, PizzaApart } from "@/components/site/explode";
@@ -54,6 +56,7 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
   const m = d.menu;
   const item = zoomed?.item ?? null;
   const half = useHalfBuilder();
+  const options = useOptions();
   /** pieces per size (variant id; "" for a dish that comes in one size) */
   const [qtys, setQtys] = useState<Record<string, number>>({});
   const [view, setView] = useState<"auto" | "render">("auto");
@@ -92,10 +95,28 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
   const pack = !item ? 0 : pieces ? chosen.reduce((n, c) => n + packagingOf(item, c.id) * c.qty, 0) : packagingOf(item);
   const setQty = (id: string, v: number) => setQtys((q) => ({ ...q, [id]: v }));
   const halves = can && half.enabled && canHalve(item);
+  // a pizza asks its size and toppings, a sauce which one: the same form as the options sheet stands here in place of the sizes
+  const asks = can && options.asks(item);
   const both = !!item?.photo && (!!item.image || !!layers);
   // what the sheet shows: a pizza from its layers, a 3D render that comes apart into its parts, one 3D render, or a plain picture (a photograph, a drawing)
   const pic = !item || (view === "auto" && item.photo) ? "plain" : layers && layers.length > 1 ? "apart" : item.image && isCutout(item.image) && broken !== item.image ? (parts ? "parts" : "hop") : "plain";
   const key = item ? `${item.id}:${view}` : "";
+  const halfButton = halves ? (
+    <button
+      type="button"
+      onClick={async () => {
+        // the dish flies back to the list first: only one layer is open at a time
+        await close();
+        half.open({ a: item.id, variantId: item.variants?.[0]?.id });
+      }}
+      className="-ml-1 mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-1 text-left font-semibold leading-tight text-accent"
+    >
+      <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-current text-[0.8rem] leading-none">
+        ½
+      </span>
+      {d.order.half.withOther}
+    </button>
+  ) : null;
   const covered = leaving || shown !== key;
 
   return createPortal(
@@ -142,7 +163,15 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
                 ) : null}
                 {t(item.description) && <p className="mt-3 text-lg">{t(item.description)}</p>}
 
-                {item.variants && item.variants.length > 0 ? (
+                {asks ? (
+                  <>
+                    <p className="mt-4 text-muted">{pack > 0 ? fill(m.packaging, { amount: money(pack) }) : ""}</p>
+                    <p className="mt-1.5 text-muted">{m.allergens}</p>
+                    <div className="mt-5">
+                      <OptionsForm key={item.id} item={item} picture={false} stick="zoom" onDone={() => void close()} aside={halfButton} />
+                    </div>
+                  </>
+                ) : item.variants && item.variants.length > 0 ? (
                   <fieldset className="mt-5">
                     <legend className="eyebrow text-muted">{m.size}</legend>
                     <div className="mt-3 grid gap-2">
@@ -161,22 +190,7 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
                         );
                       })}
                     </div>
-                    {halves && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          // the dish flies back to the list first: only one layer is open at a time
-                          await close();
-                          half.open({ a: item.id, variantId: item.variants?.[0]?.id });
-                        }}
-                        className="-ml-1 mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-1 text-left font-semibold leading-tight text-accent"
-                      >
-                        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-current text-[0.8rem] leading-none">
-                          ½
-                        </span>
-                        {d.order.half.withOther}
-                      </button>
-                    )}
+                    {halfButton}
                   </fieldset>
                 ) : (
                   <p className="display tnum mt-4 text-[2rem]">
@@ -184,10 +198,14 @@ export function DishZoom({ zoomed, onClose, onAdd }: { zoomed: Zoomed | null; on
                   </p>
                 )}
 
-                <p className="mt-4 text-muted">{!item.available ? d.common.unavailable : !item.orderable ? m.onSite : pack > 0 ? fill(m.packaging, { amount: money(pack) }) : ""}</p>
-                <p className="mt-1.5 text-muted">{m.allergens}</p>
+                {!asks && (
+                  <>
+                    <p className="mt-4 text-muted">{!item.available ? d.common.unavailable : !item.orderable ? m.onSite : pack > 0 ? fill(m.packaging, { amount: money(pack) }) : ""}</p>
+                    <p className="mt-1.5 text-muted">{m.allergens}</p>
+                  </>
+                )}
 
-                {can && (
+                {can && !asks && (
                   // a dish in one size: the number stands beside the button, which names the price (and keeps the width of a
                   // three-digit one); where its words do not fit beside the number, the button takes a row of its own
                   <div className="mt-5 flex flex-wrap items-center justify-center gap-2">

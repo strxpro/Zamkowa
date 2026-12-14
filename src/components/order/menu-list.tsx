@@ -13,6 +13,8 @@ import { AddButton } from "./add-button";
 import { LineThumb } from "./basket";
 import { useAddToCart } from "./cart-ui";
 import { HalfTeaser } from "./half-teaser";
+import { useOptions } from "./options-ctx";
+import { isExtra } from "./pricing";
 
 export type MenuGroup = { id: string; name: string; items: MenuItem[] };
 
@@ -52,6 +54,8 @@ export function MenuList({ groups, locked }: { groups: MenuGroup[]; /** nothing 
 
 function Row({ item, locked }: { item: MenuItem; locked?: boolean }) {
   const { d, t } = useI18n();
+  // a topping is picked on the pizza itself (the options sheet): here it only shows what it costs
+  const topping = isExtra(item);
   const off = !item.available;
   const desc = t(item.description);
   const variants: (MenuVariant | undefined)[] = item.variants?.length ? item.variants : [undefined];
@@ -63,6 +67,7 @@ function Row({ item, locked }: { item: MenuItem; locked?: boolean }) {
       <div className="min-w-0">
         <p className="text-[1.08rem] font-semibold leading-snug">{t(item.name)}</p>
         {desc && <p className="mt-0.5 line-clamp-2 text-[0.95rem] leading-snug text-muted">{desc}</p>}
+        {topping && <p className="mt-0.5 font-medium">{d.order.options.onPizza}</p>}
       </div>
       <div className="col-span-2 mt-3 flex flex-wrap items-center gap-2 sm:col-span-1 sm:col-start-2">
         {off ? (
@@ -70,7 +75,7 @@ function Row({ item, locked }: { item: MenuItem; locked?: boolean }) {
         ) : (
           <LayoutGroup id={item.id}>
             {variants.map((v) => (
-              <AddPill key={v?.id ?? "one"} item={item} variant={v} locked={locked} />
+              <AddPill key={v?.id ?? "one"} item={item} variant={v} locked={locked || topping} />
             ))}
           </LayoutGroup>
         )}
@@ -83,6 +88,7 @@ function Row({ item, locked }: { item: MenuItem; locked?: boolean }) {
 function AddPill({ item, variant, locked }: { item: MenuItem; variant?: MenuVariant; locked?: boolean }) {
   const { t, money, locale } = useI18n();
   const add = useAddToCart();
+  const options = useOptions();
   const label = sizeLabel(item, variant, locale);
   const price = variant?.price ?? item.price;
 
@@ -94,5 +100,5 @@ function AddPill({ item, variant, locked }: { item: MenuItem; variant?: MenuVari
       </span>
     );
 
-  return <AddButton look="stepper" itemId={item.id} variantId={variant?.id} name={`${t(item.name)}${label ? ` ${label}` : ""}`} label={label} price={money(price)} onAdd={() => add(item, variant?.id)} />;
+  return <AddButton look="stepper" asks={options.asks(item)} itemId={item.id} variantId={variant?.id} name={`${t(item.name)}${label ? ` ${label}` : ""}`} label={label} price={money(price)} onAdd={() => add(item, variant?.id)} />;
 }

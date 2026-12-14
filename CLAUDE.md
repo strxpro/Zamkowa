@@ -231,6 +231,22 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
   pieces; there is no toast for an add.
 - A dish with sizes is ordered in one go: in `DishZoom` every size has its own − / + (`Stepper`), and one button adds
   them all ("Dodaj 3 za 142 zł").
+- A dish with options is never added blind: a pizza always asks for its size and toppings, a sauce for its flavour.
+  The data (`lib/types.ts`): `MenuItem.choices` (pick one: the flavours of a sauce; `part` names the topping's 3D layer),
+  `extraFor: [categoryId]` (a topping priced into that dish's line: the veg / cheese-or-meat / premium extras, each with
+  its `choices`), `sideFor` (offered beside the dish as a line of its own: the sauce). A basket line carries `choice` and
+  `extras` (`"itemId:choiceId"`, at most `MAX_EXTRAS`); `lineKey` folds them in, so the same pizza with other toppings
+  is another line. `computeQuote()` checks them (`pickedOf`: an extra must be orderable, meant for that category and its
+  choice must exist), prices every topping in the dish's size (`extraVariant`) and names the line
+  "Margharita ø 40 cm + pieczarki, cebula"; `CartItem.detail` is what the basket prints under the name.
+  `asksOptions(dish, items)` decides; `useAddToCart()` then opens the options sheet instead of adding
+  (`components/order/options.tsx`: `OptionsProvider` mounted once in the site layout with the menu's option items,
+  `useOptions().open({ item, variantId, qty })`), and an `AddButton` with `asks` only counts what is in the basket (its
+  − takes off the last such line). The sheet: the pizza whose picked toppings drop onto it as layers, the sizes, the
+  toppings as chips with "+5 zł", the sauces beside it, a quantity and one button stuck to the bottom. In `DishZoom`
+  a dish with options shows the same `OptionsForm` under its big picture (`stick="zoom"`). The toppings are never
+  ordered on their own: the menu prints their prices with "Wybierasz je przy pizzy." and suggestions skip them.
+  On a Supabase deployment the owner fills these fields per dish (the seed has them).
 - Half-and-half pizza: a basket line with `halfId` (the pizza on the other half). One rule everywhere
   (`components/order/pricing.ts`: `canHalve`, `sameSize`, `halfPair`, `priceLine` inside `computeQuote()`): two
   different pizzas in the same size, the price of the dearer half, the higher packaging charge. The pair is stored in
@@ -243,11 +259,17 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
 - The basket is one tap away on every public page: the dock on a phone and the header button on a wide screen turn
   into "Koszyk" with the count once something is in it (`useCartUi().show()`), and open `CartSheet`
   (`components/order/cart-sheet.tsx`, mounted once in the site layout): lines with − / + (the last piece leaves
-  through a bin), a note per line, the sums, "Może coś jeszcze?" and the way to the till (`/zamow#kasa`).
+  through a bin), a note per line, the sums, "Może coś jeszcze?" and the way to the till (`/zamow`).
   The ordering and booking pages have their own bottom bars, so the dock stays off them.
-- The ordering page (`components/order/order-page.tsx`): below 1024px a bottom button with the bag, the count and the
+- The ordering page (`components/order/order-page.tsx`) has two orders. With something in the basket it opens as a
+  checkout: "Twoje zamówienie", the basket card (lines, sums, "Może coś jeszcze?"; on a wide screen the sticky column
+  on the right), the till, and only then "Całe menu". With an empty basket the menu comes first and the till last.
+  The server picks the order from the cookie `zk_n` (the basket's piece count, written by `cart.tsx`; `COUNT_COOKIE`
+  in `cart-view.ts`) so the first paint is already right; the client checks the real basket once and then keeps the
+  order while the guest adds or removes. Below 1024px a bottom button with the bag, the count and the
   sum (`basket-dock.tsx`) unfolds the lines (− / +) and the bill, and becomes the pay button ("Zapłać 75 zł", or
-  "Zamawiam · 75 zł" when paying at the door). The till is three steps, one on screen at a time (`checkout.tsx`: the
+  "Zamawiam · 75 zł" when paying at the door); in the checkout order it shows only while the menu under the till is
+  on screen. The till is three steps, one on screen at a time (`checkout.tsx`: the
   step rail, "Krok n z 3", the step's main button stuck to the bottom): where and when → who → how to pay. A missing
   or wrong field switches to its step, centres and focuses it and calls `useMascot().forgot(label, el)`.
 - The driver's tip is chosen at the till (delivery only: "Nie teraz / 5 / 10 / 15 zł", `TIP_CHOICES`): whole złoty,
@@ -260,8 +282,9 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
   a timed order whose time has passed) → order again. The kitchen and the staff screen never see an online order
   before it is paid.
 - Suggestions follow one pure rule (`components/order/suggest.ts`): at most four things that can be ordered now and
-  are not in the basket, never alcohol: a cold drink when there is none, extras for a pizza, a side, then cheap
-  add-ons. The server and the ordering page run the same rule.
+  are not in the basket, never alcohol and never a topping (`extraFor`: those are picked on the pizza): a cold drink
+  when there is none, extras for a pizza, a side, then cheap add-ons. The server and the ordering page run the same
+  rule. A suggestion with options opens the options sheet.
 
 ## Guest chat
 

@@ -18,6 +18,9 @@ const schema = z.object({
         variantId: z.string().max(40).nullish(),
         /** a half-and-half pizza: the other pizza */
         halfId: z.string().max(80).nullish(),
+        /** what was picked on it: a choice, toppings ("itemId:choiceId") */
+        choice: z.string().max(60).nullish(),
+        extras: z.array(z.string().min(1).max(140)).max(12).nullish(),
         qty: z.number().finite(),
       }),
     )
@@ -29,7 +32,7 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_input" }, { status: 400 });
   const { locale } = parsed.data;
-  const lines = parsed.data.lines.filter((l) => l.qty >= 1).map((l) => ({ itemId: l.itemId, variantId: l.variantId || undefined, halfId: l.halfId || undefined, qty: l.qty }));
+  const lines = parsed.data.lines.filter((l) => l.qty >= 1).map((l) => ({ itemId: l.itemId, variantId: l.variantId || undefined, halfId: l.halfId || undefined, choice: l.choice || undefined, extras: l.extras ?? undefined, qty: l.qty }));
 
   const [settings, categories, items] = await Promise.all([db.settings(), db.list("categories"), db.list("items")]);
   // the same function that prices an order (lib/orders.ts → quoteOrder): one price list, one rule for what is gone

@@ -69,7 +69,7 @@ function Line({ line }: { line: CartViewLine }) {
   const [writing, setWriting] = useState(false);
   const note = cart.lines.find((x) => x.key === line.key)?.note ?? "";
   const noted = writing || Boolean(note);
-  const full = line.label ? `${line.name} ${line.label}` : line.name;
+  const full = [line.name, line.label, line.detail].filter(Boolean).join(" ");
   return (
     <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.25 }} className={ROW}>
       <LineThumb thumb={line.thumb} half={line.half} className="row-span-2" />
@@ -78,6 +78,8 @@ function Line({ line }: { line: CartViewLine }) {
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-semibold leading-snug">
           <span className="min-w-0 [overflow-wrap:anywhere]">{line.name}</span>
           {line.label && <span className="font-normal text-muted">{line.label}</span>}
+          {/* what was picked on it: the sauce, the toppings */}
+          {line.detail && <span className="basis-full font-normal leading-snug text-muted [overflow-wrap:anywhere]">{line.detail}</span>}
         </p>
         <p className="tnum shrink-0 font-semibold">{money(line.unitPrice * line.qty)}</p>
       </div>

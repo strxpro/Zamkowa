@@ -27,6 +27,13 @@ export type MenuCategory = {
 
 export type MenuVariant = { id: string; label: L10n; price: number; /** overrides the item's packaging charge for this size */ packaging?: number };
 
+/**
+ * One of the things a guest picks when ordering a dish: the flavour of a sauce, the vegetable of a
+ * "vegetable topping". `part` is the topping layer it is drawn with on a pizza (a key of
+ * PIZZA_TOPPINGS in lib/parts.ts), so a picked topping lands on the pizza in the options sheet.
+ */
+export type MenuChoice = { id: string; name: L10n; part?: string };
+
 /** What the vector illustration of a dish is drawn from (components/site/dish-art.tsx) when there is no photo. */
 export type DishArt = {
   kind: "pizza" | "pasta" | "burger" | "pita" | "salad" | "kids" | "fries" | "cold" | "hot" | "beer" | "wine" | "spirit";
@@ -62,6 +69,15 @@ export type MenuItem = {
   packaging?: number;
   /** may be drawn as the dish of the day */
   featured?: boolean;
+  /** the guest picks one of these when ordering it (a sauce: which one); none picked = an older basket line */
+  choices?: MenuChoice[];
+  /**
+   * a topping, not a dish: it is picked on a dish of these categories (["pizza"]) in the options sheet and
+   * priced into that dish's line, in the size of that dish (components/order/pricing.ts → extraVariant)
+   */
+  extraFor?: string[];
+  /** offered beside a dish of these categories in its options sheet, as a line of its own (a sauce next to a pizza) */
+  sideFor?: string[];
   order: number;
   updatedAt: string;
 };
@@ -133,9 +149,14 @@ export type OrderLine = {
   variantId?: string;
   /** half-and-half pizza: the pizza on the other half (same size; `itemId` is the smaller id of the two) */
   halfId?: string;
-  /** snapshot of the Polish name (+ variant) at order time */
+  /** the picked choice of the dish (MenuItem.choices) */
+  choice?: string;
+  /** toppings priced into this line: "itemId:choiceId" (or "itemId" for a topping without choices) */
+  extras?: string[];
+  /** snapshot of the Polish name (+ variant, + choice and toppings) at order time */
   name: string;
   qty: number;
+  /** the dish and its toppings, one piece */
   unitPrice: number;
   note?: string;
 };

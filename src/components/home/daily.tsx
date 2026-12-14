@@ -7,6 +7,7 @@ import { useI18n } from "@/components/i18n";
 import { DishZoom, type Zoomed } from "@/components/menu/dish-zoom";
 import { AddButton } from "@/components/order/add-button";
 import { useAddToCart } from "@/components/order/cart-ui";
+import { useOptions } from "@/components/order/options-ctx";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
 import type { MenuItem } from "@/lib/types";
@@ -20,6 +21,7 @@ export type DayPick = { date: string; label: string; item: MenuItem };
 export function Daily({ days }: { days: DayPick[] }) {
   const { d, t, money, href } = useI18n();
   const addToCart = useAddToCart();
+  const options = useOptions();
   const [zoomed, setZoomed] = useState<Zoomed | null>(null);
 
   // no toast: the button that was tapped says "Dodano" itself (components/order/add-button.tsx)
@@ -61,7 +63,7 @@ export function Daily({ days }: { days: DayPick[] }) {
                       {money(item.price)}
                     </p>
                     {can ? (
-                      <AddButton look={today ? "word" : "round"} itemId={item.id} variantId={item.variants?.[0]?.id} name={t(item.name)} onAdd={() => add(item)} />
+                      <AddButton look={today ? "word" : "round"} asks={options.asks(item)} itemId={item.id} variantId={item.variants?.[0]?.id} name={t(item.name)} onAdd={() => add(item)} />
                     ) : (
                       <Link href={`${href("/menu")}#${item.id}`} aria-label={d.common.cta.more} className="grid size-11 shrink-0 place-items-center rounded-full border border-line">
                         <Icon name="arrow" size={18} />

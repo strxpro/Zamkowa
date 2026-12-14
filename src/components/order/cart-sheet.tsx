@@ -122,7 +122,7 @@ export function CartSheet() {
           </button>
         ) : (
           // the dishes and their packaging: the same number the ordering page starts its bill with
-          <Link href={`${href("/zamow")}#kasa`} onClick={ui.hide} className="btn btn-lg btn-block">
+          <Link href={href("/zamow")} onClick={ui.hide} className="btn btn-lg btn-block">
             {words(pending.length ? null : view.subtotal + view.packagingFee)}
           </Link>
         )

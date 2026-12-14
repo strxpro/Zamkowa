@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useI18n } from "@/components/i18n";
 import { AddButton } from "@/components/order/add-button";
 import { useAddToCart } from "@/components/order/cart-ui";
+import { useOptions } from "@/components/order/options-ctx";
+import { isExtra } from "@/components/order/pricing";
 import { HalfTeaser } from "@/components/order/half-teaser";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
@@ -227,7 +229,9 @@ function Line({ item, pick, onAdd, onZoom, quiet = false }: { item: MenuItem; pi
   const { d, t, money, locale } = useI18n();
   const desc = t(item.description);
   const pic = !!(item.image || item.photo);
-  const printed = item.available && !item.orderable;
+  // served on site only, or a topping (picked on the pizza itself): the price is printed, not a button
+  const topping = isExtra(item);
+  const printed = item.available && (!item.orderable || topping);
   return (
     <li id={item.id} className={`scroll-mt-44 py-3.5 target:rounded-2xl target:px-3 target:shadow-[0_0_0_2px_var(--accent)] ${item.available ? "" : "opacity-55"}`}>
       <div className="flex items-start gap-3.5">
@@ -265,7 +269,7 @@ function Line({ item, pick, onAdd, onZoom, quiet = false }: { item: MenuItem; pi
           </div>
           {desc && <p className="mt-0.5 leading-snug text-muted">{desc}</p>}
           {printed ? (
-            !quiet && <p className="mt-0.5 text-muted">{d.menu.onSite}</p>
+            topping ? <p className="mt-0.5 font-medium">{d.order.options.onPizza}</p> : !quiet && <p className="mt-0.5 text-muted">{d.menu.onSite}</p>
           ) : (
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <Prices item={item} onAdd={onAdd} />
@@ -280,12 +284,14 @@ function Line({ item, pick, onAdd, onZoom, quiet = false }: { item: MenuItem; pi
 /** The price of each size as a button that drops the dish into the basket. */
 function Prices({ item, onAdd, full = false }: { item: MenuItem; onAdd: Add; full?: boolean }) {
   const { d, t, money, locale } = useI18n();
+  const options = useOptions();
+  const asks = options.asks(item);
   if (!item.available) return <span className="chip justify-self-start">{d.common.unavailable}</span>;
   return (
     <>
       {(item.variants?.length ? item.variants : [undefined]).map((v) => {
         const label = sizeLabel(item, v, locale);
-        return <AddButton key={v?.id ?? "one"} look="price" full={full} itemId={item.id} variantId={v?.id} name={`${t(item.name)}${label ? ` ${label}` : ""}`} label={label} price={money(priceOf(item, v?.id))} onAdd={() => onAdd(item, v?.id)} />;
+        return <AddButton key={v?.id ?? "one"} look="price" asks={asks} full={full} itemId={item.id} variantId={v?.id} name={`${t(item.name)}${label ? ` ${label}` : ""}`} label={label} price={money(priceOf(item, v?.id))} onAdd={() => onAdd(item, v?.id)} />;
       })}
     </>
   );

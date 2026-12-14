@@ -4,8 +4,9 @@
  *
  * At most `max` things that are not in the basket yet, that can be ordered right now, never alcohol:
  *   1. one cold drink, when the basket has no drink;
- *   2. with a pizza in the basket: things from "Dodatki do pizzy" — first the ones that stand on
- *      their own (a sauce, garlic sticks), then the toppings sold per pizza size;
+ *   2. with a pizza in the basket: things from "Dodatki do pizzy" that stand on their own (a sauce,
+ *      garlic sticks); a topping (`extraFor`) is never offered here: it is picked on the pizza itself,
+ *      in the options sheet (options.tsx);
  *   3. sides (fries);
  *   4. otherwise cheap add-ons, bestsellers first.
  * The groups take turns, so the list is a drink, an extra and a side before a second extra.
@@ -47,7 +48,7 @@ export function suggest(menu: MenuItem[], lines: { itemId: string; variantId?: s
   if (!basket.length || max <= 0) return [];
 
   const taken = new Set(lines.map((l) => l.itemId));
-  const pool = menu.filter((i) => i.orderable && i.available && !taken.has(i.id) && !isAlcohol(i));
+  const pool = menu.filter((i) => i.orderable && i.available && !taken.has(i.id) && !isAlcohol(i) && !i.extraFor?.length);
   const pizzas = basket.filter((l) => isPizza(l.item));
 
   const drink = basket.some((l) => isDrink(l.item)) ? [] : pool.filter(isCold).sort(byMenu).slice(0, 1);

@@ -1,8 +1,12 @@
 "use client";
 /**
- * The ordering screen: the menu with the basket riding along (a button at the bottom on a phone
- * that unfolds into the order and its pay button; a column on a wide screen), then the till in
- * three steps — where and when, who, how to pay — one at a time. Every number shown here comes
+ * The ordering screen, in one of two orders, chosen when the page opens and kept while it is open:
+ *   - with something in the basket ("Do kasy" from the basket sheet, "Zamów" from the dock): the
+ *     basket (lines, the bill, "Może coś jeszcze?") and the till first, the whole menu under them;
+ *   - with an empty basket: the menu with the basket riding along, then the till.
+ * On a phone the basket also rides as a button at the bottom (it unfolds into the order and its pay
+ * button) whenever neither the basket nor the till is on screen; on a wide screen it is a column.
+ * The till asks in three steps — where and when, who, how to pay — one at a time. Every number shown here comes
  * from computeQuote() (pricing.ts); the server runs the same function again on its own data
  * before it saves anything. What the guest types is kept in the browser (zk_checkout).
  */
@@ -44,7 +48,7 @@ const FIELDS: Field[][] = [["street", "city", "pin", "time"], ["name", "phone", 
 const STEP_OF = Object.fromEntries(FIELDS.flatMap((fs, i) => fs.map((f) => [f, i]))) as Record<Field, number>;
 const LAST = FIELDS.length - 1;
 
-export function OrderPage({ settings: base, groups, online, now: serverNow }: { settings: OrderSettings; groups: MenuGroup[]; online: "stripe" | "demo"; now: number }) {
+export function OrderPage({ settings: base, groups, online, now: serverNow, filled }: { settings: OrderSettings; groups: MenuGroup[]; online: "stripe" | "demo"; now: number; /** the basket cookie says there is something in the basket: open with the basket and the till */ filled: boolean }) {
   const { d, t, money, href, locale } = useI18n();
   const o = d.order;
   const cart = useCart();
@@ -72,6 +76,15 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
       clearInterval(id);
     };
   }, []);
+
+  /* ── which order the page is in: decided by the server from the basket's cookie, checked once the saved basket is read, then kept ── */
+  const [checkout, setCheckout] = useState(filled);
+  const decided = useRef(false);
+  useEffect(() => {
+    if (!cart.ready || decided.current) return;
+    decided.current = true;
+    setCheckout(cart.count > 0);
+  }, [cart.ready, cart.count]);
 
   /* ── the clock (first paint uses the server's, so the HTML matches) ── */
   const [now, setNow] = useState(serverNow);
@@ -228,7 +241,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type,
-          lines: quote.lines.map((l) => ({ itemId: l.itemId, variantId: l.variantId, halfId: l.halfId, qty: l.qty, note: l.note })),
+          lines: quote.lines.map((l) => ({ itemId: l.itemId, variantId: l.variantId, halfId: l.halfId, choice: l.choice, extras: l.extras, qty: l.qty, note: l.note })),
           address: type === "delivery" ? { street: addr.street.trim(), city: addr.city.trim(), note: addr.note.trim() || undefined, lat: addr.lat, lng: addr.lng } : undefined,
           when,
           customer: { name: who.name.trim(), phone: who.phone.trim(), email: who.email.trim() || undefined },
@@ -285,15 +298,21 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
 
   /* ── where the till is: the phone's basket button steps aside while the till's own bar is on screen ── */
   const till = useRef<HTMLDivElement>(null);
+  const basketCard = useRef<HTMLDivElement>(null);
   const [tillSeen, setTillSeen] = useState(false);
   useEffect(() => {
     const el = till.current;
     if (!el) return;
-    // on screen, or already scrolled past (no basket button over the footer)
     let raf = 0;
     const check = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setTillSeen(el.getBoundingClientRect().top < window.innerHeight - 96));
+      raf = requestAnimationFrame(() => {
+        const h = window.innerHeight;
+        // basket first: the button only while the menu under the till is on screen;
+        // menu first: once the till is on screen, or already scrolled past (no basket button over the footer)
+        if (checkout) setTillSeen((basketCard.current ?? el).getBoundingClientRect().top < h - 96 && el.getBoundingClientRect().bottom > 96);
+        else setTillSeen(el.getBoundingClientRect().top < h - 96);
+      });
     };
     check();
     window.addEventListener("scroll", check, { passive: true });
@@ -303,12 +322,17 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
     };
-  }, []);
+  }, [checkout]);
   // the basket sheet closes first (it locks the page's scroll while it is open)
   const toCheckout = useCallback(() => setTimeout(() => document.getElementById("kasa")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60), []);
   const toMenu = useCallback(() => setTimeout(() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60), []);
   const closePanel = useCallback(() => setPanel(false), []);
-  const editBasket = () => (window.matchMedia("(min-width: 1024px)").matches ? basket.show() : setPanel(true));
+  const editBasket = () => {
+    if (window.matchMedia("(min-width: 1024px)").matches) return basket.show();
+    // basket first: the basket stands right above the till
+    if (checkout) return document.getElementById("koszyk")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setPanel(true);
+  };
 
   /* ── the basket sheet of the site shows this page's own numbers: the same lines, the whole bill ── */
   const view = useMemo(() => cartView(quote, items, locale), [quote, items, locale]);
@@ -493,8 +517,8 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
         </div>
       </Block>
 
-      {/* one more question before the bill, the way a till asks it */}
-      {!paused && !empty && view.suggestions.length > 0 && (
+      {/* one more question before the bill, the way a till asks it (basket first: it was asked under the basket already) */}
+      {!checkout && !paused && !empty && view.suggestions.length > 0 && (
         <Block title={o.suggest.title}>
           <Suggestions items={view.suggestions} compact title={false} />
         </Block>
@@ -536,6 +560,7 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
                   <span className="min-w-0 flex-1">
                     {l.name}
                     {l.label && <span className="text-muted"> · {l.label}</span>}
+                    {l.detail && <span className="block text-muted">{l.detail}</span>}
                   </span>
                   <span className="tnum shrink-0 text-muted">{money(l.unitPrice * l.qty)}</span>
                 </li>
@@ -582,131 +607,179 @@ export function OrderPage({ settings: base, groups, online, now: serverNow }: { 
     </>
   );
 
+  /* ── the blocks of the page; the two orders put them in different places ── */
+  const status = (
+    <>
+      <div className="mt-5 flex flex-wrap items-center gap-2" role="status">
+        {paused ? (
+          <span className="chip chip-accent !whitespace-normal">{o.state.paused}</span>
+        ) : win.asap ? (
+          <>
+            {/* "open until" stands in the header of every page: here only what ordering adds to it */}
+            <span className="chip">
+              <Icon name="clock" size={14} /> {fill(type === "delivery" ? o.state.etaDelivery : o.state.etaPickup, { min: typicalLead })}
+            </span>
+            {type === "delivery" && <span className="chip">{fill(d.common.open.lastOrder, { time: settings.delivery.lastOrderTime })}</span>}
+          </>
+        ) : win.slots.length ? (
+          <span className="chip chip-accent !whitespace-normal">{win.open ? fill(o.state.open, { time: win.closes ?? "" }) : fill(o.state.preorder, { time: win.nextOpen?.time ?? "" })}</span>
+        ) : (
+          <>
+            <span className="chip chip-accent !whitespace-normal">{win.reason === "too_late" ? o.state.tooLate : o.state.closed}</span>
+            {win.nextOpen && <span className="chip !whitespace-normal">{fill(o.state.closedNext, { when: fill(d.common.open.opensAt, { day: dayWord(win.nextOpen.date), time: win.nextOpen.time }) })}</span>}
+          </>
+        )}
+        {!paused && settings.delivery.delayMin > 0 && (win.asap || win.slots.length > 0) && (
+          <span className="chip chip-accent !whitespace-normal">
+            <Icon name="fire" size={14} /> {fill(o.state.delay, { min: settings.delivery.delayMin })}
+          </span>
+        )}
+      </div>
+      {!settings.delivery.enabled && settings.pickup.enabled && <p className="mt-3 font-semibold">{o.state.deliveryOff}</p>}
+      {!settings.pickup.enabled && settings.delivery.enabled && <p className="mt-3 font-semibold">{o.state.pickupOff}</p>}
+
+      {paused && (
+        <div data-theme="cream" className="mt-6 flex flex-col gap-4 rounded-[var(--r-lg)] bg-bg p-5 text-fg sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-20 shrink-0">
+              <Mark mood="sleep" />
+            </div>
+            <p className="lead">{t(settings.delivery.pauseNote) || o.state.pausedText}</p>
+          </div>
+          {call}
+        </div>
+      )}
+    </>
+  );
+
+  /** the till: three steps, one on screen at a time */
+  const tillBlock = (className: string) => (
+    <div id="kasa" ref={till} data-theme="cream" className={`-mx-[var(--pad)] scroll-mt-[var(--header-h)] overflow-clip bg-bg px-[var(--pad)] pt-8 text-fg lg:rounded-[var(--r-xl)] lg:px-10 lg:pt-10 ${className}`}>
+      <StepRail labels={stepLabels} current={step} reached={reached} onPick={(i) => goTo(i)} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
+          {step === 0 ? whereStep : step === 1 ? whoStep : payStep}
+        </motion.div>
+      </AnimatePresence>
+      <StepBar back={step > 0 ? () => goTo(step - 1) : undefined}>
+        {step < LAST ? (
+          <button type="button" onClick={next} className="btn btn-lg btn-block">
+            {o.checkout.next} <Icon name="arrow" size={20} />
+          </button>
+        ) : hardStop ? (
+          <a href={telHref(settings.contact.phone)} className="btn btn-lg btn-ink btn-block">
+            <Icon name="phone" size={20} /> {fill(o.state.call, { phone: prettyPhone(settings.contact.phone) })}
+          </a>
+        ) : empty && quote.gone.length === 0 ? (
+          <button type="button" onClick={toMenu} className="btn btn-lg btn-block">
+            {d.common.cta.menu}
+          </button>
+        ) : (
+          <button type="button" onClick={submit} disabled={sending} className="btn btn-lg btn-block !text-[1.15rem]">
+            {sending ? (
+              <>
+                <Dots /> <span className="sr-only">{o.cta.sending}</span>
+              </>
+            ) : (
+              payLabel
+            )}
+          </button>
+        )}
+      </StepBar>
+    </div>
+  );
+
+  const menuBlock = (title: string) => (
+    <div id="menu" className="min-w-0 scroll-mt-[var(--header-h)]">
+      <h2 className="display t-2 pb-4 pt-10">{title}</h2>
+      <MenuList groups={groups} locked={paused} />
+    </div>
+  );
+
   return (
     <MotionConfig reducedMotion="user">
-      {/* ───────────── what, where to ───────────── */}
-      <section data-theme="wine" className="section page-top !pb-10 lg:!pb-14">
-        <div className="wrap">
-          <h1 className="display t-1">
-            <span className="block">{type === "delivery" ? o.hero.deliveryA : o.hero.pickupA}</span>
-            <span className="block overflow-hidden pb-[0.12em]">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span key={type} className="block text-accent" initial={{ y: "70%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-70%", opacity: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-                  {type === "delivery" ? o.hero.deliveryB : o.hero.pickupB}
-                </motion.span>
-              </AnimatePresence>
-            </span>
-          </h1>
-          <p className="lead mt-4 max-w-xl opacity-90">{type === "delivery" ? o.hero.lead : o.hero.leadPickup}</p>
-
-          {/* on a phone the two answers share the full width; a long one may take two lines, nothing is cut off */}
-          {typeSwitch("mt-7")}
-
-          <div className="mt-5 flex flex-wrap items-center gap-2" role="status">
-            {paused ? (
-              <span className="chip chip-accent !whitespace-normal">{o.state.paused}</span>
-            ) : win.asap ? (
-              <>
-                {/* "open until" stands in the header of every page: here only what ordering adds to it */}
-                <span className="chip">
-                  <Icon name="clock" size={14} /> {fill(type === "delivery" ? o.state.etaDelivery : o.state.etaPickup, { min: typicalLead })}
-                </span>
-                {type === "delivery" && <span className="chip">{fill(d.common.open.lastOrder, { time: settings.delivery.lastOrderTime })}</span>}
-              </>
-            ) : win.slots.length ? (
-              <span className="chip chip-accent !whitespace-normal">{win.open ? fill(o.state.open, { time: win.closes ?? "" }) : fill(o.state.preorder, { time: win.nextOpen?.time ?? "" })}</span>
-            ) : (
-              <>
-                <span className="chip chip-accent !whitespace-normal">{win.reason === "too_late" ? o.state.tooLate : o.state.closed}</span>
-                {win.nextOpen && <span className="chip !whitespace-normal">{fill(o.state.closedNext, { when: fill(d.common.open.opensAt, { day: dayWord(win.nextOpen.date), time: win.nextOpen.time }) })}</span>}
-              </>
-            )}
-            {!paused && settings.delivery.delayMin > 0 && (win.asap || win.slots.length > 0) && (
-              <span className="chip chip-accent !whitespace-normal">
-                <Icon name="fire" size={14} /> {fill(o.state.delay, { min: settings.delivery.delayMin })}
-              </span>
-            )}
-          </div>
-          {!settings.delivery.enabled && settings.pickup.enabled && <p className="mt-3 font-semibold">{o.state.deliveryOff}</p>}
-          {!settings.pickup.enabled && settings.delivery.enabled && <p className="mt-3 font-semibold">{o.state.pickupOff}</p>}
-
-          {paused && (
-            <div data-theme="cream" className="mt-6 flex flex-col gap-4 rounded-[var(--r-lg)] bg-bg p-5 text-fg sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-20 shrink-0">
-                  <Mark mood="sleep" />
-                </div>
-                <p className="lead">{t(settings.delivery.pauseNote) || o.state.pausedText}</p>
-              </div>
-              {call}
+      {checkout ? (
+        <>
+          {/* ───────────── basket first: the order, the till, then the whole menu ───────────── */}
+          <section data-theme="wine" className="section page-top !pb-10 lg:!pb-14">
+            <div className="wrap">
+              <h1 className="display t-1">
+                <span className="block">{o.checkout.head.a}</span>
+                <span className="block text-accent">{o.checkout.head.b}</span>
+              </h1>
+              {status}
             </div>
-          )}
-        </div>
-      </section>
+          </section>
 
-      {/* ───────────── the menu (+ the basket column on wide screens), then the till ───────────── */}
-      <section data-theme="paper" className="section !py-0">
-        <div className="wrap">
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-12 xl:gap-16">
-            <div id="menu" className="min-w-0 scroll-mt-[var(--header-h)]">
-              <h2 className="display t-2 pb-4 pt-10">{o.menu.title}</h2>
-              <MenuList groups={groups} locked={paused} />
-            </div>
-
-            {/* wide screens: the basket rides along on the right while the menu scrolls */}
-            <aside className="hidden lg:block" aria-label={o.basket.title}>
-              <div className="sticky top-[calc(var(--header-h)+1.5rem)] my-10">
-                <div className="card flex max-h-[calc(100dvh-var(--header-h)-3rem)] flex-col p-6">
-                  <h2 className="display t-3">{o.basket.title}</h2>
-                  <div className="no-scrollbar -mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1" data-lenis-prevent>
-                    <BasketContent column />
+          <section data-theme="paper" className="section !py-0">
+            <div className="wrap">
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-12 xl:gap-x-16">
+                {/* a phone: right under the headline; a wide screen: the column on the right, riding along the till and the menu */}
+                <div id="koszyk" className="scroll-mt-[calc(var(--header-h)+1rem)] pt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-0">
+                  <div ref={basketCard} className="card p-5 sm:p-6 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:my-10 lg:flex lg:max-h-[calc(100dvh-var(--header-h)-3rem)] lg:flex-col">
+                    <h2 className="display t-3 max-lg:sr-only">{o.basket.title}</h2>
+                    <div className="lg:no-scrollbar lg:-mx-1 lg:mt-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-1" data-lenis-prevent>
+                      <BasketContent column />
+                    </div>
                   </div>
-                  {!empty && !tillSeen && (
-                    <button type="button" onClick={toCheckout} className="btn btn-block mt-5">
-                      {o.basket.toCheckout} <Icon name="arrow" size={18} />
-                    </button>
-                  )}
                 </div>
+                <div className="min-w-0 lg:col-start-1 lg:row-start-1">{tillBlock("mt-10 lg:mx-0 lg:mt-10")}</div>
+                <div className="min-w-0 pb-6 lg:col-start-1 lg:row-start-2 lg:pb-16">{menuBlock(o.checkout.more)}</div>
               </div>
-            </aside>
-          </div>
+            </div>
+          </section>
+        </>
+      ) : (
+        <>
+          {/* ───────────── menu first: what, where to ───────────── */}
+          <section data-theme="wine" className="section page-top !pb-10 lg:!pb-14">
+            <div className="wrap">
+              <h1 className="display t-1">
+                <span className="block">{type === "delivery" ? o.hero.deliveryA : o.hero.pickupA}</span>
+                <span className="block overflow-hidden pb-[0.12em]">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span key={type} className="block text-accent" initial={{ y: "70%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-70%", opacity: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+                      {type === "delivery" ? o.hero.deliveryB : o.hero.pickupB}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+              </h1>
+              <p className="lead mt-4 max-w-xl opacity-90">{type === "delivery" ? o.hero.lead : o.hero.leadPickup}</p>
 
-          {/* the till: three steps, one on screen at a time */}
-          <div id="kasa" ref={till} data-theme="cream" className="-mx-[var(--pad)] mt-14 scroll-mt-[var(--header-h)] overflow-clip bg-bg px-[var(--pad)] pt-8 text-fg lg:mx-auto lg:mb-16 lg:max-w-3xl lg:rounded-[var(--r-xl)] lg:px-10 lg:pt-10">
-            <StepRail labels={stepLabels} current={step} reached={reached} onPick={(i) => goTo(i)} />
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
-                {step === 0 ? whereStep : step === 1 ? whoStep : payStep}
-              </motion.div>
-            </AnimatePresence>
-            <StepBar back={step > 0 ? () => goTo(step - 1) : undefined}>
-              {step < LAST ? (
-                <button type="button" onClick={next} className="btn btn-lg btn-block">
-                  {o.checkout.next} <Icon name="arrow" size={20} />
-                </button>
-              ) : hardStop ? (
-                <a href={telHref(settings.contact.phone)} className="btn btn-lg btn-ink btn-block">
-                  <Icon name="phone" size={20} /> {fill(o.state.call, { phone: prettyPhone(settings.contact.phone) })}
-                </a>
-              ) : empty && quote.gone.length === 0 ? (
-                <button type="button" onClick={toMenu} className="btn btn-lg btn-block">
-                  {d.common.cta.menu}
-                </button>
-              ) : (
-                <button type="button" onClick={submit} disabled={sending} className="btn btn-lg btn-block !text-[1.15rem]">
-                  {sending ? (
-                    <>
-                      <Dots /> <span className="sr-only">{o.cta.sending}</span>
-                    </>
-                  ) : (
-                    payLabel
-                  )}
-                </button>
-              )}
-            </StepBar>
-          </div>
-        </div>
-      </section>
+              {/* on a phone the two answers share the full width; a long one may take two lines, nothing is cut off */}
+              {typeSwitch("mt-7")}
+              {status}
+            </div>
+          </section>
+
+          {/* ───────────── the menu (+ the basket column on wide screens), then the till ───────────── */}
+          <section data-theme="paper" className="section !py-0">
+            <div className="wrap">
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-12 xl:gap-16">
+                {menuBlock(o.menu.title)}
+
+                {/* wide screens: the basket rides along on the right while the menu scrolls */}
+                <aside className="hidden lg:block" aria-label={o.basket.title}>
+                  <div className="sticky top-[calc(var(--header-h)+1.5rem)] my-10">
+                    <div className="card flex max-h-[calc(100dvh-var(--header-h)-3rem)] flex-col p-6">
+                      <h2 className="display t-3">{o.basket.title}</h2>
+                      <div className="no-scrollbar -mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1" data-lenis-prevent>
+                        <BasketContent column />
+                      </div>
+                      {!empty && !tillSeen && (
+                        <button type="button" onClick={toCheckout} className="btn btn-block mt-5">
+                          {o.basket.toCheckout} <Icon name="arrow" size={18} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </aside>
+              </div>
+              {tillBlock("mt-14 lg:mx-auto lg:mb-16 lg:max-w-3xl")}
+            </div>
+          </section>
+        </>
+      )}
 
       {/* phones: the basket button that unfolds into the order and its pay button */}
       <BasketDock

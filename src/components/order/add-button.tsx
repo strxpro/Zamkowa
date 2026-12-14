@@ -16,6 +16,11 @@
  * from cart-ui.tsx) and which basket line it stands for (`itemId` + `variantId`, and `halfId` for a
  * half-and-half pizza). The dish sheet adds several sizes of a dish with one tap: its button counts
  * the whole dish (`whole`) and is `disabled` while nothing is chosen.
+ *
+ * A dish that asks before it is added (a pizza: size and toppings; a sauce: which one) is `asks`:
+ * its tap only runs `onAdd` (which opens the options sheet, options.tsx) and says no "Dodano"; the
+ * sheet's own button does. Its number counts every line of that size, whatever was picked on it,
+ * and its − takes one piece off the line added last.
  */
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -39,6 +44,8 @@ type Base = {
   /** "Margharita ø 30 cm": for screen readers */
   name: string;
   onAdd: () => void;
+  /** a tap opens the options sheet instead of adding (useOptions().asks(item)) */
+  asks?: boolean;
   className?: string;
 };
 type Props = Base &
@@ -54,7 +61,7 @@ type Props = Base &
 function useAdded(p: Base, hold: number, onDone?: () => void, whole = false) {
   const cart = useCart();
   const key = lineKey(p.itemId, p.variantId, p.halfId);
-  const n = whole ? cart.qtyOf(p.itemId) : (cart.lines.find((l) => l.key === key)?.qty ?? 0);
+  const n = whole ? cart.qtyOf(p.itemId) : p.asks ? cart.qtyOfSize(p.itemId, p.variantId) : (cart.lines.find((l) => l.key === key)?.qty ?? 0);
   const [done, setDone] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const after = useRef(onDone);
@@ -62,6 +69,8 @@ function useAdded(p: Base, hold: number, onDone?: () => void, whole = false) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const tap = () => {
     p.onAdd();
+    // the options sheet takes over: its own button confirms
+    if (p.asks) return;
     setDone(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
@@ -198,7 +207,7 @@ export function AddButton(p: Props) {
       <motion.div layout transition={pop} className={`inline-flex min-h-12 items-center overflow-hidden rounded-full transition-colors duration-300 ${n ? "bg-accent text-on-accent" : "bg-fg/7"} ${cls}`} style={{ borderRadius: 999 }}>
         <AnimatePresence initial={false} mode="popLayout">
           {n > 0 && (
-            <motion.button key="minus" layout type="button" aria-label={`${n > 1 ? d.order.basket.less : d.order.basket.remove}: ${p.name}`} onClick={() => cart.setQty(key, n - 1)} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.4 }} transition={pop} className="ml-1 grid size-10 shrink-0 place-items-center rounded-full bg-on-accent/15 active:scale-90">
+            <motion.button key="minus" layout type="button" aria-label={`${n > 1 ? d.order.basket.less : d.order.basket.remove}: ${p.name}`} onClick={() => (p.asks ? cart.dropOne(p.itemId, p.variantId) : cart.setQty(key, n - 1))} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.4 }} transition={pop} className="ml-1 grid size-10 shrink-0 place-items-center rounded-full bg-on-accent/15 active:scale-90">
               <Icon name="minus" size={17} />
             </motion.button>
           )}

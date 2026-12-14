@@ -7,6 +7,7 @@ import { useI18n } from "@/components/i18n";
 import { DishZoom, type Zoomed } from "@/components/menu/dish-zoom";
 import { AddButton } from "@/components/order/add-button";
 import { useAddToCart } from "@/components/order/cart-ui";
+import { useOptions } from "@/components/order/options-ctx";
 import { DishThumb } from "@/components/site/dish-art";
 import { Icon } from "@/components/ui/icon";
 import { fill } from "@/lib/fill";
@@ -111,6 +112,7 @@ export function MenuBoard({ pizzas, notes }: { pizzas: MenuItem[]; notes: string
   const { d, t, money, href, locale } = useI18n();
   const b = d.home.board;
   const addToCart = useAddToCart();
+  const options = useOptions();
   const [pick, setPick] = useState<MenuItem | null>(null);
   const [play, setPlay] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -227,7 +229,7 @@ export function MenuBoard({ pizzas, notes }: { pizzas: MenuItem[]; notes: string
                       {/* two sizes share one row in halves, so a long price never pushes one under the other */}
                       <div className={`mt-4 ${sizes.length === 2 ? "mx-auto grid max-w-[26rem] grid-cols-2 gap-2 md:mx-0" : "flex flex-wrap justify-center gap-2 md:justify-start"}`}>
                         {sizes.map((v) => (
-                          <AddButton key={v?.id ?? "one"} look="price" full={sizes.length === 2} itemId={pick.id} variantId={v?.id} name={[name, sizeLabel(pick, v, locale)].filter(Boolean).join(" ")} label={sizeLabel(pick, v, locale)} price={money(priceOf(pick, v?.id))} onAdd={() => add(pick, v?.id)} />
+                          <AddButton key={v?.id ?? "one"} look="price" asks={options.asks(pick)} full={sizes.length === 2} itemId={pick.id} variantId={v?.id} name={[name, sizeLabel(pick, v, locale)].filter(Boolean).join(" ")} label={sizeLabel(pick, v, locale)} price={money(priceOf(pick, v?.id))} onAdd={() => add(pick, v?.id)} />
                         ))}
                       </div>
                     </motion.div>

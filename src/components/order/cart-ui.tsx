@@ -18,6 +18,7 @@ import { useI18n } from "@/components/i18n";
 import type { MenuItem } from "@/lib/types";
 import { useCart, type CartLine } from "./cart";
 import { cartItem, EMPTY_VIEW, type CartItem, type CartView } from "./cart-view";
+import { useOptions } from "./options-ctx";
 import type { OrderType, Quote } from "./pricing";
 
 /** What a page with its own numbers gives the basket sheet (the ordering page). */
@@ -99,7 +100,7 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!cart.ready || hasLocal || !sig) return;
     const ctrl = new AbortController();
-    const body = JSON.stringify({ locale, lines: lines.current.map((l) => ({ itemId: l.itemId, variantId: l.variantId, halfId: l.halfId, qty: l.qty })) });
+    const body = JSON.stringify({ locale, lines: lines.current.map((l) => ({ itemId: l.itemId, variantId: l.variantId, halfId: l.halfId, choice: l.choice, extras: l.extras, qty: l.qty })) });
     // the first answer is asked for at once; later ones wait until the tapping has stopped
     const id = setTimeout(
       () => {
@@ -136,7 +137,7 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
       hide: () => setOpen(false),
       add: (item, qty = 1) => {
         setHints((h) => (h.has(item.key) ? h : new Map(h).set(item.key, item)));
-        cartAdd(item.itemId, item.variantId, qty, item.halfId);
+        cartAdd(item.itemId, item.variantId, qty, item.halfId, { choice: item.choice, extras: item.extras });
       },
       retry: () => {
         setFailed(false);
@@ -179,11 +180,20 @@ export function useCartActions(): Actions {
 /**
  * "Add this dish": what every page with a menu gives its add buttons.
  * const add = useAddToCart(); add(item, variantId, qty)
+ * A dish that asks first (a pizza: size and toppings; a sauce: which one) opens the options sheet
+ * with the tapped size instead; its button then says so with `asks` (add-button.tsx).
  */
 export function useAddToCart(): (item: MenuItem, variantId?: string, qty?: number) => void {
   const { add } = useCartActions();
+  const options = useOptions();
   const { locale } = useI18n();
-  return useCallback((item, variantId, qty = 1) => add(cartItem(item, variantId, locale), qty), [add, locale]);
+  return useCallback(
+    (item, variantId, qty = 1) => {
+      if (options.asks(item)) options.open({ item, variantId, qty });
+      else add(cartItem(item, variantId, locale), qty);
+    },
+    [add, locale, options],
+  );
 }
 
 /** The ordering page: the basket sheet shows this page's own numbers while it is mounted. */

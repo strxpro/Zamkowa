@@ -14,10 +14,12 @@ import { ADD_HOLD, AddButton } from "./add-button";
 import { LineThumb } from "./basket";
 import type { CartItem } from "./cart-view";
 import { useCartActions } from "./cart-ui";
+import { useOptions } from "./options-ctx";
 
 export function Suggestions({ items, compact = false, title = true, className = "" }: { items: CartItem[]; compact?: boolean; /** print the question above the list */ title?: boolean; className?: string }) {
   const { d, money } = useI18n();
   const { add } = useCartActions();
+  const options = useOptions();
   const id = useId();
   /** just added: still on the list although the basket has them */
   const [kept, setKept] = useState<CartItem[]>([]);
@@ -67,7 +69,10 @@ export function Suggestions({ items, compact = false, title = true, className = 
           <AnimatePresence initial={false}>
             {shown.map((s) => {
               const full = s.label ? `${s.name} ${s.label}` : s.name;
-              const button = <AddButton look="price" full={compact} itemId={s.itemId} variantId={s.variantId} name={full} price={money(s.unitPrice)} onAdd={() => tap(s, document.getElementById(`${id}-${s.key}`))} />;
+              // a sauce asks which one first: the options sheet adds it, the row stays until then
+              const dish = options.items.find((i) => i.id === s.itemId);
+              const asks = !!dish && options.asks(dish);
+              const button = <AddButton look="price" asks={asks} full={compact} itemId={s.itemId} variantId={s.variantId} name={full} price={money(s.unitPrice)} onAdd={() => (dish && asks ? options.open({ item: dish, variantId: s.variantId }) : tap(s, document.getElementById(`${id}-${s.key}`)))} />;
               return compact ? (
                 // the card's corner runs parallel to the round things inside it: 22 px of theirs + 8 px of padding
                 <motion.li key={s.key} id={`${id}-${s.key}`} layout="position" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.22 }} className="flex min-w-0 flex-col justify-between gap-2 nest rounded-[var(--r-out)] bg-card p-2 [--inset:0.5rem] [--r-out:var(--r-xl)] shadow-[inset_0_0_0_1px_var(--line)]">
