@@ -246,7 +246,8 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
   toppings as chips with "+5 zł", the sauces beside it, a quantity and one button stuck to the bottom. In `DishZoom`
   a dish with options shows the same `OptionsForm` under its big picture (`stick="zoom"`). The toppings are never
   ordered on their own: the menu prints their prices with "Wybierasz je przy pizzy." and suggestions skip them.
-  On a Supabase deployment the owner fills these fields per dish (the seed has them).
+  The owner sets them in the panel's dish editor ("Do wyboru przy zamawianiu" with the layer on the pizza picture,
+  "Dodatek do", "Proponuj obok"); a choice keeps its id once saved, because baskets and past orders refer to it.
 - Half-and-half pizza: a basket line with `halfId` (the pizza on the other half). One rule everywhere
   (`components/order/pricing.ts`: `canHalve`, `sameSize`, `halfPair`, `priceLine` inside `computeQuote()`): two
   different pizzas in the same size, the price of the dearer half, the higher packaging charge. The pair is stored in
@@ -309,6 +310,11 @@ Public pages re-render after menu / table changes because `db` calls `revalidate
   On a phone the state sits in a bottom sheet (a pull or a tap opens the order's details, which scroll inside it);
   from 768px it is a panel floating on the left. The sheet takes the theme of the phase; the one exaggerated thing
   is the number of minutes. A new block there must fit the sheet: never let the page grow taller than the screen.
+- Without Supabase on Vercel (`ephemeralStore` in `lib/db.ts`) every server function keeps its own copy of the data in
+  its temp folder, so the page that renders `/track/<token>` may not know the order the API just took: then the page
+  renders `TrackLater` (`track/[token]/track-later.tsx`), which asks `/api/track/<token>` a few times before it shows
+  the broken-link screen (`LostLink`, `src/app/(app)/lost-link.tsx`, the same as the 404). It is a stopgap for a
+  preview: a real site needs the database (SETUP.md), or the panel never sees the orders.
 - The site remembers the order placed in this browser (`components/order/active-order.tsx`: `rememberOrder()`,
   `useActiveOrder()`; one `localStorage` key, `zk_order`; it asks `/api/track/<token>` every 15 s while the tab is
   visible). The main button of the dock and of the header follows it: the basket first, then "Śledź" with the car

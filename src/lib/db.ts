@@ -34,6 +34,8 @@ const DATA_DIR = path.dirname(DB_FILE);
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const usingSupabase = Boolean(SUPABASE_URL && SUPABASE_KEY);
+/** Vercel without Supabase: every server function keeps its own copy in its temp folder, and it is gone with the instance */
+export const ephemeralStore = !usingSupabase && !process.env.DB_FILE && Boolean(process.env.VERCEL);
 /** apikey for both key kinds; the legacy service_role JWT also goes as Bearer (new sb_secret_ keys must not) */
 export const supabaseAuth = (key = SUPABASE_KEY ?? ""): Record<string, string> => ({ apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) });
 

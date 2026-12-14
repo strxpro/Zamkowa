@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { common } from "@/lib/dict/common";
 import { allergenNames } from "@/lib/menu";
+import { PIZZA_TOPPINGS, TOPPING_NAMES } from "@/lib/parts";
 import { itemTags, type DishArt, type ItemTag, type MenuCategory, type MenuItem } from "@/lib/types";
 import { translateFromPolish } from "../actions";
 import { ConfirmSheet, emptyL3, GroupLabel, L10nFields, MoneyInput, NoAiHint, parseZl, toL3, TranslateButton, withPl, zlText, type L3 } from "../form-kit";
@@ -34,6 +35,12 @@ export type Draft = {
   image: string;
   /** what the 3D picture is put together from (pizza: sauce + toppings) */
   art: DishArt | null;
+  /** pick one when ordering; `part` = its layer on the pizza picture ("" = none) */
+  choices: { key: string; id: string; name: L3; part: string }[];
+  /** a topping of the dishes in these categories */
+  extraFor: string[];
+  /** offered beside the dishes in these categories */
+  sideFor: string[];
   available: boolean;
   orderable: boolean;
   featured: boolean;
@@ -42,7 +49,7 @@ export type Draft = {
 let keys = 0;
 const newKey = () => `k${++keys}`;
 
-export const blankDraft = (categoryId: string): Draft => ({ id: null, categoryId, name: emptyL3(), description: emptyL3(), mode: "single", price: "", variants: [], size: "", packaging: "", allergens: [], tags: [], photo: "", image: "", art: null, available: true, orderable: true, featured: false });
+export const blankDraft = (categoryId: string): Draft => ({ id: null, categoryId, name: emptyL3(), description: emptyL3(), mode: "single", price: "", variants: [], size: "", packaging: "", allergens: [], tags: [], photo: "", image: "", art: null, choices: [], extraFor: [], sideFor: [], available: true, orderable: true, featured: false });
 
 export const draftOf = (item: MenuItem): Draft => ({
   id: item.id,
@@ -60,6 +67,9 @@ export const draftOf = (item: MenuItem): Draft => ({
   photo: item.photo ?? (item.image && !item.image.startsWith("/media/3d/") ? item.image : ""),
   image: item.image?.startsWith("/media/3d/") ? item.image : "",
   art: item.art ?? null,
+  choices: (item.choices ?? []).map((c) => ({ key: newKey(), id: c.id, name: toL3(c.name), part: c.part ?? "" })),
+  extraFor: item.extraFor ?? [],
+  sideFor: item.sideFor ?? [],
   available: item.available,
   orderable: item.orderable,
   featured: Boolean(item.featured),
@@ -68,10 +78,10 @@ export const draftOf = (item: MenuItem): Draft => ({
 /** A copy to edit before it is saved as a new dish, placed right under the original. */
 export const copyOf = (item: MenuItem): Draft => {
   const d = draftOf(item);
-  return { ...d, id: null, placeAfterId: item.id, name: { pl: `${d.name.pl} (kopia)`, en: `${d.name.en} (copy)`, it: `${d.name.it} (copia)` }, variants: d.variants.map((v) => ({ ...v, key: newKey() })) };
+  return { ...d, id: null, placeAfterId: item.id, name: { pl: `${d.name.pl} (kopia)`, en: `${d.name.en} (copy)`, it: `${d.name.it} (copia)` }, variants: d.variants.map((v) => ({ ...v, key: newKey() })), choices: d.choices.map((c) => ({ ...c, key: newKey() })) };
 };
 
-type Errors = Partial<Record<"name" | "price" | "packaging" | `v${string}`, string>>;
+type Errors = Partial<Record<"name" | "price" | "packaging" | `v${string}` | `c${string}`, string>>;
 
 /** Edit / add a dish. Nothing is stored until "Zapisz"; closing with unsaved changes asks first. */
 export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSaved, onDeleted, onDuplicate }: { draft: Draft | null; categories: MenuCategory[]; aiKeyed: boolean; onClose: () => void; onSaved: (item: MenuItem, created: boolean) => void; onDeleted: (id: string) => void; onDuplicate: (id: string) => void }) {
@@ -120,6 +130,7 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
   };
 
   const setVariant = (key: string, patch: Partial<Draft["variants"][number]>) => set({ variants: d!.variants.map((v) => (v.key === key ? { ...v, ...patch } : v)) });
+  const setChoice = (key: string, patch: Partial<Draft["choices"][number]>) => set({ choices: d!.choices.map((c) => (c.key === key ? { ...c, ...patch } : c)) });
 
   const translate = async () => {
     if (!d) return;
@@ -128,10 +139,11 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
     try {
       const source: Record<string, string> = { name: d.name.pl, description: d.description.pl };
       if (d.mode === "variants") for (const v of d.variants) source[`v:${v.key}`] = v.label.pl;
+      for (const c of d.choices) if (c.name.pl.trim()) source[`c:${c.key}`] = c.name.pl;
       const { texts, translated } = await translateFromPolish(source);
       if (!translated) return toast("Tłumacz teraz nie odpowiada. Wpisz tekst ręcznie albo spróbuj za chwilę.", { tone: "info", icon: "globe" });
       const pick = (key: string, cur: L3): L3 => (texts[key] ? { pl: cur.pl, en: texts[key].en || cur.en, it: texts[key].it || cur.it } : cur);
-      setDraft((cur) => (cur ? { ...cur, name: pick("name", cur.name), description: pick("description", cur.description), variants: cur.variants.map((v) => ({ ...v, label: pick(`v:${v.key}`, v.label) })) } : cur));
+      setDraft((cur) => (cur ? { ...cur, name: pick("name", cur.name), description: pick("description", cur.description), variants: cur.variants.map((v) => ({ ...v, label: pick(`v:${v.key}`, v.label) })), choices: cur.choices.map((c) => ({ ...c, name: pick(`c:${c.key}`, c.name) })) } : cur));
       toast("Przetłumaczone — rzuć okiem i zapisz", { icon: "globe" });
     } catch {
       toast("Nie udało się przetłumaczyć. Spróbuj jeszcze raz.", { tone: "bad" });
@@ -170,6 +182,7 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
           return { id: v.id, label: v.label, price: p ?? 0 };
         });
     if (!single && variants.length === 0) found.price = "Dodaj przynajmniej jeden wariant albo wybierz jedną cenę.";
+    for (const c of d.choices) if (!c.name.pl.trim()) found[`c${c.key}`] = "Nazwij tę pozycję albo ją usuń.";
     const packaging = d.packaging.trim() ? parseZl(d.packaging) : 0;
     if (packaging === null) found.packaging = "Wpisz kwotę, np. 2 albo 1,50.";
     setErrors(found);
@@ -193,6 +206,9 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
       photo: d.photo,
       image: d.image,
       art: d.art,
+      choices: d.choices.map((c) => ({ id: c.id, name: c.name, part: c.part })),
+      extraFor: d.extraFor,
+      sideFor: d.sideFor,
       available: d.available,
       orderable: d.orderable,
       featured: d.featured,
@@ -331,6 +347,77 @@ export function ItemEditor({ draft: initial, categories, aiKeyed, onClose, onSav
             {errors.packaging && <p className="col-span-2 text-sm font-semibold text-bad">{errors.packaging}</p>}
             <p className="col-span-2 text-sm text-muted">Opłatę za opakowanie doliczamy do każdej sztuki w dostawie i na wynos. Puste pole = bez opłaty.</p>
           </section>
+
+          {/* what the guest picks with it: one of a list, a topping of other dishes, a thing offered beside them */}
+          <section className="flex flex-col gap-3">
+            <GroupLabel>Do wyboru przy zamawianiu</GroupLabel>
+            <p className="text-sm text-muted">Gość wybiera jedno z listy, zanim doda to do koszyka, np. smak sosu albo rodzaj warzywa. Pusta lista: nic do wyboru.</p>
+            {d.choices.map((c, i) => (
+              <div key={c.key} className="rounded-2xl bg-fg/5 p-3" data-error={errors[`c${c.key}`] ? "" : undefined}>
+                <div className="flex items-end gap-2">
+                  <label className="field min-w-0 flex-1">
+                    <span>Pozycja {i + 1}</span>
+                    <input className="input" value={c.name.pl} maxLength={40} placeholder={i === 0 ? "np. czosnkowy" : "np. barbecue"} autoComplete="off" onChange={(e) => setChoice(c.key, { name: withPl(c.name, e.target.value) })} />
+                  </label>
+                  <button type="button" className="grid size-[3.25rem] shrink-0 place-items-center rounded-xl text-muted transition hover:bg-fg/8 hover:text-bad" aria-label={`Usuń pozycję ${i + 1}`} onClick={() => set({ choices: d.choices.filter((x) => x.key !== c.key) })}>
+                    <Icon name="trash" size={20} />
+                  </button>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {(["en", "it"] as const).map((lang) => (
+                    <input key={lang} className="input !min-h-11 !py-2" lang={lang} aria-label={`Pozycja ${i + 1} — ${lang === "en" ? "angielski" : "włoski"}`} placeholder={lang === "en" ? "po angielsku" : "po włosku"} maxLength={40} value={c.name[lang]} onChange={(e) => setChoice(c.key, { name: { ...c.name, [lang]: e.target.value } })} />
+                  ))}
+                </div>
+                {d.extraFor.length > 0 && (
+                  <label className="field mt-2">
+                    <span>Na zdjęciu pizzy</span>
+                    <select className="input" value={c.part} onChange={(e) => setChoice(c.key, { part: e.target.value })}>
+                      <option value="">nie pokazuj</option>
+                      {PIZZA_TOPPINGS.map((k) => (
+                        <option key={k} value={k}>
+                          {TOPPING_NAMES[k] ?? k.replace(/_/g, " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {errors[`c${c.key}`] && <p className="mt-2 text-sm font-semibold text-bad">{errors[`c${c.key}`]}</p>}
+              </div>
+            ))}
+            {d.choices.length < 40 && (
+              <button type="button" className="btn btn-soft btn-sm self-start" onClick={() => set({ choices: [...d.choices, { key: newKey(), id: "", name: emptyL3(), part: "" }] })}>
+                <Icon name="plus" size={16} /> Dodaj pozycję
+              </button>
+            )}
+          </section>
+
+          {(
+            [
+              { key: "extraFor", title: "Dodatek do", text: "Gość dobiera to do dania z zaznaczonej kategorii, w jego rozmiarze (np. dodatki do pizzy). Osobno się tego nie zamawia." },
+              { key: "sideFor", title: "Proponuj obok", text: "Pokazujemy to w oknie dania z zaznaczonej kategorii jako osobną pozycję, np. sos przy pizzy." },
+            ] as const
+          ).map((row) => {
+            const other = row.key === "extraFor" ? "sideFor" : "extraFor";
+            return (
+              <section key={row.key}>
+                <GroupLabel>{row.title}</GroupLabel>
+                <p className="mt-1 text-sm text-muted">{row.text}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {categories
+                    .filter((cat) => cat.id !== d.categoryId)
+                    .map((cat) => {
+                      const on = d[row.key].includes(cat.id);
+                      return (
+                        <button key={cat.id} type="button" role="checkbox" aria-checked={on} onClick={() => set({ [row.key]: toggleIn(d[row.key], cat.id), ...(on ? {} : { [other]: d[other].filter((x) => x !== cat.id) }) })} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${on ? "bg-accent text-on-accent" : "bg-fg/6"}`}>
+                          {on && <Icon name="check" size={14} strokeWidth={3} />}
+                          {cat.name.pl}
+                        </button>
+                      );
+                    })}
+                </div>
+              </section>
+            );
+          })}
 
           {/* switches */}
           <section className="flex flex-col">

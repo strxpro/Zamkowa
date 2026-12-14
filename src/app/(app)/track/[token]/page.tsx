@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { I18nProvider } from "@/components/i18n";
 import { afterView } from "@/lib/after";
 import { appLocale } from "@/lib/app-locale";
-import { db } from "@/lib/db";
+import { db, ephemeralStore } from "@/lib/db";
 import { fill, getDict } from "@/lib/dict";
 import { confirmOnlinePayment, trackView } from "@/lib/orders";
 import { confirmCheckout, failTip } from "@/lib/tips";
+import { TrackLater } from "./track-later";
 import { Tracker } from "./tracker";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,16 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function TrackPage({ params, searchParams }: Props) {
   const [{ token }, q] = await Promise.all([params, searchParams]);
   let order = await db.find("orders", (o) => o.token === token);
-  if (!order) notFound();
+  if (!order) {
+    if (!ephemeralStore) notFound();
+    // no shared database (a preview on Vercel): the server function that took the order may be another one
+    const [locale, settings] = await Promise.all([appLocale(q.lang), db.settings()]);
+    return (
+      <I18nProvider locale={locale} d={getDict(locale)}>
+        <TrackLater token={token} phone={settings.contact.phone} />
+      </I18nProvider>
+    );
+  }
   const paid = one(q.paid);
   // back from the payment page: verify with the provider before saying anything
   if (paid === "1") order = await confirmOnlinePayment(order);

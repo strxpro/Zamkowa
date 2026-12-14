@@ -12,7 +12,7 @@ import type { L10n } from "@/lib/i18n";
 import { byOrder } from "@/lib/menu";
 import { MAX_TOPPINGS, PIZZA_TOPPINGS } from "@/lib/parts";
 import { posQueue } from "@/lib/pos";
-import { accents, itemTags, type DishArt, type MenuCategory, type MenuItem, type MenuVariant } from "@/lib/types";
+import { accents, itemTags, type DishArt, type MenuCategory, type MenuChoice, type MenuItem, type MenuVariant } from "@/lib/types";
 import { money } from "@/lib/util";
 import { describeChange, plural, posItem, slugify, withRaisedPrices, type PriceRule } from "./logic";
 
@@ -52,6 +52,12 @@ const itemSchema = z.object({
       toppings: z.array(z.string().regex(/^[a-z_]{1,24}$/)).max(24).optional(),
     })
     .nullable(),
+  /** pick one when ordering (the flavour of a sauce, the vegetable of a topping); `part` = its layer on the pizza picture */
+  choices: z.array(z.object({ id: z.string().max(40), name: l3(40), part: z.string().regex(/^$|^[a-z_]{1,24}$/) })).max(40, "Najwyżej 40 pozycji do wyboru."),
+  /** a topping: picked on the dishes of these categories, never ordered on its own */
+  extraFor: z.array(z.string().max(80)).max(20),
+  /** offered beside the dishes of these categories as a line of its own (a sauce beside a pizza) */
+  sideFor: z.array(z.string().max(80)).max(20),
   available: z.boolean(),
   orderable: z.boolean(),
   featured: z.boolean(),
@@ -134,6 +140,24 @@ export async function saveItem(raw: ItemInput): Promise<{ item: MenuItem } | Fai
     return { id, label: filled(v.label), price: v.price };
   });
   const price = variants.length ? Math.min(...variants.map((v) => v.price)) : input.price;
+
+  // choice ids are kept in baskets and past orders: keep the given ones, name the new ones after their Polish name
+  if (input.choices.some((c) => !c.name.pl)) return { error: "Każda pozycja do wyboru potrzebuje nazwy." };
+  const taken = new Set<string>();
+  const choices: MenuChoice[] = input.choices.map((c) => {
+    let cid = c.id && !taken.has(c.id) ? c.id : "";
+    if (!cid) {
+      const base = slugify(c.name.pl).slice(0, 36) || "opcja";
+      cid = base;
+      for (let n = 2; taken.has(cid) || input.choices.some((x) => x !== c && x.id === cid); n++) cid = `${base}-${n}`;
+    }
+    taken.add(cid);
+    return { id: cid, name: filled(c.name), ...(c.part && PIZZA_TOPPINGS.includes(c.part) ? { part: c.part } : {}) };
+  });
+  const known = new Set(categories.map((c) => c.id));
+  const extraFor = [...new Set(input.extraFor)].filter((c) => known.has(c) && c !== input.categoryId);
+  // a category takes a thing either on the dish or beside it, not both
+  const sideFor = [...new Set(input.sideFor)].filter((c) => known.has(c) && c !== input.categoryId && !extraFor.includes(c));
   const now = new Date().toISOString();
   const top = items.reduce((m, i) => Math.max(m, i.order), 0);
 
@@ -149,6 +173,9 @@ export async function saveItem(raw: ItemInput): Promise<{ item: MenuItem } | Fai
     photo: input.photo || undefined,
     image: input.image || undefined,
     art: input.art ? cleanArt(input.art) : undefined,
+    choices: choices.length ? choices : undefined,
+    extraFor: extraFor.length ? extraFor : undefined,
+    sideFor: sideFor.length ? sideFor : undefined,
     available: input.available,
     orderable: input.orderable,
     packaging: input.packaging || undefined,

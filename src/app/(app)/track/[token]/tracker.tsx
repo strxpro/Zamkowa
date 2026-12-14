@@ -35,7 +35,7 @@ import { NotifySwitch, notifyNow, useNotify } from "./notify";
 import "./track.css";
 
 /** what /api/track/<token> answers: the order, and once it has arrived the card's tip and rating */
-type View = TrackView & { after?: AfterView };
+export type View = TrackView & { after?: AfterView };
 
 type Phase = "new" | "unpaid" | "accepted" | "preparing" | "readyDelivery" | "readyPickup" | "on_the_way" | "delivered" | "picked_up" | "cancelled";
 
